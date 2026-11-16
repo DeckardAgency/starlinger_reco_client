@@ -23,7 +23,7 @@ const PRODUCTS_URL = new RegExp(`${escapeRegExp(environment.apiPath)}/products(?
 
 /**
  * Client agents browse the shop on behalf of a managed client. Every product read
- * (`GET /api/v1/products…`: collection, item, `?id[]=` batches, random) is tagged with
+ * (`GET /api/v1/products...`: collection, item, `?id[]=` batches, random) is tagged with
  * `forClient=<id>` so the backend prices it for that client (discount or markup) instead
  * of the agent's own company. Non-agents, and agents with no client selected, send the
  * request unchanged. Runs during SSR too, where the selection is always empty (no

@@ -19,6 +19,9 @@ import { AlertService } from '@core/services/alert.service';
 import { Order } from '@core/models/order.model';
 
 // Display interface for the data table
+/** Shown in a table cell that has no value. */
+const EMPTY_CELL = '-';
+
 interface OrderHistoryItem {
   id: number;
   type: 'order';
@@ -275,7 +278,7 @@ export class OrdersComponent implements AfterViewInit, OnInit {
         const rows = response.orders.map(order => this.mapOrderToHistoryItem(order));
         this.allOrders.set(rows);
         // Agent/agency view: only show the on-behalf column when it carries data
-        const showOnBehalf = rows.some(r => r.onBehalfOf !== '—');
+        const showOnBehalf = rows.some(r => r.onBehalfOf !== EMPTY_CELL);
         if (showOnBehalf !== this.showOnBehalfColumn) {
           this.showOnBehalfColumn = showOnBehalf;
           if (this.customerTemplate) {
@@ -309,7 +312,7 @@ export class OrdersComponent implements AfterViewInit, OnInit {
       },
       partsOrdered: order.totalQuantity ?? 0,
       total: order.totalAmount ?? 0,
-      onBehalfOf: (order.onBehalfOfClientNames ?? []).join(', ') || '—',
+      onBehalfOf: (order.onBehalfOfClientNames ?? []).join(', ') || EMPTY_CELL,
       checkoutReference: order.checkoutReference ?? null,
       status,
       isArchived: order.isArchived === true,

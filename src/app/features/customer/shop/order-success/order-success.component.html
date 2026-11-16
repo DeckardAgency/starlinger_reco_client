@@ -1,47 +1,53 @@
 <div class="order-success">
   <div class="order-success__content">
-    <!-- Success Icon -->
     <div class="order-success__icon">
       <ui-icon name="check-circle-large" size="lg"></ui-icon>
     </div>
 
-    <!-- Thank You Message -->
-    <h1 class="order-success__title">Thanks for placing your {{ isMultiOrder() ? 'Orders' : 'Order' }}.</h1>
+    <h1 class="order-success__title">{{ isMultiOrder() ? 'Thank you for your orders.' : 'Thank you for your order.' }}</h1>
 
-    <!-- Order Details -->
     <div class="order-success__details">
       @if (isMultiOrder()) {
-        <p class="order-success__detail">Your orders: {{ orderNumbers().join(', ') }}</p>
-      } @else {
-        <p class="order-success__detail">Order number: {{ orderNumber() }}</p>
+        <p class="order-success__detail">
+          Order numbers:
+          @for (order of orders(); track order.number; let last = $last) {
+            @if (order.id !== null) {
+              <a class="order-success__link" [routerLink]="['/customer/orders', order.id]">{{ order.number }}</a>
+            } @else {
+              <span>{{ order.number }}</span>
+            }
+            @if (!last) {<span>, </span>}
+          }
+        </p>
+      } @else if (orders().length === 1) {
+        <p class="order-success__detail">Order number: {{ orders()[0].number }}</p>
       }
       @if (checkoutReference()) {
         <p class="order-success__detail order-success__detail--muted">Checkout reference: {{ checkoutReference() }}</p>
       }
     </div>
 
-    <!-- Contact Buttons -->
-    <div class="order-success__contact-buttons">
-      <button class="order-success__contact-btn" type="button" (click)="callManager()">
-        <ui-icon name="phone" size="sm"></ui-icon>
-        <span>Call</span>
-      </button>
-      <button class="order-success__contact-btn" type="button" (click)="emailManager()">
-        <ui-icon name="mail" size="sm"></ui-icon>
-        <span>E-mail</span>
-      </button>
+    <div class="order-success__next">
+      <p>
+        {{ isMultiOrder() ? 'We have received your orders' : 'We have received your order' }}
+        and will send a confirmation to your e-mail address.
+        You can follow the status at any time under My orders.
+      </p>
+      <p>
+        Do you have a question about {{ isMultiOrder() ? 'these orders' : 'this order' }}?
+        <a class="order-success__link" routerLink="/customer/support">Contact support</a>
+      </p>
     </div>
   </div>
 
-  <!-- Action Buttons -->
   <div class="order-success__actions">
-    <button class="order-success__btn order-success__btn--outline" type="button" (click)="goToDashboard()">
+    <a class="order-success__btn order-success__btn--outline" routerLink="/customer/shop/products">
       <ui-icon name="chevron-left" size="sm"></ui-icon>
-      <span>Back to Dashboard</span>
-    </button>
-    <button class="order-success__btn order-success__btn--primary" type="button" (click)="viewActiveInquiries()">
-      <span>View my Orders</span>
+      <span>Continue shopping</span>
+    </a>
+    <a class="order-success__btn order-success__btn--primary" [routerLink]="ordersLink()">
+      <span>{{ ordersLink().length > 1 ? 'View order' : 'View my orders' }}</span>
       <ui-icon name="chevron-right" size="sm"></ui-icon>
-    </button>
+    </a>
   </div>
 </div>

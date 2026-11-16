@@ -69,7 +69,7 @@
                   <div class="checkout__shipping-address-static checkout__shipping-address-static--empty">Loading addresses...</div>
                 } @else {
                   <div class="checkout__group-warning" role="alert">
-                    No delivery address on file for this customer — the order cannot be placed until one is added.
+                    No delivery address is on file for this customer. The order cannot be placed until one is added.
                   </div>
                 }
               </div>
@@ -157,7 +157,7 @@
 
             <!-- Discount Cell -->
             <div class="checkout__cell checkout__cell--discount">
-              {{ item.discount > 0 ? formatDiscount(item.discount) : '–' }}
+              {{ item.discount > 0 ? formatDiscount(item.discount) : '-' }}
             </div>
 
             <!-- Quantity Cell -->
@@ -250,7 +250,7 @@
           <!-- Per-client shipping breakdown; the row above is their sum -->
           @for (view of groupViews(); track view.group.clientId) {
             <div class="checkout__summary-row checkout__summary-row--sub">
-              <span class="checkout__summary-sublabel">Shipping – {{ view.group.clientName }}</span>
+              <span class="checkout__summary-sublabel">Shipping for {{ view.group.clientName }}</span>
               @if (view.state.error) {
                 <span class="checkout__summary-subvalue checkout__summary-value--error">unavailable</span>
               } @else {

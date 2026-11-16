@@ -80,7 +80,7 @@ export class AppComponent {
       filter((event): event is NavigationEnd => event instanceof NavigationEnd),
       takeUntilDestroyed(this.destroyRef)
     ).subscribe((event: NavigationEnd) => {
-      // Use urlAfterRedirects: when /login is reached via a redirect ('' -> '/login'),
+      // Use urlAfterRedirects: when /login is reached via a redirect ('' redirects to '/login'),
       // event.url still holds the pre-redirect value, and the app shell (sidebar/topbar)
       // would render on the login page.
       const url = event.urlAfterRedirects;

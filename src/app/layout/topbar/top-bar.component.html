@@ -25,7 +25,8 @@
         *ngIf="agentClient() as ac"
         routerLink="/customer/my-clients"
         class="top-bar__agent-chip"
-        [title]="'Ordering on behalf of ' + ac.name + ' — click to change'"
+        [title]="'Ordering on behalf of ' + ac.name + '. Click to change.'"
+        [attr.aria-label]="'Ordering on behalf of ' + ac.name + '. Click to change.'"
       >
         <svg width="14" height="14" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
           <path d="M13.333 14v-1.333A2.667 2.667 0 0 0 10.667 10H5.333a2.667 2.667 0 0 0-2.666 2.667V14M8 7.333A2.667 2.667 0 1 0 8 2a2.667 2.667 0 0 0 0 5.333Z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
@@ -38,7 +39,7 @@
           (click)="clearAgentClient($event)"
           aria-label="Clear selected customer"
           title="Clear selected customer"
-        >&#215;</button>
+        ><ui-icon name="x" size="xs"></ui-icon></button>
       </a>
 
       <!-- Agent with no client selected: prompt to pick one -->

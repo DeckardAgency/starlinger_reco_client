@@ -1,56 +1,59 @@
 import { Component, ChangeDetectionStrategy, signal, computed, inject, OnInit } from '@angular/core';
-import { CommonModule } from '@angular/common';
-import { Router, RouterModule, ActivatedRoute } from '@angular/router';
+import { RouterModule, ActivatedRoute } from '@angular/router';
 import { IconComponent } from '@app/ui-kit/atoms/icon/icon.component';
+
+/** An order created by the checkout that led here. */
+interface PlacedOrder {
+  number: string;
+  /** Missing when the page is opened from a link without order ids. */
+  id: number | null;
+}
 
 @Component({
   selector: 'app-order-success',
   standalone: true,
-  imports: [CommonModule, RouterModule, IconComponent],
+  imports: [RouterModule, IconComponent],
   templateUrl: './order-success.component.html',
   styleUrls: ['./order-success.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class OrderSuccessComponent implements OnInit {
-  private router = inject(Router);
   private route = inject(ActivatedRoute);
 
-  /** One number for a regular order; several when an agent checkout created one order per client. */
-  orderNumbers = signal<string[]>(['STRL-0012XBA']);
-  /** Shared reference of a multi-order (agent) checkout, when present. */
+  /** One order for a regular checkout; one per customer for an agent checkout. */
+  orders = signal<PlacedOrder[]>([]);
+  /** Shared reference of an agent checkout that created several orders. */
   checkoutReference = signal<string | null>(null);
-  isMultiOrder = computed(() => this.orderNumbers().length > 1);
-  orderNumber = computed(() => this.orderNumbers()[0] ?? '');
+  isMultiOrder = computed(() => this.orders().length > 1);
+
+  /** Detail page of the order when exactly one was placed, otherwise the order list. */
+  ordersLink = computed(() => {
+    const orders = this.orders();
+    return orders.length === 1 && orders[0].id !== null
+      ? ['/customer/orders', orders[0].id]
+      : ['/customer/orders'];
+  });
 
   ngOnInit(): void {
-    // Agent checkout passes ?orderNumbers=STRL-1,STRL-2&checkoutReference=CHK-...;
-    // the regular flow passes ?orderNumber=...
+    // Regular checkout: ?orderNumber=...&orderId=...
+    // Agent checkout: ?orderNumbers=A,B&orderIds=1,2&checkoutReference=CHK-...
     const params = this.route.snapshot.queryParamMap;
-    const numbers = (params.get('orderNumbers') ?? params.get('orderNumber') ?? '')
-      .split(',')
-      .map(n => n.trim())
-      .filter(n => n.length > 0);
-    if (numbers.length > 0) {
-      this.orderNumbers.set(numbers);
-    }
+    const numbers = this.splitList(params.get('orderNumbers') ?? params.get('orderNumber'));
+    const ids = this.splitList(params.get('orderIds') ?? params.get('orderId'));
+
+    this.orders.set(numbers.map((number, index) => ({ number, id: this.toOrderId(ids[index]) })));
     this.checkoutReference.set(params.get('checkoutReference'));
   }
 
-  goToDashboard(): void {
-    this.router.navigate(['/customer/dashboard']);
+  private splitList(value: string | null): string[] {
+    return (value ?? '')
+      .split(',')
+      .map(part => part.trim())
+      .filter(part => part.length > 0);
   }
 
-  viewActiveInquiries(): void {
-    this.router.navigate(['/customer/orders']);
-  }
-
-  callManager(): void {
-    // In real app, this would trigger phone call
-    console.log('Calling manager...');
-  }
-
-  emailManager(): void {
-    // In real app, this would open email client
-    window.location.href = 'mailto:john.doe@starlinger.com';
+  /** Query parameters are user-editable: accept positive integers only. */
+  private toOrderId(value: string | undefined): number | null {
+    return value !== undefined && /^[1-9]\d*$/.test(value) ? Number(value) : null;
   }
 }

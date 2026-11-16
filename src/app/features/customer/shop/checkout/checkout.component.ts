@@ -470,7 +470,7 @@ export class CheckoutComponent implements OnInit {
     });
   }
 
-  /** Prices delivery of one group: its shipping country × the weight of its own lines. */
+  /** Prices delivery of one group: its shipping country and the weight of its own lines. */
   private calculateGroupDeliveryCost(groupId: number): void {
     const countryId = this.groupStates()[groupId]?.countryId;
     const group = this.checkoutGroups().find(g => g.clientId === groupId);
@@ -532,13 +532,14 @@ export class CheckoutComponent implements OnInit {
       this.orderService.checkout(this.buildCheckoutPayload(false)).subscribe({
         next: ({ orders, checkoutReference }) => onSuccess({
           orderNumbers: orders.map(o => o.orderNumber || o.id).join(','),
+          orderIds: orders.map(o => o.id).join(','),
           checkoutReference
         }),
         error: onError
       });
     } else {
       this.orderService.createOrder(this.buildOrderData(false)).subscribe({
-        next: (order) => onSuccess({ orderNumber: order.orderNumber || order.id }),
+        next: (order) => onSuccess({ orderNumber: order.orderNumber || order.id, orderId: order.id }),
         error: onError
       });
     }

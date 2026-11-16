@@ -2,6 +2,7 @@ import { Component, OnInit, OnDestroy, ChangeDetectionStrategy, ChangeDetectorRe
 import { CommonModule, NgOptimizedImage } from '@angular/common';
 import { RouterModule } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
+import { IconComponent } from '@app/ui-kit/atoms/icon/icon.component';
 import { SearchComponent, SearchSuggestion } from '@app/ui-kit/molecules/search/search.component';
 import { MobileMenuService } from '@services/mobile-menu.service';
 import { CartService } from '@core/services/cart.service';
@@ -13,7 +14,7 @@ import { Subject } from 'rxjs';
 @Component({
     selector: 'app-top-bar',
     standalone: true,
-    imports: [CommonModule, NgOptimizedImage, RouterModule, SearchComponent],
+    imports: [CommonModule, NgOptimizedImage, RouterModule, IconComponent, SearchComponent],
     templateUrl: './top-bar.component.html',
     styleUrls: ['./top-bar.component.scss'],
     changeDetection: ChangeDetectionStrategy.OnPush

@@ -11,7 +11,7 @@ export interface Budget {
   limit: number;
   /** Open payments: unpaid, non-cancelled orders. */
   open: number;
-  /** max(limit − open, 0); the strip shows "Exceeded by" when open > limit. */
+  /** max(limit - open, 0); the strip shows "Exceeded by" when open > limit. */
   remaining: number;
   /** Agents: the customer the figures belong to. */
   customerName?: string;

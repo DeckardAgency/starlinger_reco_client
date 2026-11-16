@@ -364,7 +364,7 @@ export class CustomerDashboardComponent implements AfterViewInit, OnInit {
     } as Partial<SupportTicket>, data.attachment).subscribe({
       next: () => {
         this.isSendingContact.set(false);
-        this.notification.success('Message sent — our team will get back to you shortly.');
+        this.notification.success('Message sent. Our team will get back to you shortly.');
         this.closeContactModal();
       },
       error: (error) => {
