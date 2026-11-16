@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
-import { Observable, of, catchError, map } from 'rxjs';
+import { Observable, catchError, map } from 'rxjs';
 import { environment } from '@env/environment';
 import { AuthService } from '@core/auth/auth.service';
 import { LoggerService } from '@core/services/logger.service';
@@ -55,8 +55,9 @@ export class DashboardService {
         return this.http.get<any>(`${this.apiUrl}/api/v1/orders`, { params }).pipe(
             map(response => response.member || []),
             catchError(error => {
+                // Rethrown: the dashboard tells a failed load from "no orders".
                 this.logger.error('Error fetching recent orders:', error);
-                return of([]);
+                throw error;
             })
         );
     }

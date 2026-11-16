@@ -26,6 +26,9 @@ import { AlertService } from '@core/services/alert.service';
 import { AuthService } from '@core/auth/auth.service';
 import { User } from '@core/models';
 import { LoggerService } from '@services/logger.service';
+import { ErrorStateComponent } from '@app/ui-kit/molecules/error-state/error-state.component';
+import { NotificationService } from '@core/services/notification.service';
+import { apiErrorMessage } from '@utils/api-error';
 
 // Display interface for the data table
 interface CustomerAdminUser {
@@ -49,6 +52,7 @@ interface CustomerAdminUser {
   selector: 'app-customer-admin-users',
   standalone: true,
   imports: [
+    ErrorStateComponent,
     CommonModule,
     FormsModule,
     RouterModule,
@@ -78,6 +82,7 @@ export class UsersComponent implements AfterViewInit, OnInit {
   private cdr = inject(ChangeDetectorRef);
   private userService = inject(UserService);
   private alertService = inject(AlertService);
+  private notification = inject(NotificationService);
   private authService = inject(AuthService);
 
   @ViewChild('nameTemplate') nameTemplate!: TemplateRef<any>;
@@ -90,6 +95,8 @@ export class UsersComponent implements AfterViewInit, OnInit {
 
   // Loading state
   isLoading = signal(true);
+  /** True when the list could not be loaded: not the same as an empty list. */
+  loadFailed = signal(false);
 
   // Sort state
   sortColumn: string | null = null;
@@ -174,8 +181,9 @@ export class UsersComponent implements AfterViewInit, OnInit {
     this.cdr.detectChanges();
   }
 
-  private loadUsers(): void {
+  loadUsers(): void {
     this.isLoading.set(true);
+    this.loadFailed.set(false);
 
     // Get the current user's client code to filter users by client
     const currentUser = this.authService.getCurrentUser();
@@ -198,6 +206,7 @@ export class UsersComponent implements AfterViewInit, OnInit {
       },
       error: (error) => {
         this.logger.error('Failed to load users:', error);
+        this.loadFailed.set(true);
         this.isLoading.set(false);
         this.cdr.markForCheck();
       }
@@ -348,6 +357,7 @@ export class UsersComponent implements AfterViewInit, OnInit {
         },
         error: (error) => {
           this.logger.error('Failed to update user:', error);
+        this.notification.error(apiErrorMessage(error, 'The user could not be saved. Please try again.'));
         }
       });
     } else {
@@ -366,6 +376,7 @@ export class UsersComponent implements AfterViewInit, OnInit {
         },
         error: (error) => {
           this.logger.error('Failed to create user:', error);
+        this.notification.error(apiErrorMessage(error, 'The user could not be created. Please try again.'));
         }
       });
     }
@@ -408,6 +419,7 @@ export class UsersComponent implements AfterViewInit, OnInit {
       },
       error: (error) => {
         this.logger.error('Failed to deactivate user:', error);
+        this.notification.error(apiErrorMessage(error, 'The user could not be deactivated. Please try again.'));
       }
     });
   }
@@ -428,6 +440,7 @@ export class UsersComponent implements AfterViewInit, OnInit {
       },
       error: (error) => {
         this.logger.error('Failed to delete user:', error);
+        this.notification.error(apiErrorMessage(error, 'The user could not be deleted. Please try again.'));
       }
     });
   }

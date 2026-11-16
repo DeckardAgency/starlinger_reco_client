@@ -6,6 +6,7 @@ import { environment } from '@env/environment';
 import { AuthService } from '@core/auth/auth.service';
 import { User } from '@core/models';
 import { ClientDetail } from '@core/models/client.model';
+import { NotificationService } from '@core/services/notification.service';
 import { CompanyComponent } from './company.component';
 
 const CLIENTS_URL = `${environment.apiBaseUrl}/api/v1/clients`;
@@ -283,6 +284,7 @@ describe('CompanyComponent (customer admin)', () => {
     it('stays in edit mode with the typed values when the save fails', fakeAsync(() => {
       spyOn(console, 'error'); // the failure is logged
       setup();
+      const notifyError = spyOn(TestBed.inject(NotificationService), 'error');
       click('Edit');
       type('Enter phone number', '+43 1 999');
       click('Save Changes');
@@ -292,6 +294,7 @@ describe('CompanyComponent (customer admin)', () => {
 
       expect(inputValue('Enter phone number')).toBe('+43 1 999');
       expect(el.querySelector<HTMLButtonElement>('.form-actions ui-button:last-child button')!.disabled).toBeFalse();
+      expect(notifyError).toHaveBeenCalledOnceWith('Access Denied.');
     }));
 
     it('discards the edits on Cancel without sending anything', fakeAsync(() => {

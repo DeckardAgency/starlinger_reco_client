@@ -140,16 +140,14 @@ describe('DocumentationService', () => {
       expect(result?.totalPages).toBe(1);
     });
 
-    it('logs a failed request and emits an empty page instead of an error', () => {
-      let result: DocumentationsResponse | undefined;
-      let failed = false;
+    it('logs a failed request and propagates the error so the page can tell failure from empty', () => {
+      let error: HttpErrorResponse | undefined;
 
-      service.getDocumentations(3).subscribe({ next: r => (result = r), error: () => (failed = true) });
+      service.getDocumentations(3).subscribe({ next: () => fail('expected an error'), error: e => (error = e) });
       httpMock.expectOne(r => r.url === docsUrl).flush(null, { status: 500, statusText: 'Server Error' });
 
-      expect(failed).toBeFalse();
-      expect(result).toEqual({ documentations: [], totalItems: 0, pagination: {}, currentPage: 3, totalPages: 1 });
-      expect(loggerSpy.error).toHaveBeenCalledWith('API error:', jasmine.any(HttpErrorResponse));
+      expect(error?.status).toBe(500);
+      expect(loggerSpy.error).toHaveBeenCalledWith('Error loading documentation:', jasmine.any(HttpErrorResponse));
     });
   });
 

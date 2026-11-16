@@ -410,5 +410,25 @@ describe('OrderDetailComponent', () => {
 
     expect(el.querySelector('.order-detail-page')).toBeNull();
     expect((harness.routeDebugElement!.componentInstance as OrderDetailComponent).isLoading()).toBeFalse();
+    expect(text('ui-error-state .ui-empty-state__title')).toBe('Order not found');
+
+    spyOn(router, 'navigate').and.resolveTo(true);
+    el.querySelector<HTMLButtonElement>('ui-error-state .ui-empty-state__action')!.click();
+    expect(router.navigate).toHaveBeenCalledWith(['/customer/orders']);
+  }));
+
+  it('says that loading failed on a server error and loads the order again on Retry', fakeAsync(() => {
+    spyOn(console, 'error'); // the failure is logged
+    open('/customer/orders/42').flush('fail', { status: 500, statusText: 'Server Error' });
+    harness.detectChanges();
+
+    expect(text('ui-error-state .ui-empty-state__title')).toBe('Could not load the order');
+
+    el.querySelector<HTMLButtonElement>('ui-error-state .ui-empty-state__action')!.click();
+    httpMock.expectOne(`${ORDERS_URL}/42`).flush(order());
+    harness.detectChanges();
+
+    expect(el.querySelector('ui-error-state')).toBeNull();
+    expect(text('.section-header__title')).toBe('Order ID: #42');
   }));
 });

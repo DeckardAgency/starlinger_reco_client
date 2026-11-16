@@ -17,34 +17,42 @@
       (export)="onExport()"
     ></ui-list-header>
 
-    <div class="table-container">
-      @if (tabs().length > 0) {
-        <ui-tabs
-          [tabs]="tabs()"
-          [activeTab]="activeTab()"
-          (tabChange)="onTabChange($event)"
-          variant="underline"
-        ></ui-tabs>
-      }
+    @if (loadFailed()) {
+      <ui-error-state
+        title="Could not load your orders"
+        description="Please check your connection and try again."
+        (retry)="loadData()"
+      ></ui-error-state>
+    } @else {
+      <div class="table-container">
+        @if (tabs().length > 0) {
+          <ui-tabs
+            [tabs]="tabs()"
+            [activeTab]="activeTab()"
+            (tabChange)="onTabChange($event)"
+            variant="underline"
+          ></ui-tabs>
+        }
 
-      <ui-data-table
-        [columns]="columns"
-        [data]="pagedOrders()"
-        [sortColumn]="sortColumn()"
-        [sortDirection]="sortDirection()"
-        (sort)="onSortChange($event)"
-      ></ui-data-table>
-    </div>
+        <ui-data-table
+          [columns]="columns"
+          [data]="pagedOrders()"
+          [sortColumn]="sortColumn()"
+          [sortDirection]="sortDirection()"
+          (sort)="onSortChange($event)"
+        ></ui-data-table>
+      </div>
 
-    <ui-table-footer
-      [showingFrom]="showingFrom()"
-      [showingTo]="showingTo()"
-      [totalItems]="totalCount()"
-      [showPagination]="true"
-      [currentPage]="currentPage()"
-      [itemsPerPage]="pageSize"
-      (pageChange)="onPageChange($event)"
-    ></ui-table-footer>
+      <ui-table-footer
+        [showingFrom]="showingFrom()"
+        [showingTo]="showingTo()"
+        [totalItems]="totalCount()"
+        [showPagination]="true"
+        [currentPage]="currentPage()"
+        [itemsPerPage]="pageSize"
+        (pageChange)="onPageChange($event)"
+      ></ui-table-footer>
+    }
   </main>
 </div>
 

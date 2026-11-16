@@ -312,6 +312,25 @@ describe('ShopComponent', () => {
       expect(component.isLoading()).toBeFalse();
       expect(cards().length).toBe(0);
       expect(component.products()).toEqual([]);
+      expect(el().querySelector('ui-empty-state .ui-empty-state__title')?.textContent?.trim()).toBe('Could not load the products');
+      expect(el().textContent).not.toContain('No products found');
+
+      (el().querySelector('ui-error-state .ui-empty-state__action') as HTMLButtonElement).click();
+      listRequest().flush(collection([apiProduct(1)], 1));
+      fixture.detectChanges();
+
+      expect(el().querySelector('ui-error-state')).toBeNull();
+      expect(cardCodes()).toEqual(['PN-1']);
+    });
+
+    it('still shows the products when only the product groups cannot be loaded', () => {
+      setup();
+      fixture.detectChanges();
+      listRequest().flush(collection([apiProduct(1)], 1));
+      groupsRequest().flush('fail', { status: 500, statusText: 'Server Error' });
+      fixture.detectChanges();
+
+      expect(cardCodes()).toEqual(['PN-1']);
     });
   });
 
@@ -385,6 +404,8 @@ describe('ShopComponent', () => {
 
       expect(component.isLoading()).toBeFalse();
       expect(cardCodes()).toEqual(['PN-1']);
+      expect(el().querySelector('ui-error-state')).toBeNull();
+      expect(notification.error).toHaveBeenCalledOnceWith('The products could not be loaded. Please try again.');
     }));
 
     it('keeps the results of a search that was started before the initial list arrived', fakeAsync(() => {

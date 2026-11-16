@@ -5,6 +5,7 @@ import { provideRouter } from '@angular/router';
 import { environment } from '@env/environment';
 import { Documentation } from '@core/models/documentation.model';
 import { DocumentationComponent } from './documentation.component';
+import { NotificationService } from '@core/services/notification.service';
 
 const DOCS_URL = `${environment.apiBaseUrl}/api/v1/documentations`;
 
@@ -27,12 +28,19 @@ describe('DocumentationComponent (customer)', () => {
   let fixture: ComponentFixture<DocumentationComponent>;
   let el: HTMLElement;
   let httpMock: HttpTestingController;
+  let notifications: jasmine.SpyObj<NotificationService>;
 
   /** Creates the page; the list request is left open. Call inside fakeAsync. */
   function create(): TestRequest {
+    notifications = jasmine.createSpyObj<NotificationService>('NotificationService', ['error']);
     TestBed.configureTestingModule({
       imports: [DocumentationComponent],
-      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])]
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideRouter([]),
+        { provide: NotificationService, useValue: notifications }
+      ]
     });
     httpMock = TestBed.inject(HttpTestingController);
     fixture = TestBed.createComponent(DocumentationComponent);
@@ -116,13 +124,22 @@ describe('DocumentationComponent (customer)', () => {
       expect(cards().length).toBe(0);
     }));
 
-    it('shows the empty state when the list request fails', fakeAsync(() => {
+    it('says that loading failed, not that there is no documentation, and loads again on Retry', fakeAsync(() => {
       spyOn(console, 'error'); // the failure is logged
       create().flush(null, { status: 500, statusText: 'Server Error' });
       render();
 
       expect(el.textContent).not.toContain('Loading documentation...');
+      expect(el.textContent).not.toContain('No Documentation Found');
+      expect(el.querySelector('ui-error-state .ui-empty-state__title')!.textContent!.trim()).toBe('Could not load the documentation');
       expect(cards().length).toBe(0);
+
+      el.querySelector<HTMLButtonElement>('ui-error-state .ui-empty-state__action')!.click();
+      expectList().flush({ member: [doc({ id: 1 })], totalItems: 1 });
+      render();
+
+      expect(el.querySelector('ui-error-state')).toBeNull();
+      expect(cards().length).toBe(1);
     }));
   });
 
@@ -203,6 +220,7 @@ describe('DocumentationComponent (customer)', () => {
 
       expect(el.querySelector('.doc-detail__header h2')!.textContent!.trim()).toBe('Article 1');
       expect(el.querySelector('.doc-detail')!.textContent).not.toContain('Loading content...');
+      expect(notifications.error).toHaveBeenCalledOnceWith('The article could not be loaded. Please try again.');
     }));
 
     it('ignores the content of an article the user has already left for another one', fakeAsync(() => {

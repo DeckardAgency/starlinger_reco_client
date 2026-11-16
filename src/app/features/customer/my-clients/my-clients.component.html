@@ -34,13 +34,11 @@
     </div>
   } @else if (error()) {
     <!-- Error -->
-    <ui-empty-state
-      icon="error"
+    <ui-error-state
       title="Couldn't load your customers"
       [description]="error()!"
-      actionLabel="Retry"
-      (actionClick)="retry()"
-    ></ui-empty-state>
+      (retry)="retry()"
+    ></ui-error-state>
   } @else if (clients().length === 0) {
     <!-- Empty -->
     <ui-empty-state

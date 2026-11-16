@@ -9,11 +9,14 @@ import { InputComponent } from '@app/ui-kit/atoms/input/input.component';
 import { DocumentationService } from '@core/services/http/documentation.service';
 import { Documentation } from '@core/models/documentation.model';
 import { LoggerService } from '@services/logger.service';
+import { ErrorStateComponent } from '@app/ui-kit/molecules/error-state/error-state.component';
+import { NotificationService } from '@core/services/notification.service';
 
 @Component({
   selector: 'app-customer-admin-documentation',
   standalone: true,
   imports: [
+    ErrorStateComponent,
     CommonModule,
     FormsModule,
     BreadcrumbsComponent,
@@ -33,6 +36,9 @@ export class DocumentationComponent implements OnInit {
   private cdr = inject(ChangeDetectorRef);
 
   isLoading = signal(true);
+  /** True when the list could not be loaded: not the same as an empty list. */
+  loadFailed = signal(false);
+  private notification = inject(NotificationService);
   documents = signal<Documentation[]>([]);
   selectedDoc = signal<Documentation | null>(null);
   isLoadingDoc = signal(false);
@@ -43,25 +49,14 @@ export class DocumentationComponent implements OnInit {
   }
 
   private loadDocuments(): void {
-    this.isLoading.set(true);
-
-    this.documentationService.getDocumentations(1, undefined, undefined, undefined, undefined, true).subscribe({
-      next: (response) => {
-        this.documents.set(response.documentations);
-        this.isLoading.set(false);
-        this.cdr.markForCheck();
-      },
-      error: (error) => {
-        this.logger.error('Failed to load documentation:', error);
-        this.isLoading.set(false);
-        this.cdr.markForCheck();
-      }
-    });
+    this.onSearch();
   }
 
+  /** Loads the list for the current search text; also the retry of a failed load. */
   onSearch(): void {
     this.isLoading.set(true);
-    
+    this.loadFailed.set(false);
+
     this.documentationService.getDocumentations(1, this.searchQuery || undefined, undefined, undefined, undefined, true).subscribe({
       next: (response) => {
         this.documents.set(response.documentations);
@@ -69,7 +64,8 @@ export class DocumentationComponent implements OnInit {
         this.cdr.markForCheck();
       },
       error: (error) => {
-        this.logger.error('Failed to search documentation:', error);
+        this.logger.error('Failed to load documentation:', error);
+        this.loadFailed.set(true);
         this.isLoading.set(false);
         this.cdr.markForCheck();
       }
@@ -92,6 +88,7 @@ export class DocumentationComponent implements OnInit {
       },
       error: (error) => {
         this.logger.error('Failed to load documentation content:', error);
+        this.notification.error('The article could not be loaded. Please try again.');
         this.isLoadingDoc.set(false);
         this.cdr.markForCheck();
       }

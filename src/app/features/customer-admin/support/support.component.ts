@@ -17,6 +17,7 @@ import {
   validateSupportTicket
 } from '@core/models/support-ticket.model';
 import { LoggerService } from '@services/logger.service';
+import { ErrorStateComponent } from '@app/ui-kit/molecules/error-state/error-state.component';
 
 // Display row: API ticket + precomputed labels (avoid per-row method calls in the template)
 interface SupportTicketRow extends SupportTicket {
@@ -31,6 +32,7 @@ interface SupportTicketRow extends SupportTicket {
   selector: 'app-customer-admin-support',
   standalone: true,
   imports: [
+    ErrorStateComponent,
     CommonModule,
     FormsModule,
     BreadcrumbsComponent,
@@ -53,6 +55,8 @@ export class SupportComponent implements OnInit {
   private cdr = inject(ChangeDetectorRef);
 
   isLoading = signal(true);
+  /** True when the tickets could not be loaded: not the same as having none. */
+  loadFailed = signal(false);
   tickets = signal<SupportTicketRow[]>([]);
   showCreateDrawer = signal(false);
   selectedTicket = signal<SupportTicketRow | null>(null);
@@ -78,17 +82,19 @@ export class SupportComponent implements OnInit {
     this.loadTickets();
   }
 
-  private loadTickets(): void {
+  loadTickets(): void {
     this.isLoading.set(true);
 
     this.supportTicketService.getSupportTickets().subscribe({
       next: (response) => {
         this.tickets.set(response.tickets.map(ticket => this.mapTicketToRow(ticket)));
+        this.loadFailed.set(false);
         this.isLoading.set(false);
         this.cdr.markForCheck();
       },
       error: (error) => {
         this.logger.error('Failed to load support tickets:', error);
+        this.loadFailed.set(true);
         this.isLoading.set(false);
         this.cdr.markForCheck();
       }

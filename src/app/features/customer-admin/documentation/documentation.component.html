@@ -25,6 +25,12 @@
       <div class="loading-state">
         <p>Loading documentation...</p>
       </div>
+    } @else if (loadFailed()) {
+      <ui-error-state
+        title="Could not load the documentation"
+        description="Please check your connection and try again."
+        (retry)="onSearch()"
+      ></ui-error-state>
     } @else if (documents().length === 0) {
       <div class="empty-state">
         <ui-icon name="file-text" size="xl"></ui-icon>

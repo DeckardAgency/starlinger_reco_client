@@ -216,6 +216,7 @@ describe('CustomerDashboardComponent', () => {
       expect(el.textContent).not.toContain('Loading orders...');
       expect(el.querySelector('.active-orders')!.textContent).toContain('No active orders');
       expect(historyRows().length).toBe(0);
+      expect(notifications.error).toHaveBeenCalledOnceWith('Your orders could not be loaded. Please reload the page to try again.');
     }));
   });
 

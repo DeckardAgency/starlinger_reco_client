@@ -14,6 +14,7 @@ import { AlertService } from '@core/services/alert.service';
 import { Order } from '@core/models/order.model';
 import { LoggerService } from '@services/logger.service';
 import { formatEuro } from '@utils/format-utils';
+import { ErrorStateComponent } from '@app/ui-kit/molecules/error-state/error-state.component';
 
 // Display interfaces
 interface OrderDetailProduct {
@@ -79,6 +80,7 @@ interface OrderDetail {
   selector: 'app-order-detail',
   standalone: true,
   imports: [
+    ErrorStateComponent,
     CommonModule,
     RouterModule,
     BreadcrumbsComponent,
@@ -104,6 +106,8 @@ export class OrderDetailComponent implements OnInit, OnDestroy {
 
   // Loading state
   isLoading = signal(true);
+  /** Why no order is shown: it does not exist for this user, or loading failed. */
+  loadError = signal<'not-found' | 'failed' | null>(null);
 
   // Breadcrumb items
   breadcrumbItems: BreadcrumbItem[] = [
@@ -131,8 +135,16 @@ export class OrderDetailComponent implements OnInit, OnDestroy {
     this.destroy$.complete();
   }
 
+  retry(): void {
+    const orderId = this.route.snapshot.paramMap.get('id');
+    if (orderId) {
+      this.loadItem(orderId);
+    }
+  }
+
   private loadItem(id: string): void {
     this.isLoading.set(true);
+    this.loadError.set(null);
 
     this.orderService.getOrder(id).subscribe({
       next: (order) => {
@@ -143,6 +155,7 @@ export class OrderDetailComponent implements OnInit, OnDestroy {
           this.updateBreadcrumbs('Order', String(order.orderNumber || order.id));
         } else {
           this.order.set(null);
+          this.loadError.set('not-found');
         }
         this.isLoading.set(false);
         this.cdr.markForCheck();
@@ -150,6 +163,7 @@ export class OrderDetailComponent implements OnInit, OnDestroy {
       error: (error) => {
         this.logger.error('Failed to load order:', error);
         this.order.set(null);
+        this.loadError.set(error?.status === 404 ? 'not-found' : 'failed');
         this.isLoading.set(false);
         this.cdr.markForCheck();
       }

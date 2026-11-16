@@ -7,6 +7,7 @@ export * from './dropdown/dropdown.component';
 export * from './file-upload/file-upload.component';
 export * from './breadcrumbs/breadcrumbs.component';
 export * from './empty-state/empty-state.component';
+export * from './error-state/error-state.component';
 export * from './pagination/pagination.component';
 export * from './search/search.component';
 export * from './calendar/calendar.component';

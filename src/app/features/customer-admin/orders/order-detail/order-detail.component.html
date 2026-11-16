@@ -232,3 +232,18 @@
     (primaryClick)="onDownloadPdf()"
   ></ui-mobile-footer>
 </div>
+
+@if (loadError() === 'not-found') {
+  <ui-error-state
+    title="Order not found"
+    description="This order does not exist or is not one of your orders."
+    retryLabel="Back to the orders"
+    (retry)="goBack()"
+  ></ui-error-state>
+} @else if (loadError() === 'failed') {
+  <ui-error-state
+    title="Could not load the order"
+    description="Please check your connection and try again."
+    (retry)="retry()"
+  ></ui-error-state>
+}

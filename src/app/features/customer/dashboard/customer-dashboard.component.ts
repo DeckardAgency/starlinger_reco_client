@@ -156,6 +156,7 @@ export class CustomerDashboardComponent implements AfterViewInit, OnInit {
       },
       error: (error) => {
         this.logger.error('Failed to load dashboard data:', error);
+        this.notification.error('Your orders could not be loaded. Please reload the page to try again.');
         this.isLoadingOrders.set(false);
         this.isLoadingHistory.set(false);
       }

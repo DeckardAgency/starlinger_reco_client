@@ -17,11 +17,13 @@ import {
   validateSupportTicket
 } from '@core/models/support-ticket.model';
 import { LoggerService } from '@services/logger.service';
+import { ErrorStateComponent } from '@app/ui-kit/molecules/error-state/error-state.component';
 
 @Component({
   selector: 'app-customer-support',
   standalone: true,
   imports: [
+    ErrorStateComponent,
     CommonModule,
     FormsModule,
     BreadcrumbsComponent,
@@ -44,6 +46,8 @@ export class SupportComponent implements OnInit {
   private cdr = inject(ChangeDetectorRef);
 
   isLoading = signal(true);
+  /** True when the tickets could not be loaded: not the same as having none. */
+  loadFailed = signal(false);
   tickets = signal<SupportTicket[]>([]);
   showCreateDrawer = signal(false);
   selectedTicket = signal<SupportTicket | null>(null);
@@ -69,17 +73,19 @@ export class SupportComponent implements OnInit {
     this.loadTickets();
   }
 
-  private loadTickets(): void {
+  loadTickets(): void {
     this.isLoading.set(true);
 
     this.supportTicketService.getSupportTickets().subscribe({
       next: (response) => {
         this.tickets.set(response.tickets);
+        this.loadFailed.set(false);
         this.isLoading.set(false);
         this.cdr.markForCheck();
       },
       error: (error) => {
         this.logger.error('Failed to load support tickets:', error);
+        this.loadFailed.set(true);
         this.isLoading.set(false);
         this.cdr.markForCheck();
       }

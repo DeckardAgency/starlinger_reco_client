@@ -18,6 +18,9 @@ import { CartService } from '@core/services/cart.service';
 import { AlertService } from '@core/services/alert.service';
 import { Order } from '@core/models/order.model';
 import { LoggerService } from '@services/logger.service';
+import { ErrorStateComponent } from '@app/ui-kit/molecules/error-state/error-state.component';
+import { NotificationService } from '@core/services/notification.service';
+import { apiErrorMessage } from '@utils/api-error';
 
 // Display interface for the data table
 /** Shown in a table cell that has no value. */
@@ -54,6 +57,7 @@ interface OrderHistoryItem {
   selector: 'app-customer-admin-orders',
   standalone: true,
   imports: [
+    ErrorStateComponent,
     CommonModule,
     FormsModule,
     RouterModule,
@@ -79,6 +83,7 @@ export class OrdersComponent implements AfterViewInit, OnInit {
   private orderService = inject(OrderService);
   private cartService = inject(CartService);
   private alertService = inject(AlertService);
+  private notification = inject(NotificationService);
 
   @ViewChild('typeTemplate') typeTemplate!: TemplateRef<any>;
   @ViewChild('internalRefTemplate') internalRefTemplate!: TemplateRef<any>;
@@ -92,6 +97,8 @@ export class OrdersComponent implements AfterViewInit, OnInit {
 
   // Loading state
   isLoading = signal(true);
+  /** True when the list could not be loaded: not the same as an empty list. */
+  loadFailed = signal(false);
 
   // Sort state (signals so the orders computed re-sorts on header clicks)
   sortColumn = signal<string | null>(null);
@@ -289,8 +296,9 @@ export class OrdersComponent implements AfterViewInit, OnInit {
     this.cdr.detectChanges();
   }
 
-  private loadData(): void {
+  loadData(): void {
     this.isLoading.set(true);
+    this.loadFailed.set(false);
 
     // Drafts are a server-side filter; the archive flag is not, so the other
     // pages load the whole collection and split it in the `orders` computed.
@@ -318,6 +326,7 @@ export class OrdersComponent implements AfterViewInit, OnInit {
       },
       error: (error) => {
         this.logger.error('Failed to load orders:', error);
+        this.loadFailed.set(true);
         this.isLoading.set(false);
         this.cdr.markForCheck();
       }
@@ -447,7 +456,10 @@ export class OrdersComponent implements AfterViewInit, OnInit {
         a.click();
         window.URL.revokeObjectURL(url);
       },
-      error: (error) => this.logger.error('Export failed:', error)
+      error: (error) => {
+        this.logger.error('Export failed:', error);
+        this.notification.error('The export could not be created. Please try again.');
+      }
     });
   }
 
@@ -502,7 +514,10 @@ export class OrdersComponent implements AfterViewInit, OnInit {
         this.router.navigate(['/customer/shop/products']);
         this.cartService.openCart();
       },
-      error: (error) => this.logger.error('Error loading draft order:', error)
+      error: (error) => {
+        this.logger.error('Error loading draft order:', error);
+        this.notification.error('The draft could not be loaded. Please try again.');
+      }
     });
   }
 
@@ -513,7 +528,10 @@ export class OrdersComponent implements AfterViewInit, OnInit {
         this.allOrders.update(list => list.filter(o => o.id !== order.id));
         this.cdr.markForCheck();
       },
-      error: (error) => this.logger.error('Error archiving order:', error)
+      error: (error) => {
+        this.logger.error('Error archiving order:', error);
+        this.notification.error(apiErrorMessage(error, 'The order could not be archived. Please try again.'));
+      }
     });
   }
 
@@ -524,7 +542,10 @@ export class OrdersComponent implements AfterViewInit, OnInit {
         this.allOrders.update(list => list.filter(o => o.id !== order.id));
         this.cdr.markForCheck();
       },
-      error: (error) => this.logger.error('Error unarchiving order:', error)
+      error: (error) => {
+        this.logger.error('Error unarchiving order:', error);
+        this.notification.error(apiErrorMessage(error, 'The order could not be restored from the archive. Please try again.'));
+      }
     });
   }
 
@@ -542,7 +563,10 @@ export class OrdersComponent implements AfterViewInit, OnInit {
         this.allOrders.update(list => list.filter(o => o.id !== order.id));
         this.cdr.markForCheck();
       },
-      error: (error) => this.logger.error('Error deleting order:', error)
+      error: (error) => {
+        this.logger.error('Error deleting order:', error);
+        this.notification.error(apiErrorMessage(error, 'The order could not be deleted. Please try again.'));
+      }
     });
     this.closeDropdown();
   }

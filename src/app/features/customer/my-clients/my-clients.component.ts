@@ -7,6 +7,7 @@ import { BreadcrumbsComponent, BreadcrumbItem } from '@app/ui-kit/molecules/brea
 import { AgentService, ManagedClientResponse } from '@core/services/http/agent.service';
 import { AgentClientSelectionService } from '@core/services/agent-client-selection.service';
 import { LoggerService } from '@services/logger.service';
+import { ErrorStateComponent } from '@app/ui-kit/molecules/error-state/error-state.component';
 
 /**
  * Client-agent landing page: lists the clients this agent company manages and
@@ -16,6 +17,7 @@ import { LoggerService } from '@services/logger.service';
   selector: 'app-my-clients',
   standalone: true,
   imports: [
+    ErrorStateComponent,
     CommonModule,
     RouterModule,
     ButtonComponent,

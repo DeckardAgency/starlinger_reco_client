@@ -19,6 +19,12 @@
       <div class="loading-state">
         <p>Loading support tickets...</p>
       </div>
+    } @else if (loadFailed()) {
+      <ui-error-state
+        title="Could not load your support tickets"
+        description="Please check your connection and try again."
+        (retry)="loadTickets()"
+      ></ui-error-state>
     } @else if (tickets().length === 0) {
       <div class="empty-state">
         <ui-icon name="headphones" size="xl"></ui-icon>

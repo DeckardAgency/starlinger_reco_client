@@ -21,6 +21,7 @@ import { environment } from '@env/environment';
 import { LoggerService } from '@services/logger.service';
 import { formatEuro } from '@utils/format-utils';
 import { wishlistEntryFor } from '@core/models/wishlist.model';
+import { ErrorStateComponent } from '@app/ui-kit/molecules/error-state/error-state.component';
 
 interface ProductDetail extends ShopProduct {
   technicalDescription?: string;
@@ -36,6 +37,7 @@ interface LinkedSection {
   selector: 'app-product-detail',
   standalone: true,
   imports: [
+    ErrorStateComponent,
     CommonModule,
     RouterModule,
     BreadcrumbsComponent,
@@ -110,8 +112,19 @@ export class ProductDetailComponent implements OnInit {
       });
   }
 
+  /** Why no product is shown: it does not exist (or is not visible to this user), or loading failed. */
+  loadError = signal<'not-found' | 'failed' | null>(null);
+
+  retry(): void {
+    const productId = this.route.snapshot.paramMap.get('id');
+    if (productId) {
+      this.loadProduct(productId);
+    }
+  }
+
   private loadProduct(productId: string): void {
     this.isLoading.set(true);
+    this.loadError.set(null);
 
     // Load the product and its linked alternative/replacement parts
     forkJoin({
@@ -122,6 +135,7 @@ export class ProductDetailComponent implements OnInit {
         // Check if product was found
         if (!productResponse) {
           this.logger.warn('Product not found:', productId);
+          this.loadError.set('not-found');
           this.isLoading.set(false);
           return;
         }
@@ -154,6 +168,7 @@ export class ProductDetailComponent implements OnInit {
       },
       error: (error) => {
         this.logger.error('Failed to load product:', error);
+        this.loadError.set(error?.status === 404 ? 'not-found' : 'failed');
         this.isLoading.set(false);
       }
     });

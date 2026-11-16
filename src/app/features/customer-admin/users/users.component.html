@@ -17,21 +17,29 @@
       (add)="onAddUser()"
     ></ui-list-header>
 
-    <div class="table-container">
-      <ui-data-table
-        [columns]="columns"
-        [data]="users()"
-        [sortColumn]="sortColumn"
-        [sortDirection]="sortDirection"
-        (sort)="onSortChange($event)"
-      ></ui-data-table>
-    </div>
+    @if (loadFailed()) {
+      <ui-error-state
+        title="Could not load the users"
+        description="Please check your connection and try again."
+        (retry)="loadUsers()"
+      ></ui-error-state>
+    } @else {
+      <div class="table-container">
+        <ui-data-table
+          [columns]="columns"
+          [data]="users()"
+          [sortColumn]="sortColumn"
+          [sortDirection]="sortDirection"
+          (sort)="onSortChange($event)"
+        ></ui-data-table>
+      </div>
 
-    <ui-table-footer
-      [showingFrom]="1"
-      [showingTo]="users().length"
-      [totalItems]="totalCount()"
-    ></ui-table-footer>
+      <ui-table-footer
+        [showingFrom]="1"
+        [showingTo]="users().length"
+        [totalItems]="totalCount()"
+      ></ui-table-footer>
+    }
   </main>
 </div>
 

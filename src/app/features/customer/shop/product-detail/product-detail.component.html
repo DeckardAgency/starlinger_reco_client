@@ -177,6 +177,18 @@
         </div>
       }
     </div>
+  } @else if (loadError() === 'not-found') {
+    <ui-error-state
+      title="Product not found"
+      description="This product does not exist or is no longer available."
+      [showRetry]="false"
+    ></ui-error-state>
+  } @else if (loadError() === 'failed') {
+    <ui-error-state
+      title="Could not load the product"
+      description="Please check your connection and try again."
+      (retry)="retry()"
+    ></ui-error-state>
   }
 </div>
 

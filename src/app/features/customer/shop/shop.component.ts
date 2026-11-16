@@ -27,6 +27,8 @@ import { environment } from '@env/environment';
 import { LoggerService } from '@services/logger.service';
 import { formatEuro } from '@utils/format-utils';
 import { wishlistEntryFor } from '@core/models/wishlist.model';
+import { ErrorStateComponent } from '@app/ui-kit/molecules/error-state/error-state.component';
+import { NotificationService } from '@core/services/notification.service';
 
 // Filter group interface for UI
 interface FilterGroup {
@@ -47,6 +49,7 @@ const NO_LINKED_PRODUCTS: LinkedProducts<ShopProduct> = { alternative: [], repla
   selector: 'app-shop',
   standalone: true,
   imports: [
+    ErrorStateComponent,
     CommonModule,
     FormsModule,
     RouterModule,
@@ -98,6 +101,9 @@ export class ShopComponent implements OnInit, AfterViewInit, OnDestroy {
 
   // Loading state
   isLoading = signal(true);
+  /** True when the list could not be loaded and there is nothing to show instead. */
+  loadFailed = signal(false);
+  private notification = inject(NotificationService);
 
   // Selected product for detail view
   selectedProduct = signal<ShopProduct | null>(null);
@@ -235,6 +241,15 @@ export class ShopComponent implements OnInit, AfterViewInit, OnDestroy {
         }
         this.totalItems.set(products.totalItems);
         this.currentPage.set(req.page);
+        this.loadFailed.set(false);
+      } else if (!req.append) {
+        // Nothing on screen: say so in place of the list. Otherwise the shown list
+        // stays (a failed search) and a toast explains why it did not change.
+        if (this.products().length === 0) {
+          this.loadFailed.set(true);
+        } else {
+          this.notification.error('The products could not be loaded. Please try again.');
+        }
       }
       if (req.append) {
         this.isLoadingMore.set(false);
@@ -295,6 +310,11 @@ export class ShopComponent implements OnInit, AfterViewInit, OnDestroy {
       next: (groups) => this.productGroups.set(groups.member.map(group => this.mapProductGroupToFilterGroup(group))),
       error: (error) => this.logger.error('Failed to load product groups:', error)
     });
+  }
+
+  /** Retry of a failed list load. */
+  retryProducts(): void {
+    this.reloadProducts();
   }
 
   private reloadProducts(): void {

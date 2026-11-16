@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
-import { Observable, map, of, catchError } from 'rxjs';
+import { Observable, map, catchError } from 'rxjs';
 import {
   Documentation,
   DocumentationsResponse
@@ -78,14 +78,9 @@ export class DocumentationService {
         return documentationsResponse;
       }),
       catchError(error => {
-        this.logger.error('API error:', error);
-        return of({
-          documentations: [],
-          totalItems: 0,
-          pagination: {},
-          currentPage: page,
-          totalPages: 1
-        });
+        // Rethrown: the pages tell a failed load from an empty list.
+        this.logger.error('Error loading documentation:', error);
+        throw error;
       })
     );
   }

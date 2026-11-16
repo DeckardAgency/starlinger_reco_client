@@ -162,13 +162,22 @@ describe('SupportComponent (customer admin)', () => {
       expect(drawerOpen()).toBeTrue();
     }));
 
-    it('stops loading when the list request fails', fakeAsync(() => {
+    it('says that loading failed, not that there are no tickets, and loads again on Retry', fakeAsync(() => {
       spyOn(console, 'error'); // the failure is logged
       create().flush(null, { status: 500, statusText: 'Server Error' });
       render();
 
       expect(el.textContent).not.toContain('Loading support tickets...');
+      expect(el.textContent).not.toContain('No Support Tickets');
+      expect(el.querySelector('ui-error-state .ui-empty-state__title')!.textContent!.trim()).toBe('Could not load your support tickets');
       expect(cards().length).toBe(0);
+
+      el.querySelector<HTMLButtonElement>('ui-error-state .ui-empty-state__action')!.click();
+      httpMock.expectOne(r => r.url === TICKETS_URL && r.method === 'GET').flush({ member: [ticket({ id: 5 })], totalItems: 1 });
+      render();
+
+      expect(el.querySelector('ui-error-state')).toBeNull();
+      expect(cards().length).toBe(1);
     }));
 
     it('loads the list again when the browser tab regains focus', fakeAsync(() => {

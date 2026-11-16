@@ -6,6 +6,7 @@ import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { environment } from '@env/environment';
 import { AuthService } from '@core/auth/auth.service';
 import { AlertService } from '@core/services/alert.service';
+import { NotificationService } from '@core/services/notification.service';
 import { User } from '@core/models';
 import { UsersComponent } from './users.component';
 
@@ -47,10 +48,12 @@ describe('UsersComponent (customer admin)', () => {
   let el: HTMLElement;
   let httpMock: HttpTestingController;
   let alerts: jasmine.SpyObj<AlertService>;
+  let notifications: jasmine.SpyObj<NotificationService>;
 
   /** Creates the page; the list request is left open. Call inside fakeAsync. */
   function create(currentUser: User = admin()): TestRequest {
     alerts = jasmine.createSpyObj<AlertService>('AlertService', ['confirm']);
+    notifications = jasmine.createSpyObj<NotificationService>('NotificationService', ['error']);
     const auth = jasmine.createSpyObj<AuthService>('AuthService', ['getCurrentUser']);
     auth.getCurrentUser.and.returnValue(currentUser);
 
@@ -62,7 +65,8 @@ describe('UsersComponent (customer admin)', () => {
         provideRouter([]),
         provideNoopAnimations(),
         { provide: AuthService, useValue: auth },
-        { provide: AlertService, useValue: alerts }
+        { provide: AlertService, useValue: alerts },
+        { provide: NotificationService, useValue: notifications }
       ]
     });
     httpMock = TestBed.inject(HttpTestingController);
@@ -192,13 +196,20 @@ describe('UsersComponent (customer admin)', () => {
       expect(cells('Ina Active')[4]).toBe('Inactive');
     }));
 
-    it('shows the empty table when the list request fails', fakeAsync(() => {
+    it('says that loading failed instead of showing an empty table, and loads again on Retry', fakeAsync(() => {
       spyOn(console, 'error'); // the failure is logged
       create().flush(null, { status: 500, statusText: 'Server Error' });
       render();
 
-      expect(rows().length).toBe(0);
-      expect(el.querySelector('.data-table__cell--empty')).not.toBeNull();
+      expect(el.querySelector('ui-data-table')).toBeNull();
+      expect(el.querySelector('ui-error-state .ui-empty-state__title')!.textContent!.trim()).toBe('Could not load the users');
+
+      el.querySelector<HTMLButtonElement>('ui-error-state .ui-empty-state__action')!.click();
+      expectList().flush({ member: [JANE, JOHN], totalItems: 2 });
+      render();
+
+      expect(el.querySelector('ui-error-state')).toBeNull();
+      expect(rows().length).toBe(2);
     }));
 
     it('filters the list by name or e-mail address as the user types in the search field', fakeAsync(() => {
@@ -349,6 +360,7 @@ describe('UsersComponent (customer admin)', () => {
       expect(drawerTitle()).toBe('Add user');
       expect(inputValue('Type users email address')).toBe('jane@acme.example');
       expect(rows().length).toBe(2);
+      expect(notifications.error).toHaveBeenCalledOnceWith('This e-mail address is already in use.');
     }));
 
     it('discards the form on Cancel without sending anything', fakeAsync(() => {
@@ -416,6 +428,7 @@ describe('UsersComponent (customer admin)', () => {
 
       expect(drawerTitle()).toBe('Edit user');
       expect(cells('John Smith')[0]).toBe('John Smith');
+      expect(notifications.error).toHaveBeenCalledOnceWith('The user could not be saved. Please try again.');
     }));
   });
 
@@ -455,6 +468,7 @@ describe('UsersComponent (customer admin)', () => {
       render();
 
       expect(cells('John Smith')[4]).toBe('Active');
+      expect(notifications.error).toHaveBeenCalledOnceWith('Access Denied.');
     }));
   });
 
@@ -495,6 +509,7 @@ describe('UsersComponent (customer admin)', () => {
       render();
 
       expect(rows().length).toBe(2);
+      expect(notifications.error).toHaveBeenCalledOnceWith('Access Denied.');
     }));
   });
 });

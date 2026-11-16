@@ -122,6 +122,10 @@ describe('ProductDetailComponent', () => {
   const batchRequest = (): TestRequest => httpMock.expectOne(r => r.url === PRODUCTS_URL && r.params.has('id[]'));
 
   /** Answers the product request and an empty links request of the current load. */
+  function errorTitle(): string | null {
+    return el().querySelector('ui-error-state .ui-empty-state__title')?.textContent?.trim() ?? null;
+  }
+
   function flushProduct(product: Product): void {
     httpMock.expectOne(productUrl(product.id)).flush(product);
     linksRequest(product.id).flush(collection([]));
@@ -309,6 +313,38 @@ describe('ProductDetailComponent', () => {
 
       expect(component.isLoading()).toBeFalse();
       expect(el().querySelector('.page-content')).toBeNull();
+      expect(errorTitle()).toBe('Product not found');
+      expect(el().querySelector('ui-error-state .ui-empty-state__action')).toBeNull();
+    });
+
+    it('says that the product does not exist on a 404, without a retry', () => {
+      setup();
+      fixture.detectChanges();
+      linksRequest(5).flush(collection([]));
+      httpMock.expectOne(productUrl(5)).flush({ detail: 'Not Found' }, { status: 404, statusText: 'Not Found' });
+      fixture.detectChanges();
+
+      expect(errorTitle()).toBe('Product not found');
+      expect(el().querySelector('ui-error-state .ui-empty-state__action')).toBeNull();
+    });
+
+    it('says that loading failed on a server error and loads the product again on Retry', () => {
+      setup();
+      fixture.detectChanges();
+      linksRequest(5).flush(collection([]));
+      httpMock.expectOne(productUrl(5)).flush('fail', { status: 500, statusText: 'Server Error' });
+      fixture.detectChanges();
+
+      expect(errorTitle()).toBe('Could not load the product');
+
+      (el().querySelector('ui-error-state .ui-empty-state__action') as HTMLButtonElement).click();
+      fixture.detectChanges();
+      expect(errorTitle()).toBeNull();
+      linksRequest(5).flush(collection([]));
+      httpMock.expectOne(productUrl(5)).flush('fail', { status: 500, statusText: 'Server Error' });
+      fixture.detectChanges();
+
+      expect(errorTitle()).toBe('Could not load the product');
     });
 
     it('stops loading on a server error and adds nothing to the cart', () => {

@@ -198,11 +198,20 @@
             </button>
           </article>
         } @empty {
-          <ui-empty-state
-            icon="search"
-            title="No products found"
-            size="sm"
-          ></ui-empty-state>
+          @if (loadFailed()) {
+            <ui-error-state
+              title="Could not load the products"
+              description="Please check your connection and try again."
+              size="sm"
+              (retry)="retryProducts()"
+            ></ui-error-state>
+          } @else {
+            <ui-empty-state
+              icon="search"
+              title="No products found"
+              size="sm"
+            ></ui-empty-state>
+          }
         }
         <!-- Infinite scroll sentinel (inside scroll container) -->
         <div #scrollSentinel class="shop__scroll-sentinel">

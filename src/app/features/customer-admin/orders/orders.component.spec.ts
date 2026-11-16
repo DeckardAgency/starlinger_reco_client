@@ -7,6 +7,7 @@ import { environment } from '@env/environment';
 import { AuthService } from '@core/auth/auth.service';
 import { CartService } from '@core/services/cart.service';
 import { AlertService } from '@core/services/alert.service';
+import { NotificationService } from '@core/services/notification.service';
 import { Order } from '@core/models/order.model';
 import { OrdersComponent } from './orders.component';
 
@@ -52,11 +53,13 @@ describe('OrdersComponent', () => {
   let harness: RouterTestingHarness;
   let cart: jasmine.SpyObj<CartService>;
   let alerts: jasmine.SpyObj<AlertService>;
+  let notifications: jasmine.SpyObj<NotificationService>;
   let el: HTMLElement;
 
   function configure(clientInfo: { name: string; code: string } | null = { name: 'Acme', code: 'ACME' }): void {
     cart = jasmine.createSpyObj<CartService>('CartService', ['loadFromDraft', 'openCart']);
     alerts = jasmine.createSpyObj<AlertService>('AlertService', ['confirm', 'error']);
+    notifications = jasmine.createSpyObj<NotificationService>('NotificationService', ['error']);
     const auth = jasmine.createSpyObj<AuthService>('AuthService', ['getClientInfo']);
     auth.getClientInfo.and.returnValue(clientInfo);
 
@@ -74,7 +77,8 @@ describe('OrdersComponent', () => {
         ]),
         { provide: AuthService, useValue: auth },
         { provide: CartService, useValue: cart },
-        { provide: AlertService, useValue: alerts }
+        { provide: AlertService, useValue: alerts },
+        { provide: NotificationService, useValue: notifications }
       ]
     });
     httpMock = TestBed.inject(HttpTestingController);
@@ -190,14 +194,38 @@ describe('OrdersComponent', () => {
       req.flush({ member: [], totalItems: 0 });
     }));
 
-    it('shows the empty table when the list request fails', fakeAsync(() => {
+    it('says that loading failed instead of showing an empty table, and loads again on Retry', fakeAsync(() => {
       spyOn(console, 'error'); // the failure is logged
       configure();
       open('/customer/orders').flush('Server error', { status: 500, statusText: 'Server Error' });
       harness.detectChanges();
 
+      expect(el.querySelector('ui-data-table')).toBeNull();
+      expect(el.querySelector('ui-error-state .ui-empty-state__title')!.textContent!.trim()).toBe('Could not load your orders');
+
+      el.querySelector<HTMLButtonElement>('ui-error-state .ui-empty-state__action')!.click();
+      httpMock.expectOne(r => r.url === ORDERS_URL && r.method === 'GET').flush({ member: MIXED_ORDERS, totalItems: MIXED_ORDERS.length });
+      tick();
+      harness.detectChanges();
+
+      expect(el.querySelector('ui-error-state')).toBeNull();
+      expect(rowIds()).toEqual(['5', '4', '3', '2', '1']);
+    }));
+
+    it('fails as a whole when a later page of the collection cannot be loaded', fakeAsync(() => {
+      spyOn(console, 'error'); // the failure is logged
+      configure();
+      open('/customer/orders').flush({
+        member: [order({ id: 1 })],
+        totalItems: 2,
+        view: { '@id': '/api/v1/orders?page=1', '@type': 'PartialCollectionView', next: '/api/v1/orders?page=2' }
+      });
+      httpMock.expectOne(r => r.url === ORDERS_URL && r.params.get('page') === '2')
+        .flush('Server error', { status: 502, statusText: 'Bad Gateway' });
+      harness.detectChanges();
+
+      expect(el.querySelector('ui-error-state')).not.toBeNull();
       expect(rows().length).toBe(0);
-      expect(el.querySelector('.data-table__cell--empty')).not.toBeNull();
     }));
 
     it('asks for the largest page size and, on the orders page, for submitted orders only', fakeAsync(() => {
@@ -471,6 +499,7 @@ describe('OrdersComponent', () => {
       harness.detectChanges();
 
       expect(rowIds()).toContain('2');
+      expect(notifications.error).toHaveBeenCalledOnceWith('Forbidden');
     }));
   });
 
@@ -539,6 +568,7 @@ describe('OrdersComponent', () => {
       harness.detectChanges();
 
       expect(rowIds()).toEqual(['6']);
+      expect(notifications.error).toHaveBeenCalledOnceWith('Not allowed');
     }));
 
     it('loads the full draft into the cart, goes to the shop and opens the cart', fakeAsync(() => {
@@ -565,6 +595,7 @@ describe('OrdersComponent', () => {
       httpMock.expectOne(`${ORDERS_URL}/6`).flush(null, { status: 404, statusText: 'Not Found' });
 
       expect(cart.loadFromDraft).not.toHaveBeenCalled();
+      expect(notifications.error).toHaveBeenCalledOnceWith('The draft could not be loaded. Please try again.');
       expect(cart.openCart).not.toHaveBeenCalled();
       expect(router.navigate).not.toHaveBeenCalled();
     }));
@@ -621,6 +652,7 @@ describe('OrdersComponent', () => {
       harness.detectChanges();
 
       expect(rowIds()).toEqual(['9', '8', '7']);
+      expect(notifications.error).toHaveBeenCalledOnceWith('The order could not be restored from the archive. Please try again.');
     }));
   });
 
@@ -706,6 +738,7 @@ describe('OrdersComponent', () => {
       clickExport().flush(new Blob(['error']), { status: 500, statusText: 'Server Error' });
 
       expect(anchorClick).not.toHaveBeenCalled();
+      expect(notifications.error).toHaveBeenCalledOnceWith('The export could not be created. Please try again.');
     }));
   });
 });

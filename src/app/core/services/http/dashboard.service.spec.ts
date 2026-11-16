@@ -94,16 +94,14 @@ describe('DashboardService', () => {
       expect(result).toEqual([]);
     });
 
-    it('logs a failed request and emits an empty list instead of an error', () => {
+    it('logs a failed request and propagates the error so the dashboard can tell failure from empty', () => {
       setup();
-      let result: DashboardOrder[] | undefined;
-      let failed = false;
+      let error: HttpErrorResponse | undefined;
 
-      service.getRecentOrders().subscribe({ next: r => (result = r), error: () => (failed = true) });
+      service.getRecentOrders().subscribe({ next: () => fail('expected an error'), error: e => (error = e) });
       httpMock.expectOne(r => r.url === ordersUrl).flush(null, { status: 500, statusText: 'Server Error' });
 
-      expect(failed).toBeFalse();
-      expect(result).toEqual([]);
+      expect(error?.status).toBe(500);
       expect(loggerSpy.error).toHaveBeenCalledWith('Error fetching recent orders:', jasmine.any(HttpErrorResponse));
     });
   });

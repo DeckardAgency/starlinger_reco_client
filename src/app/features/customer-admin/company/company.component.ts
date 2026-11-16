@@ -10,6 +10,8 @@ import { ClientService } from '@core/services/http/client.service';
 import { AuthService } from '@core/auth/auth.service';
 import { ClientDetail } from '@core/models/client.model';
 import { LoggerService } from '@services/logger.service';
+import { NotificationService } from '@core/services/notification.service';
+import { apiErrorMessage } from '@utils/api-error';
 
 @Component({
   selector: 'app-customer-admin-company',
@@ -31,6 +33,7 @@ export class CompanyComponent implements OnInit {
   private readonly logger = inject(LoggerService).createLogger('CompanyComponent');
 
   private clientService = inject(ClientService);
+  private notification = inject(NotificationService);
   private authService = inject(AuthService);
   private cdr = inject(ChangeDetectorRef);
 
@@ -141,6 +144,7 @@ export class CompanyComponent implements OnInit {
       },
       error: (error) => {
         this.logger.error('Failed to update client:', error);
+        this.notification.error(apiErrorMessage(error, 'The company details could not be saved. Please try again.'));
         this.isSaving.set(false);
         this.cdr.markForCheck();
       }
