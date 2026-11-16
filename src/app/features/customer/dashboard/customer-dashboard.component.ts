@@ -23,6 +23,7 @@ import { SupportTicketService } from '@core/services/http/support-ticket.service
 import { NotificationService } from '@core/services/notification.service';
 import { SupportTicket } from '@core/models/support-ticket.model';
 import { HistoryItem, HistoryStatus, HistoryType } from '@core/models/order-history.model';
+import { LoggerService } from '@services/logger.service';
 
 // Quick action cards shown at the top of the dashboard
 const CUSTOMER_QUICK_ACTIONS: QuickActionCardData[] = [
@@ -78,6 +79,8 @@ interface ContactFormData {
   changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class CustomerDashboardComponent implements AfterViewInit, OnInit {
+  private readonly logger = inject(LoggerService).createLogger('CustomerDashboardComponent');
+
   private dashboardService = inject(DashboardService);
   private supportTicketService = inject(SupportTicketService);
   private notification = inject(NotificationService);
@@ -152,7 +155,7 @@ export class CustomerDashboardComponent implements AfterViewInit, OnInit {
         this.isLoadingHistory.set(false);
       },
       error: (error) => {
-        console.error('Failed to load dashboard data:', error);
+        this.logger.error('Failed to load dashboard data:', error);
         this.isLoadingOrders.set(false);
         this.isLoadingHistory.set(false);
       }
@@ -369,7 +372,7 @@ export class CustomerDashboardComponent implements AfterViewInit, OnInit {
       },
       error: (error) => {
         this.isSendingContact.set(false);
-        console.error('Failed to send contact message:', error);
+        this.logger.error('Failed to send contact message:', error);
         this.notification.error(error?.error?.detail || 'Failed to send your message. Please try again.');
       }
     });

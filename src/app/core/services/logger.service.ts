@@ -1,4 +1,5 @@
 import { Injectable } from '@angular/core';
+import { HttpErrorResponse } from '@angular/common/http';
 import { environment } from '@env/environment';
 
 /**
@@ -31,7 +32,6 @@ export enum LogLevel {
 export class LoggerService {
   private logLevel: LogLevel;
   private enableTimestamps: boolean = true;
-  private enableSourceLocation: boolean = !environment.production;
 
   constructor() {
     // Set log level based on environment
@@ -72,20 +72,6 @@ export class LoggerService {
   }
 
   /**
-   * Set the minimum log level
-   */
-  setLogLevel(level: LogLevel): void {
-    this.logLevel = level;
-  }
-
-  /**
-   * Enable or disable timestamps in log output
-   */
-  setTimestamps(enabled: boolean): void {
-    this.enableTimestamps = enabled;
-  }
-
-  /**
    * Core logging method
    */
   private log(level: LogLevel, message: string, args: unknown[]): void {
@@ -98,40 +84,34 @@ export class LoggerService {
     const prefix = this.buildPrefix(level);
     const fullMessage = `${prefix}${message}`;
 
-    // Output to console based on level
+    const safeArgs = args.map(arg => this.sanitize(arg));
+
     switch (level) {
       case LogLevel.DEBUG:
-        if (args.length > 0) {
-          console.log(fullMessage, ...args);
-        } else {
-          console.log(fullMessage);
-        }
+        console.log(fullMessage, ...safeArgs);
         break;
-
       case LogLevel.INFO:
-        if (args.length > 0) {
-          console.info(fullMessage, ...args);
-        } else {
-          console.info(fullMessage);
-        }
+        console.info(fullMessage, ...safeArgs);
         break;
-
       case LogLevel.WARN:
-        if (args.length > 0) {
-          console.warn(fullMessage, ...args);
-        } else {
-          console.warn(fullMessage);
-        }
+        console.warn(fullMessage, ...safeArgs);
         break;
-
       case LogLevel.ERROR:
-        if (args.length > 0) {
-          console.error(fullMessage, ...args);
-        } else {
-          console.error(fullMessage);
-        }
+        console.error(fullMessage, ...safeArgs);
         break;
     }
+  }
+
+  /**
+   * Reduces an HTTP error to its status and path. The response body and the query
+   * string can hold personal data and must not end up in the console.
+   */
+  private sanitize(arg: unknown): unknown {
+    if (arg instanceof HttpErrorResponse) {
+      const path = (arg.url ?? '').split('?')[0];
+      return `HTTP ${arg.status} ${arg.statusText} ${path}`.trim();
+    }
+    return arg;
   }
 
   /**

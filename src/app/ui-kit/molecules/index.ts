@@ -22,6 +22,4 @@ export * from './dropdown-menu/dropdown-menu.component';
 // Admin page components
 export * from './list-header/list-header.component';
 export * from './table-actions-dropdown/table-actions-dropdown.component';
-export * from './detail-header/detail-header.component';
 export * from './table-footer/table-footer.component';
-export * from './table-checkbox-selection/table-checkbox-selection.component';

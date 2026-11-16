@@ -11,6 +11,7 @@ import {
 import { CommonModule } from '@angular/common';
 import { AgentService, ManagedClientResponse } from '@core/services/http/agent.service';
 import { AgentClientSelectionService } from '@core/services/agent-client-selection.service';
+import { LoggerService } from '@services/logger.service';
 
 /**
  * In-shop "Choose client(s)" dropdown for client agents. Loads the agent's
@@ -31,6 +32,8 @@ import { AgentClientSelectionService } from '@core/services/agent-client-selecti
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AgentClientSelectComponent implements OnInit {
+  private readonly logger = inject(LoggerService).createLogger('AgentClientSelectComponent');
+
   private agentService = inject(AgentService);
   private selection = inject(AgentClientSelectionService);
   private host = inject(ElementRef<HTMLElement>);
@@ -51,7 +54,7 @@ export class AgentClientSelectComponent implements OnInit {
         this.selection.validateAgainstList(list);
         this.selected.set(this.selection.getSelectedClient());
       },
-      error: (err) => console.error('Failed to load managed clients:', err),
+      error: (err) => this.logger.error('Failed to load managed clients:', err),
     });
   }
 

@@ -1,68 +1,41 @@
 import { defineConfig, devices } from '@playwright/test';
 
 /**
- * Playwright configuration
- * @see https://playwright.dev/docs/test-configuration
+ * Smoke tests for the webshop. They need no backend: every API call is answered in the
+ * browser by the routes in e2e/support/mock-api.ts.
+ *
+ * Set PLAYWRIGHT_CHANNEL=chrome to run against the locally installed Chrome instead of
+ * the Chromium build that `npx playwright install chromium` downloads.
  */
 export default defineConfig({
   testDir: './e2e',
-
   fullyParallel: true,
-
-  // Fail the build on CI if you accidentally left test.only in the source code
   forbidOnly: !!process.env['CI'],
-
   retries: process.env['CI'] ? 2 : 0,
-
-  // Opt out of parallel tests on CI
   workers: process.env['CI'] ? 1 : undefined,
-
   reporter: [
-    ['html', { outputFolder: 'playwright-report' }],
+    ['html', { outputFolder: 'playwright-report', open: 'never' }],
     ['list']
   ],
 
   use: {
-    // Base URL to use in actions like `await page.goto('/')`
     baseURL: 'http://localhost:4200',
-
-    // Collect trace when retrying the failed test
     trace: 'on-first-retry',
-
-    screenshot: 'only-on-failure',
-
-    video: 'on-first-retry',
+    screenshot: 'only-on-failure'
   },
 
   projects: [
     {
       name: 'chromium',
-      use: { ...devices['Desktop Chrome'] },
-    },
-    {
-      name: 'firefox',
-      use: { ...devices['Desktop Firefox'] },
-    },
-    {
-      name: 'webkit',
-      use: { ...devices['Desktop Safari'] },
-    },
-    // Mobile viewports
-    {
-      name: 'Mobile Chrome',
-      use: { ...devices['Pixel 5'] },
-    },
-    {
-      name: 'Mobile Safari',
-      use: { ...devices['iPhone 12'] },
-    },
+      use: { ...devices['Desktop Chrome'], channel: process.env['PLAYWRIGHT_CHANNEL'] }
+    }
   ],
 
-  // Run your local dev server before starting the tests
+  // Starts the dev server, or reuses one that already runs on port 4200.
   webServer: {
     command: 'npm run start',
     url: 'http://localhost:4200',
     reuseExistingServer: !process.env['CI'],
-    timeout: 120000,
-  },
+    timeout: 120000
+  }
 });

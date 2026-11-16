@@ -123,16 +123,6 @@ export interface CheckoutResponse {
     orders: Order[];
 }
 
-// Tracking carrier options
-export const TRACKING_CARRIERS = [
-    { value: 'dhl', label: 'DHL' },
-    { value: 'ups', label: 'UPS' },
-    { value: 'fedex', label: 'FedEx' },
-    { value: 'dpd', label: 'DPD' },
-    { value: 'gls', label: 'GLS' },
-    { value: 'other', label: 'Other' }
-];
-
 export interface OrdersResponse {
     '@context': string;
     '@id': string;

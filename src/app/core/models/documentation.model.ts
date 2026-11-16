@@ -57,12 +57,3 @@ export interface DocumentationsResponse {
   currentPage: number;
   totalPages: number;
 }
-
-export interface DocumentationRevisionsResponse {
-  revisions: DocumentationRevision[];
-  totalItems: number;
-}
-
-export interface CategoriesResponse {
-  categories: string[];
-}

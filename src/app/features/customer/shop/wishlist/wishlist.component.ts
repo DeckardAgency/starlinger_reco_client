@@ -7,6 +7,7 @@ import { WishlistItem } from '@core/models/wishlist.model';
 import { IconComponent } from '@app/ui-kit/atoms/icon/icon.component';
 import { QuantitySelectorComponent } from '@app/ui-kit/molecules/quantity-selector/quantity-selector.component';
 import { FavoriteButtonComponent } from '@app/ui-kit/atoms/favorite-button/favorite-button.component';
+import { formatEuro } from '@utils/format-utils';
 
 @Component({
   selector: 'app-wishlist',
@@ -52,9 +53,7 @@ export class WishlistComponent {
     this.wishlistService.removeItem(item.id);
   }
 
-  formatPrice(price: number): string {
-    return `€ ${price.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-  }
+  readonly formatPrice = formatEuro;
 
   onBackToProducts(): void {
     this.closeWishlist();

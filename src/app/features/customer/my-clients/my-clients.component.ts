@@ -6,6 +6,7 @@ import { EmptyStateComponent } from '@app/ui-kit/molecules';
 import { BreadcrumbsComponent, BreadcrumbItem } from '@app/ui-kit/molecules/breadcrumbs/breadcrumbs.component';
 import { AgentService, ManagedClientResponse } from '@core/services/http/agent.service';
 import { AgentClientSelectionService } from '@core/services/agent-client-selection.service';
+import { LoggerService } from '@services/logger.service';
 
 /**
  * Client-agent landing page: lists the clients this agent company manages and
@@ -29,6 +30,8 @@ import { AgentClientSelectionService } from '@core/services/agent-client-selecti
   changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class MyClientsComponent implements OnInit {
+  private readonly logger = inject(LoggerService).createLogger('MyClientsComponent');
+
   breadcrumbItems: BreadcrumbItem[] = [{ label: 'My Customers' }];
   private agentService = inject(AgentService);
   private selection = inject(AgentClientSelectionService);
@@ -57,7 +60,7 @@ export class MyClientsComponent implements OnInit {
         this.isLoading.set(false);
       },
       error: (err) => {
-        console.error('Failed to load managed clients:', err);
+        this.logger.error('Failed to load managed clients:', err);
         this.error.set('Failed to load your customers. Please try again.');
         this.isLoading.set(false);
       }

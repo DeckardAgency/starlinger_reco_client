@@ -1,7 +1,6 @@
 import {Component, Input, Output, EventEmitter, OnInit, booleanAttribute, inject, DestroyRef, ChangeDetectionStrategy, ChangeDetectorRef} from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
 import { animate, style, transition, trigger } from '@angular/animations';
 import {AuthService} from '@core/auth/auth.service';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -59,7 +58,6 @@ export class LoginModalComponent implements OnInit {
 
   constructor(
     public authService: AuthService,
-    private router: Router,
     private loggerService: LoggerService
   ) {
     this.logger = this.loggerService.createLogger('LoginModalComponent');

@@ -2,21 +2,11 @@ import { Injectable, PLATFORM_ID, inject, signal } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
 import { BehaviorSubject, Observable, Subject, throwError, of } from 'rxjs';
-import { catchError, map, switchMap, delay, tap, finalize, shareReplay } from 'rxjs/operators';
+import { catchError, map, switchMap, tap, finalize, shareReplay } from 'rxjs/operators';
 import { User, canShop } from '@core/models';
 import { environment } from '@env/environment';
-import { AuthResponse } from '@models/api/auth-api.model';
 import { LoggerService, ScopedLogger } from '@services/logger.service';
-import { DUMMY_USER_CREDENTIALS, mockDevelopmentUser } from './dev-user';
 import { SESSION_SCOPED_STORAGE_KEYS } from './session-storage-keys';
-
-// Re-export for backward compatibility
-export type { AuthResponse };
-
-// Use centralized mock data
-const DUMMY_USER_EMAIL = DUMMY_USER_CREDENTIALS.email;
-const DUMMY_USER_PASSWORD = DUMMY_USER_CREDENTIALS.password;
-const DUMMY_USER: User = mockDevelopmentUser as User;
 
 /**
  * Cookie-based authentication.
@@ -80,40 +70,11 @@ export class AuthService {
     this.restoreSession();
   }
 
+  /**
+   * POSTs the credentials (the backend sets HttpOnly auth cookies and returns an empty
+   * body), then loads the current user from /api/me.
+   */
   login(username: string, password: string): Observable<boolean> {
-    if ((environment as any).useMocks) {
-      return this.apiLogin(username, password);
-    }
-    if ((environment as any).useDummyAuth) {
-      return this.dummyLogin(username, password);
-    }
-    return this.apiLogin(username, password);
-  }
-
-  /**
-   * Dummy login for development purposes. No cookie is issued; the user subject is set
-   * directly. Only works with the configured test credentials.
-   */
-  private dummyLogin(username: string, password: string): Observable<boolean> {
-    return of(null).pipe(
-      delay(500),
-      switchMap(() => {
-        if (username === DUMMY_USER_EMAIL && password === DUMMY_USER_PASSWORD) {
-          this.logger.debug('Dummy login successful');
-          this.setUser(DUMMY_USER);
-          return of(true);
-        }
-        this.logger.warn('Dummy login failed: Invalid credentials');
-        return throwError(() => new Error('Invalid email or password'));
-      })
-    );
-  }
-
-  /**
-   * Real API login: POST credentials (the backend sets HttpOnly auth cookies and returns
-   * an empty body), then hydrate the current user from /api/me.
-   */
-  private apiLogin(username: string, password: string): Observable<boolean> {
     return this.http
       .post(this.loginUrl, { username, password }, { withCredentials: true })
       .pipe(
@@ -154,9 +115,7 @@ export class AuthService {
   }
 
   logout(): void {
-    if (!(environment as any).useMocks && !(environment as any).useDummyAuth) {
-      this.doServerLogout();
-    }
+    this.doServerLogout();
     this.clearUser();
   }
 
@@ -267,11 +226,6 @@ export class AuthService {
    * then validate against /api/me. If the cookie is gone/expired, clear the session.
    */
   private restoreSession(): void {
-    if ((environment as any).useMocks) {
-      this.setUser(DUMMY_USER);
-      return;
-    }
-
     // During SSR there is no localStorage cache and the server-side HttpClient does not
     // carry the browser's HttpOnly auth cookie, so /api/me would always fail: skip the
     // round trip entirely and render as unauthenticated. The browser re-validates on boot.
@@ -424,16 +378,7 @@ export class AuthService {
     return !!this.getCurrentUser()?.client;
   }
 
-  getClientName(): string {
-    const client = this.getClientInfo();
-    return client ? client.name : '';
-  }
-
   isClientArchived(): boolean {
     return !!this.getCurrentUser()?.client?.isArchived;
-  }
-
-  isClientActive(): boolean {
-    return !!this.getCurrentUser()?.client?.isActive;
   }
 }

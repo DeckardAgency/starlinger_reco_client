@@ -1,12 +1,13 @@
-import { Component, ChangeDetectionStrategy, signal, inject, ChangeDetectorRef, AfterViewInit, ViewChild, TemplateRef } from '@angular/core';
+import { Component, ChangeDetectionStrategy, inject, ChangeDetectorRef, AfterViewInit, ViewChild, TemplateRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { Router, RouterModule } from '@angular/router';
+import { RouterModule } from '@angular/router';
 import { WishlistService } from '@core/services/wishlist.service';
 import { CartService } from '@core/services/cart.service';
 import { WishlistItem } from '@core/models/wishlist.model';
 import { DataTableComponent, TableColumn } from '@app/ui-kit/organisms/data-table/data-table.component';
 import { BreadcrumbsComponent, BreadcrumbItem } from '@app/ui-kit/molecules/breadcrumbs/breadcrumbs.component';
 import { IconComponent } from '@app/ui-kit/atoms/icon/icon.component';
+import { formatEuro } from '@utils/format-utils';
 
 @Component({
   selector: 'app-wishlist-page',
@@ -29,7 +30,6 @@ export class WishlistPageComponent implements AfterViewInit {
 
   private wishlistService = inject(WishlistService);
   private cartService = inject(CartService);
-  private router = inject(Router);
   private cdr = inject(ChangeDetectorRef);
 
   wishlistItems = this.wishlistService.wishlistItems;
@@ -53,9 +53,7 @@ export class WishlistPageComponent implements AfterViewInit {
     return this.wishlistItems().length;
   }
 
-  formatPrice(price: number): string {
-    return `€ ${price.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-  }
+  readonly formatPrice = formatEuro;
 
   removeItem(item: WishlistItem): void {
     this.wishlistService.removeItem(item.id);

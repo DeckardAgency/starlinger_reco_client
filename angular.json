@@ -3,7 +3,7 @@
   "version": 1,
   "newProjectRoot": "projects",
   "projects": {
-    "starlinger_inquiry_tool_client": {
+    "starlinger_reco_client": {
       "projectType": "application",
       "schematics": {
         "@schematics/angular:component": {
@@ -17,7 +17,7 @@
         "build": {
           "builder": "@angular/build:application",
           "options": {
-            "outputPath": "dist/starlinger_inquiry_tool_client",
+            "outputPath": "dist/starlinger_reco_client",
             "index": "src/index.html",
             "browser": "src/main.ts",
             "polyfills": [
@@ -29,11 +29,6 @@
               {
                 "glob": "**/*",
                 "input": "public"
-              },
-              {
-                "glob": "**/*",
-                "input": "src/assets",
-                "output": "/assets/"
               }
             ],
             "styles": [
@@ -54,8 +49,8 @@
                   "with": "src/environments/environment.prod.ts"
                 },
                 {
-                  "replace": "src/app/core/http/mock-http.providers.ts",
-                  "with": "src/app/core/http/mock-http.providers.prod.ts"
+                  "replace": "src/app/dev.routes.ts",
+                  "with": "src/app/dev.routes.prod.ts"
                 }
               ],
               "budgets": [
@@ -84,8 +79,8 @@
                   "with": "src/environments/environment.staging.ts"
                 },
                 {
-                  "replace": "src/app/core/http/mock-http.providers.ts",
-                  "with": "src/app/core/http/mock-http.providers.prod.ts"
+                  "replace": "src/app/dev.routes.ts",
+                  "with": "src/app/dev.routes.prod.ts"
                 }
               ],
               "budgets": [
@@ -112,10 +107,10 @@
           "builder": "@angular/build:dev-server",
           "configurations": {
             "production": {
-              "buildTarget": "starlinger_inquiry_tool_client:build:production"
+              "buildTarget": "starlinger_reco_client:build:production"
             },
             "development": {
-              "buildTarget": "starlinger_inquiry_tool_client:build:development"
+              "buildTarget": "starlinger_reco_client:build:development"
             }
           },
           "defaultConfiguration": "development"
@@ -136,11 +131,6 @@
               {
                 "glob": "**/*",
                 "input": "public"
-              },
-              {
-                "glob": "**/*",
-                "input": "src/assets",
-                "output": "/assets/"
               }
             ],
             "styles": [

@@ -78,12 +78,6 @@
   }
 }
 
-.info-item {
-  &.full-width {
-    grid-column: 1 / -1;
-  }
-}
-
 .info-label {
   display: block;
   font-family: 'Inter', sans-serif;
@@ -110,6 +104,15 @@
   @media (max-width: 640px) {
     grid-template-columns: 1fr;
   }
+}
+
+// Same look as the field errors of ui-form-field.
+.form-error {
+  margin: 16px 0 0;
+  font-family: 'Inter', sans-serif;
+  font-size: 12px;
+  line-height: 16px;
+  color: #dc2626;
 }
 
 .form-actions {

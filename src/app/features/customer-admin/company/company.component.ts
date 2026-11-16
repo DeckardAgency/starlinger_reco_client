@@ -9,6 +9,7 @@ import { FormFieldComponent } from '@app/ui-kit/molecules';
 import { ClientService } from '@core/services/http/client.service';
 import { AuthService } from '@core/auth/auth.service';
 import { ClientDetail } from '@core/models/client.model';
+import { LoggerService } from '@services/logger.service';
 
 @Component({
   selector: 'app-customer-admin-company',
@@ -27,6 +28,8 @@ import { ClientDetail } from '@core/models/client.model';
   changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class CompanyComponent implements OnInit {
+  private readonly logger = inject(LoggerService).createLogger('CompanyComponent');
+
   private clientService = inject(ClientService);
   private authService = inject(AuthService);
   private cdr = inject(ChangeDetectorRef);
@@ -57,7 +60,7 @@ export class CompanyComponent implements OnInit {
     const clientCode = currentUser?.client?.code;
 
     if (!clientCode) {
-      console.error('No client code found for current user');
+      this.logger.warn('No client code found for current user');
       this.isLoading.set(false);
       this.cdr.markForCheck();
       return;
@@ -75,7 +78,7 @@ export class CompanyComponent implements OnInit {
               this.cdr.markForCheck();
             },
             error: (error) => {
-              console.error('Failed to load client details:', error);
+              this.logger.error('Failed to load client details:', error);
               this.isLoading.set(false);
               this.cdr.markForCheck();
             }
@@ -86,7 +89,7 @@ export class CompanyComponent implements OnInit {
         }
       },
       error: (error) => {
-        console.error('Failed to load client:', error);
+        this.logger.error('Failed to load client:', error);
         this.isLoading.set(false);
         this.cdr.markForCheck();
       }
@@ -137,7 +140,7 @@ export class CompanyComponent implements OnInit {
         this.cdr.markForCheck();
       },
       error: (error) => {
-        console.error('Failed to update client:', error);
+        this.logger.error('Failed to update client:', error);
         this.isSaving.set(false);
         this.cdr.markForCheck();
       }

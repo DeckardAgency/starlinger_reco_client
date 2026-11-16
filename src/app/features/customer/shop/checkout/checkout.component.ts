@@ -21,6 +21,8 @@ import { USER_ROLES } from '@core/models/auth.model';
 import { ClientAddress } from '@core/models/client.model';
 import { CheckoutPayload } from '@core/models/order.model';
 import { ShopProduct } from '@core/models/shop-product.model';
+import { LoggerService } from '@services/logger.service';
+import { formatEuro } from '@utils/format-utils';
 
 export interface CheckoutItem {
   id: string;
@@ -94,6 +96,8 @@ const PENDING_GROUP_STATE: GroupCheckoutState = {
   changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class CheckoutComponent implements OnInit {
+  private readonly logger = inject(LoggerService).createLogger('CheckoutComponent');
+
   private router = inject(Router);
   private cartService = inject(CartService);
   private wishlistService = inject(WishlistService);
@@ -356,9 +360,7 @@ export class CheckoutComponent implements OnInit {
     this.internalReference.set(value);
   }
 
-  formatPrice(price: number): string {
-    return `€ ${price.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-  }
+  readonly formatPrice = formatEuro;
 
   ngOnInit(): void {
     for (const group of this.checkoutGroups()) {
@@ -403,7 +405,7 @@ export class CheckoutComponent implements OnInit {
       },
       error: (err) => {
         // Without this the spinner ("...") would stick forever on failure.
-        console.error('Failed to load shipping addresses:', err);
+        this.logger.error('Failed to load shipping addresses:', err);
         this.patchGroupState(groupId, { loading: false });
         this.notification.error('Could not load your addresses. Please try again.');
       }
@@ -454,7 +456,7 @@ export class CheckoutComponent implements OnInit {
           this.selectedPaymentTypeId.set(active.id);
         }
       },
-      error: (err) => console.error('Failed to load payment types:', err)
+      error: (err) => this.logger.error('Failed to load payment types:', err)
     });
   }
 
@@ -466,7 +468,7 @@ export class CheckoutComponent implements OnInit {
           this.selectedDeliveryTypeId.set(active.id);
         }
       },
-      error: (err) => console.error('Failed to load delivery types:', err)
+      error: (err) => this.logger.error('Failed to load delivery types:', err)
     });
   }
 
@@ -489,7 +491,7 @@ export class CheckoutComponent implements OnInit {
           : { error: false, shippingCost: result.totalShippingCost, loading: false });
       },
       error: (err) => {
-        console.error('Failed to calculate delivery cost:', err);
+        this.logger.error('Failed to calculate delivery cost:', err);
         this.patchGroupState(groupId, { error: true, loading: false });
       }
     });
@@ -547,7 +549,7 @@ export class CheckoutComponent implements OnInit {
 
   /** Surfaces the backend's reason (e.g. purchase limit exceeded) when present. */
   private handleOrderError(error: unknown, fallback: string): void {
-    console.error(fallback, error);
+    this.logger.error(fallback, error);
     const err = error as { error?: { detail?: string; message?: string } } | null;
     const detail = err?.error?.detail || err?.error?.message;
     const message = detail || fallback;

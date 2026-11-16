@@ -4,11 +4,14 @@ import { catchError, map, switchMap } from 'rxjs/operators';
 import { LinkedProducts, Product, ProductLinkRelationType, ProductProductLink, ProductProductLinksCollection } from '@core/models';
 import { BaseHttpService } from './base-http.service';
 import { ProductService } from './product.service';
+import { LoggerService } from '@services/logger.service';
 
 @Injectable({
   providedIn: 'root'
 })
 export class ProductLinkService extends BaseHttpService {
+  private readonly logger = inject(LoggerService).createLogger('ProductLinkService');
+
   private readonly productService = inject(ProductService);
 
   private readonly endpoint = `${this.apiUrl}/product_product_links`;
@@ -52,7 +55,7 @@ export class ProductLinkService extends BaseHttpService {
         );
       }),
       catchError(error => {
-        console.error('Failed to load linked products:', error);
+        this.logger.error('Failed to load linked products:', error);
         return of(empty);
       })
     );

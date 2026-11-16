@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpHeaders, HttpParams } from '@angular/common/http';
-import { Observable, of, catchError, tap } from 'rxjs';
+import { Observable, of, catchError } from 'rxjs';
 import { map } from 'rxjs/operators';
 import { CheckoutPayload, CheckoutResponse, Order, OrdersResponse, TransformedOrdersResponse } from '@models/order.model';
 import { environment } from '@env/environment';
@@ -70,7 +70,6 @@ export class OrderService {
         });
 
         return this.http.get<OrdersResponse>(this.apiUrl, { params }).pipe(
-            tap(response => this.logger.debug('Raw API response:', response)),
             map(response => {
                 // Transform the API response format to match what the component expects
                 const ordersResponse: TransformedOrdersResponse = {
@@ -85,8 +84,6 @@ export class OrderService {
                     currentPage: page,
                     totalPages: this.extractTotalPages(response)
                 };
-
-                this.logger.debug('Transformed orders response:', ordersResponse);
                 return ordersResponse;
             }),
             catchError(error => {
@@ -115,7 +112,6 @@ export class OrderService {
      */
     createOrder(orderData: Record<string, unknown>): Observable<Order> {
         return this.http.post<Order>(this.apiUrl, orderData, this.httpOptions).pipe(
-            tap(response => this.logger.debug('Order created:', response)),
             catchError(error => {
                 this.logger.error('Error creating order:', error);
                 throw error;
@@ -129,7 +125,6 @@ export class OrderService {
      */
     checkout(payload: CheckoutPayload): Observable<CheckoutResponse> {
         return this.http.post<CheckoutResponse>(`${this.apiUrl}/checkout`, payload, this.httpOptions).pipe(
-            tap(response => this.logger.debug('Checkout created:', response)),
             catchError(error => {
                 this.logger.error('Error during checkout:', error);
                 throw error;
@@ -154,7 +149,6 @@ export class OrderService {
             updateData,
             options
         ).pipe(
-            tap(response => this.logger.debug('Order updated:', response)),
             catchError(error => {
                 this.logger.error('Error updating order:', error);
                 throw error;
@@ -215,7 +209,6 @@ export class OrderService {
                 responseType: 'blob'
             }
         ).pipe(
-            tap(() => this.logger.debug('Excel export requested')),
             catchError(error => {
                 this.logger.error('Error exporting to Excel:', error);
                 throw error;
@@ -243,17 +236,6 @@ export class OrderService {
         }
         // Default to 1 if we can't determine
         return 1;
-    }
-
-    /**
-     * Submit a draft order (moves it to active/submitted status)
-     */
-    submitOrder(id: string): Observable<Order> {
-        return this.http.post<Order>(
-            `${this.apiUrl}/${id}/submit`,
-            {},
-            this.httpOptions
-        );
     }
 
     /**

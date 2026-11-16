@@ -1,5 +1,3 @@
-import { User } from '@models/auth.model';
-import { PaginationLinks } from '@models/pagination.model';
 
 // Base Client interface
 export interface Client {
@@ -77,29 +75,6 @@ export interface ClientsResponse {
     };
 }
 
-// Transformed response for easier UI consumption
-export interface TransformedClientsResponse {
-    clients: Client[];
-    totalClients: number;
-    pagination: PaginationLinks;
-    currentPage: number;
-    totalPages: number;
-}
-
-// Create/Update DTOs
-export interface CreateClientDto {
-    name: string;
-    code: string;
-    description?: string;
-    address?: string;
-    phoneNumber?: string;
-    email?: string;
-    vatNumber?: string;
-    maxActiveUsers?: number | null;
-    isActive?: boolean;
-    isArchived?: boolean;
-}
-
 export interface UpdateClientDto {
     name?: string;
     code?: string;
@@ -148,33 +123,4 @@ export interface ClientAddressesResponse {
     '@type'?: string;
     member: ClientAddress[];
     totalItems: number;
-}
-
-// Error responses
-export interface ValidationError {
-    '@context'?: string;
-    '@id'?: string;
-    '@type'?: string;
-    status: number;
-    violations: Array<{
-        propertyPath: string;
-        message: string;
-    }>;
-    detail?: string;
-    description?: string;
-    type?: string;
-    title?: string;
-    instance?: string;
-}
-
-export interface ApiError {
-    '@context'?: string;
-    '@id'?: string;
-    '@type'?: string;
-    title: string;
-    detail: string;
-    status: number;
-    instance?: string;
-    type?: string;
-    description?: string;
 }

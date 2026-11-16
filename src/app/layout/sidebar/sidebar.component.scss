@@ -292,21 +292,6 @@
     text-align: center;
   }
 
-  &__section-chevron {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    transition: transform 0.2s ease;
-
-    &--expanded {
-      transform: rotate(180deg);
-    }
-
-    svg path {
-      stroke: #3f3f46;
-    }
-  }
-
   &__list,
   &__sub-list,
   &__nested-list {
@@ -360,24 +345,11 @@
     &:hover {
       background-color: #f4f4f5;
     }
-
-    &--active {
-      background-color: #f4f4f5;
-
-      svg path {
-        stroke: #DC2626 !important;
-      }
-    }
   }
 
   &__item {
     position: relative;
     width: 100%;
-
-    &--indented {
-      padding-left: 32px;
-      width: calc(100% - 100px);
-    }
   }
 
   &__link,
@@ -414,65 +386,6 @@
         stroke: #DC2626 !important;
       }
     }
-
-    &--disabled {
-      opacity: 0.5;
-      pointer-events: none;
-    }
-  }
-
-  &__link--submenu {
-    padding: 8px;
-  }
-
-  &__link--sub {
-    padding-left: 55px;
-    font-size: 13px;
-    position: relative;
-
-    // Tree structure connector
-    &::before {
-      content: '';
-      position: absolute;
-      left: 32px;
-      top: 0;
-      width: 1px;
-      height: 50%;
-      background-color: #374151;
-    }
-
-    &::after {
-      content: '';
-      position: absolute;
-      left: 32px;
-      top: 50%;
-      width: 12px;
-      height: 1px;
-      background-color: #374151;
-    }
-  }
-
-  &__submenu-toggle {
-    position: relative;
-    width: 100%;
-
-    &--expanded {
-      background-color: #F9FAFB;
-      border-radius: 6px;
-
-      .sidebar__icon svg path {
-        stroke: #DC2626;
-      }
-    }
-  }
-
-  &__submenu-icon {
-    margin-left: auto;
-    transition: transform 0.3s ease;
-
-    &--rotated {
-      transform: rotate(180deg);
-    }
   }
 
   &__icon {
@@ -501,22 +414,6 @@
     text-overflow: ellipsis;
   }
 
-  &__badge {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-width: 18px;
-    height: 18px;
-    padding: 0 5px;
-    margin-left: auto;
-    font-size: 11px;
-    font-weight: 600;
-    color: #fff;
-    background-color: #f59e0b;
-    border-radius: 9px;
-    line-height: 1;
-  }
-
   &__support-section {
     border-top: 1px solid #e5e7eb;
     padding: 8px;
@@ -525,12 +422,6 @@
   &__footer {
     border-top: 1px solid #e5e7eb;
     padding: 8px;
-  }
-
-  &__divider {
-    height: 1px;
-    background-color: #e5e7eb;
-    margin: 8px 0;
   }
 
   &__user {
@@ -650,29 +541,6 @@
     span {
       display: flex;
       align-items: center;
-    }
-  }
-
-  &__user-initials {
-    width: 20px;
-    height: 20px;
-    border-radius: 50%;
-    background-color: #DC2626;
-    color: white;
-    font-size: 10px;
-    font-weight: 500;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-  }
-
-  &__submenu-link--active {
-    background-color: #F9FAFB;
-    font-weight: normal;
-    border-radius: 6px;
-
-    svg {
-      stroke: #DC2626 !important;
     }
   }
 }

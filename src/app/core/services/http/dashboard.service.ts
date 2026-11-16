@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
-import { Observable, forkJoin, of, catchError, map } from 'rxjs';
+import { Observable, of, catchError, map } from 'rxjs';
 import { environment } from '@env/environment';
 import { AuthService } from '@core/auth/auth.service';
 import { LoggerService } from '@core/services/logger.service';
@@ -24,21 +24,6 @@ export interface DashboardOrder {
             companyName: string;
         };
     };
-}
-
-export interface StatusDistribution {
-    status: string;
-    count: number;
-    label: string;
-}
-
-export interface RecentActivityResponse {
-    recentOrders: DashboardOrder[];
-}
-
-export interface OrderStatusDistributionResponse {
-    distribution: StatusDistribution[];
-    total: number;
 }
 
 @Injectable({
@@ -77,32 +62,6 @@ export class DashboardService {
     }
 
     /**
-     * Get order status distribution for dashboard chart
-     */
-    getOrderStatusDistribution(): Observable<OrderStatusDistributionResponse> {
-        return this.http.get<OrderStatusDistributionResponse>(
-            `${this.apiUrl}/api/v1/dashboard/order-status-distribution`
-        ).pipe(
-            catchError(error => {
-                this.logger.error('Error fetching order status distribution:', error);
-                return of({
-                    distribution: [],
-                    total: 0
-                });
-            })
-        );
-    }
-
-    /**
-     * Get all recent activity (orders)
-     */
-    getRecentActivity(limit: number = 5): Observable<RecentActivityResponse> {
-        return forkJoin({
-            recentOrders: this.getRecentOrders(limit)
-        });
-    }
-
-    /**
      * Get status label for display
      */
     getStatusLabel(status: string): string {
@@ -119,24 +78,5 @@ export class DashboardService {
             'dispatched': 'Dispatched'
         };
         return statusLabels[status] || status;
-    }
-
-    /**
-     * Get status color class
-     */
-    getStatusClass(status: string): string {
-        const statusClasses: Record<string, string> = {
-            'draft': 'status--draft',
-            'submitted': 'status--submitted',
-            'in_review': 'status--in-review',
-            'more_info': 'status--more-info',
-            'information_provided': 'status--info-provided',
-            'in_progress': 'status--in-progress',
-            'completed': 'status--completed',
-            'canceled': 'status--canceled',
-            'confirmed': 'status--confirmed',
-            'dispatched': 'status--dispatched'
-        };
-        return statusClasses[status] || 'status--default';
     }
 }

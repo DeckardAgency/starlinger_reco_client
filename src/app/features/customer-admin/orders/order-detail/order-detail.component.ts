@@ -12,6 +12,8 @@ import { OrderService } from '@core/services/http/order.service';
 import { CartService } from '@core/services/cart.service';
 import { AlertService } from '@core/services/alert.service';
 import { Order } from '@core/models/order.model';
+import { LoggerService } from '@services/logger.service';
+import { formatEuro } from '@utils/format-utils';
 
 // Display interfaces
 interface OrderDetailProduct {
@@ -90,6 +92,8 @@ interface OrderDetail {
   changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class OrderDetailComponent implements OnInit, OnDestroy {
+  private readonly logger = inject(LoggerService).createLogger('OrderDetailComponent');
+
   private cdr = inject(ChangeDetectorRef);
   private route = inject(ActivatedRoute);
   private router = inject(Router);
@@ -144,7 +148,7 @@ export class OrderDetailComponent implements OnInit, OnDestroy {
         this.cdr.markForCheck();
       },
       error: (error) => {
-        console.error('Failed to load order:', error);
+        this.logger.error('Failed to load order:', error);
         this.order.set(null);
         this.isLoading.set(false);
         this.cdr.markForCheck();
@@ -226,7 +230,7 @@ export class OrderDetailComponent implements OnInit, OnDestroy {
       trackingNumber: order.trackingNumber || null,
       trackingCarrier: order.trackingCarrier || null,
       trackingUrl: order.trackingUrl || null,
-      dispatchedAt: (order as any).dispatchedAt ? this.formatDate((order as any).dispatchedAt) : null,
+      dispatchedAt: order.dispatchedAt ? this.formatDate(order.dispatchedAt) : null,
       paidAt: order.paidAt ?? null,
       trackingEvents: (((order as any).trackingEvents || []) as Array<any>).map(e => ({
         id: e.id,
@@ -296,7 +300,7 @@ export class OrderDetailComponent implements OnInit, OnDestroy {
         setTimeout(() => window.URL.revokeObjectURL(url), 60000);
       },
       error: (err) => {
-        console.error('Download failed:', err);
+        this.logger.error('Download failed:', err);
         this.alertService.error('Failed to generate PDF.');
       }
     });
@@ -320,11 +324,6 @@ export class OrderDetailComponent implements OnInit, OnDestroy {
         )
       });
     }
-  }
-
-  // Helper methods
-  getTypeBadgeLabel(): string {
-    return 'Order';
   }
 
   getStatusBadgeVariant(status: string): 'success' | 'warning' | 'danger' | 'info' | 'secondary' {
@@ -359,20 +358,5 @@ export class OrderDetailComponent implements OnInit, OnDestroy {
     return labels[status.toLowerCase()] || status.charAt(0).toUpperCase() + status.slice(1).replace('_', ' ');
   }
 
-  formatCurrency(value: number): string {
-    return `€ ${value.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-  }
-
-  calculateGroupTotal(group: OrderDetailProductGroup): number {
-    return group.products.reduce((sum, p) => sum + p.price, 0);
-  }
-
-  getFileIcon(type: string): string {
-    switch (type) {
-      case 'pdf': return 'file-text';
-      case 'image': return 'image';
-      case 'spreadsheet': return 'file-spreadsheet';
-      default: return 'file';
-    }
-  }
+  readonly formatCurrency = formatEuro;
 }

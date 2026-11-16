@@ -1,22 +1,4 @@
 /**
- * Hydra API Type Definitions
- *
- * This file contains reusable types for Hydra-powered APIs.
- * Hydra is a vocabulary for hypermedia-driven Web APIs.
- *
- * @see https://www.hydra-cg.com/spec/latest/core/
- */
-
-/**
- * Base interface for all Hydra resources
- */
-export interface HydraResource {
-  '@context': string;
-  '@id': string;
-  '@type': string;
-}
-
-/**
  * Hydra view for pagination
  */
 export interface HydraView {
@@ -49,17 +31,6 @@ export interface HydraSearch {
 }
 
 /**
- * Generic Hydra collection interface
- * @template T The type of items in the collection
- */
-export interface HydraCollection<T> extends HydraResource {
-  'hydra:totalItems': number;
-  'hydra:member': T[];
-  'hydra:view'?: HydraView;
-  'hydra:search'?: HydraSearch;
-}
-
-/**
  * Normalized collection response (without 'hydra:' prefixes)
  * Used internally after API response normalization
  * @template T The type of items in the collection
@@ -73,13 +44,6 @@ export interface NormalizedCollection<T> {
   view: HydraView | null;
   search?: HydraSearch;
   [key: string]: unknown;
-}
-
-/**
- * Type guard to check if a response is a Hydra collection
- */
-export function isHydraCollection<T = unknown>(response: unknown): response is HydraCollection<T> {
-  return response !== null && typeof response === 'object' && 'hydra:totalItems' in response;
 }
 
 /**

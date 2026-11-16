@@ -13,6 +13,8 @@ import { IconComponent } from '@app/ui-kit/atoms/icon/icon.component';
 import { ToastComponent } from '@app/ui-kit/molecules/toast/toast.component';
 import { QuantitySelectorComponent } from '@app/ui-kit/molecules/quantity-selector/quantity-selector.component';
 import { FavoriteButtonComponent } from '@app/ui-kit/atoms/favorite-button/favorite-button.component';
+import { LoggerService } from '@services/logger.service';
+import { formatEuro } from '@utils/format-utils';
 
 @Component({
   selector: 'app-cart',
@@ -31,6 +33,8 @@ import { FavoriteButtonComponent } from '@app/ui-kit/atoms/favorite-button/favor
   changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class CartComponent implements OnInit, OnDestroy {
+  private readonly logger = inject(LoggerService).createLogger('CartComponent');
+
   @Output() close = new EventEmitter<void>();
 
   private cartService = inject(CartService);
@@ -84,7 +88,7 @@ export class CartComponent implements OnInit, OnDestroy {
       },
       error: (err) => {
         // Without this the shipping spinner would stick forever on failure.
-        console.error('Failed to load addresses:', err);
+        this.logger.error('Failed to load addresses:', err);
         this.isLoadingShipping.set(false);
         this.toastType.set('error');
         this.toastMessage.set('Could not load your addresses. Please try again.');
@@ -231,9 +235,7 @@ export class CartComponent implements OnInit, OnDestroy {
     this.internalReference.set(value);
   }
 
-  formatPrice(price: number): string {
-    return `€ ${price.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-  }
+  readonly formatPrice = formatEuro;
 
   onBackToProducts(): void {
     this.closeCart();
@@ -268,7 +270,7 @@ export class CartComponent implements OnInit, OnDestroy {
         setTimeout(() => this.closeCart(), 1500);
       },
       error: (error) => {
-        console.error('Failed to save draft:', error);
+        this.logger.error('Failed to save draft:', error);
         this.isSavingDraft.set(false);
         this.toastType.set('error');
         this.toastMessage.set('Failed to save draft. Please try again.');

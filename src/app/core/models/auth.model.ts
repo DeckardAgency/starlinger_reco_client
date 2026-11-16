@@ -1,26 +1,3 @@
-/**
- * JWT Token Payload Interface
- * Represents the decoded JWT token structure from the API
- */
-export interface TokenPayload {
-  // User identification (JWT claim is 'email', legacy tokens may have 'username')
-  email: string;
-  username?: string;
-  roles: string[];
-
-  // JWT standard claims (RFC 7519)
-  iss?: string;      // Issuer
-  sub?: string;      // Subject (usually user ID)
-  aud?: string;      // Audience
-  exp: number;       // Expiration time (Unix timestamp)
-  iat: number;       // Issued at (Unix timestamp)
-  nbf?: number;      // Not before (Unix timestamp)
-  jti?: string;      // JWT ID
-
-  // Additional custom claims from Symfony/API Platform
-  [key: string]: string | number | boolean | string[] | undefined;
-}
-
 export interface User {
   id: number;
   email: string;
@@ -126,15 +103,6 @@ export const USER_ROLES = {
 export type UserRole = typeof USER_ROLES[keyof typeof USER_ROLES];
 
 /**
- * Role arrays for selection (each role option includes ROLE_USER as base)
- */
-export const ROLE_ARRAYS = {
-  CLIENT: ['ROLE_USER', 'ROLE_CLIENT'],
-  CLIENT_ADMIN: ['ROLE_USER', 'ROLE_CLIENT_ADMIN'],
-  ADMIN: ['ROLE_USER', 'ROLE_ADMIN']
-} as const;
-
-/**
  * Helper function to get role display name
  */
 export function getRoleDisplayName(role: string): string {
@@ -155,13 +123,6 @@ export function getRoleDisplayName(role: string): string {
 export function hasRole(user: User | null, role: UserRole): boolean {
   if (!user || !user.roles) return false;
   return user.roles.includes(role);
-}
-
-/**
- * Check if user is a Customer (ROLE_CLIENT)
- */
-export function isCustomer(user: User | null): boolean {
-  return hasRole(user, USER_ROLES.CLIENT);
 }
 
 /**
@@ -201,20 +162,6 @@ export function hasFunctionalRole(user: User | null): boolean {
 export function getPrimaryRoleLabel(user: User | null): string {
   const role = FUNCTIONAL_ROLES.find(r => hasRole(user, r));
   return getRoleDisplayName(role ?? USER_ROLES.USER);
-}
-
-/**
- * Check if user is a Customer Admin (ROLE_CLIENT_ADMIN)
- */
-export function isCustomerAdmin(user: User | null): boolean {
-  return hasRole(user, USER_ROLES.CLIENT_ADMIN);
-}
-
-/**
- * Check if user is an Admin (ROLE_ADMIN)
- */
-export function isAdmin(user: User | null): boolean {
-  return hasRole(user, USER_ROLES.ADMIN);
 }
 
 /**

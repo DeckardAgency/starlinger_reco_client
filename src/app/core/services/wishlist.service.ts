@@ -43,10 +43,6 @@ export class WishlistService {
     this._isWishlistOpen.set(false);
   }
 
-  toggleWishlist(): void {
-    this._isWishlistOpen.update(v => !v);
-  }
-
   addItem(item: Omit<WishlistItem, 'id'>, quantity: number = 1): void {
     const existingItem = this._wishlistItems().find(i => i.productCode === item.productCode);
 

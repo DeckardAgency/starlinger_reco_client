@@ -532,10 +532,3 @@ export const ICON_REGISTRY: Record<string, string> = {
     <path d="M12 13.333V6.667M8 13.333V2.667M4 13.333v-4" stroke="currentColor" stroke-width="1.33" stroke-linecap="round" stroke-linejoin="round"/>
   </svg>`,
 };
-
-/**
- * Helper function to add custom icons at runtime
- */
-export function registerIcon(name: string, svg: string): void {
-  ICON_REGISTRY[name] = svg;
-}

@@ -11,6 +11,7 @@ import { InputComponent } from '@app/ui-kit/atoms/input/input.component';
 import { SelectComponent } from '@app/ui-kit/atoms/select/select.component';
 import { SupportTicketService } from '@core/services/http/support-ticket.service';
 import { SupportTicket } from '@core/models/support-ticket.model';
+import { LoggerService } from '@services/logger.service';
 
 // Display row: API ticket + precomputed labels (avoid per-row method calls in the template)
 interface SupportTicketRow extends SupportTicket {
@@ -41,6 +42,8 @@ interface SupportTicketRow extends SupportTicket {
   changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class SupportComponent implements OnInit {
+  private readonly logger = inject(LoggerService).createLogger('SupportComponent');
+
   private supportTicketService = inject(SupportTicketService);
   private cdr = inject(ChangeDetectorRef);
 
@@ -76,7 +79,7 @@ export class SupportComponent implements OnInit {
         this.cdr.markForCheck();
       },
       error: (error) => {
-        console.error('Failed to load support tickets:', error);
+        this.logger.error('Failed to load support tickets:', error);
         this.isLoading.set(false);
         this.cdr.markForCheck();
       }
@@ -125,7 +128,7 @@ export class SupportComponent implements OnInit {
         this.cdr.markForCheck();
       },
       error: (error) => {
-        console.error('Failed to create support ticket:', error);
+        this.logger.error('Failed to create support ticket:', error);
       }
     });
   }

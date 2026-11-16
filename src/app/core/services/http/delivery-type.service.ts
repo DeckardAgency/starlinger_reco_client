@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
 import { Observable, throwError } from 'rxjs';
 import { catchError, shareReplay } from 'rxjs/operators';
-import { DeliveryType, DeliveryTypesCollection } from '@core/models/delivery-type.model';
+import { DeliveryTypesCollection } from '@core/models/delivery-type.model';
 import { BaseHttpService } from './base-http.service';
 
 @Injectable({
@@ -41,9 +41,5 @@ export class DeliveryTypeService extends BaseHttpService {
 
   clearCache(): void {
     this.deliveryTypesCache$ = null;
-  }
-
-  getDeliveryTypeById(id: string): Observable<DeliveryType> {
-    return this.getWithJsonLd<DeliveryType>(`${this.endpoint}/${id}`);
   }
 }

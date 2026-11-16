@@ -69,10 +69,6 @@ export class CartService {
     this._isCartOpen.set(false);
   }
 
-  toggleCart(): void {
-    this._isCartOpen.update(v => !v);
-  }
-
   /** Whether the current user is a client agent (orders on behalf of managed clients). */
   isAgentUser(): boolean {
     return this.auth.hasRole(USER_ROLES.CLIENT_AGENT);

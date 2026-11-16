@@ -2,7 +2,6 @@ import { Component, ChangeDetectionStrategy, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
 import { IconComponent } from '@app/ui-kit/atoms/icon/icon.component';
-import { AuthService } from '@core/auth/auth.service';
 
 @Component({
   selector: 'app-not-found',
@@ -14,7 +13,6 @@ import { AuthService } from '@core/auth/auth.service';
 })
 export class NotFoundComponent {
   private router = inject(Router);
-  private authService = inject(AuthService);
 
   goToDashboard(): void {
     // Client app always goes to customer dashboard

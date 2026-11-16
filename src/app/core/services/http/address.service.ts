@@ -26,24 +26,6 @@ export class AddressService {
     }
 
     /**
-     * Get the active billing address for a client
-     */
-    getActiveBillingAddress(clientId: number): Observable<ClientAddress | null> {
-        return this.getAddressesByClient(clientId).pipe(
-            map(addresses => addresses.find(a => a.isBilling && a.isActive) ?? null)
-        );
-    }
-
-    /**
-     * Get the active delivery/shipping address for a client
-     */
-    getActiveShippingAddress(clientId: number): Observable<ClientAddress | null> {
-        return this.getAddressesByClient(clientId).pipe(
-            map(addresses => addresses.find(a => a.isDelivery && a.isActive) ?? null)
-        );
-    }
-
-    /**
      * Format an address into a display string
      */
     formatAddress(address: ClientAddress): string {

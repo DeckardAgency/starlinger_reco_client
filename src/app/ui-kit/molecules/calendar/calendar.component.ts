@@ -149,7 +149,6 @@ export class CalendarComponent implements OnInit, OnChanges, ControlValueAccesso
     const month = this.currentMonth.getMonth();
 
     const firstDayOfMonth = new Date(year, month, 1);
-    const lastDayOfMonth = new Date(year, month + 1, 0);
 
     // Calculate first day to show
     let firstDayOffset = firstDayOfMonth.getDay() - this.firstDayOfWeek;

@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
-import { Observable, map, catchError, of } from 'rxjs';
+import { Observable, catchError, of } from 'rxjs';
 import { environment } from '@env/environment';
 import { LoggerService } from '@core/services/logger.service';
 

@@ -42,8 +42,8 @@ Rules this repository follows. Pull requests that break them are rejected.
 - **Authentication stays in HttpOnly cookies** set by the API. Do not store tokens in
   `localStorage`, `sessionStorage` or in code. The JWT keys exist only on the API server.
 - **Test credentials come from the environment**, never from committed files. The
-  placeholder account in `src/app/core/auth/dev-user.ts` is for the local mock mode only
-  and does not exist on any server.
+  end-to-end tests sign in a made-up user (`e2e/support/mock-api.ts`) against a mocked
+  API; that account does not exist on any server.
 - Every push and pull request is scanned for secrets (gitleaks) and for vulnerable
   dependencies (`npm audit`) by `.github/workflows/ci.yml`.
 

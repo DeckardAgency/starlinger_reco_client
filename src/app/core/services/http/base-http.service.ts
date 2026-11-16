@@ -1,7 +1,6 @@
-import { HttpClient, HttpHeaders, HttpParams, HttpEvent } from '@angular/common/http';
+import { HttpClient, HttpHeaders, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
-import { map } from 'rxjs/operators';
 import { environment } from '@env/environment';
 import { normalizeHydraCollection, NormalizedCollection } from '@models/api/hydra-api.model';
 
@@ -44,15 +43,6 @@ export abstract class BaseHttpService {
   }
 
   /**
-   * PUT request with JSON-LD headers
-   */
-  protected putWithJsonLd<T>(url: string, body: unknown): Observable<T> {
-    return this.http.put<T>(url, body, {
-      headers: this.getJsonLdHeaders()
-    });
-  }
-
-  /**
    * PATCH request with JSON-LD headers
    */
   protected patchWithJsonLd<T>(url: string, body: unknown): Observable<T> {
@@ -75,48 +65,6 @@ export abstract class BaseHttpService {
    */
   protected delete<T>(url: string): Observable<T> {
     return this.http.delete<T>(url);
-  }
-
-  /**
-   * GET request for PDF export
-   */
-  protected getPdf(url: string): Observable<Blob> {
-    return this.http.get(url, {
-      headers: new HttpHeaders({
-        'Accept': 'application/pdf'
-      }),
-      responseType: 'blob'
-    });
-  }
-
-  /**
-   * POST FormData for file uploads
-   */
-  protected postFormData<T>(
-    url: string,
-    formData: FormData,
-    options?: {
-      reportProgress?: boolean;
-      observe?: 'body' | 'events' | 'response';
-    }
-  ): Observable<HttpEvent<T> | T> {
-    const defaultOptions = {
-      reportProgress: false,
-      observe: 'body' as const
-    };
-
-    const finalOptions = { ...defaultOptions, ...options };
-
-    if (finalOptions.observe === 'events') {
-      return this.http.post<T>(url, formData, {
-        reportProgress: finalOptions.reportProgress,
-        observe: 'events'
-      }) as Observable<HttpEvent<T>>;
-    }
-
-    return this.http.post<T>(url, formData, {
-      reportProgress: finalOptions.reportProgress
-    });
   }
 
   /**
@@ -182,21 +130,6 @@ export abstract class BaseHttpService {
    */
   protected normalizeHydraCollection<T>(response: Record<string, unknown>): NormalizedCollection<T> {
     return normalizeHydraCollection<T>(response);
-  }
-
-  /**
-   * Transform collection items
-   */
-  protected transformCollection<T, R = T>(
-    source: Observable<NormalizedCollection<T>>,
-    transform: (item: T) => R
-  ): Observable<NormalizedCollection<R>> {
-    return source.pipe(
-      map(response => ({
-        ...response,
-        member: response.member.map(transform)
-      }))
-    );
   }
 
   /**

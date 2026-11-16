@@ -5,8 +5,7 @@ import {
   Output,
   EventEmitter,
   booleanAttribute,
-  HostListener,
-  ElementRef
+  HostListener
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { animate, style, transition, trigger, state } from '@angular/animations';
@@ -60,8 +59,6 @@ export class DrawerComponent {
   @Output() close = new EventEmitter<void>();
   @Output() opened = new EventEmitter<void>();
   @Output() closed = new EventEmitter<void>();
-
-  constructor(private elementRef: ElementRef) {}
 
   @HostListener('document:keydown.escape')
   onEscapeKey(): void {

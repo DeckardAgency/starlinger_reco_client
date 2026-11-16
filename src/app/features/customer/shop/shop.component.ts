@@ -24,6 +24,8 @@ import { AgentClientSelectComponent } from './agent-client-select/agent-client-s
 import { ShopProduct } from '@core/models/shop-product.model';
 import { LinkedProducts, Product, ProductGroup, ProductsCollection } from '@core/models';
 import { environment } from '@env/environment';
+import { LoggerService } from '@services/logger.service';
+import { formatEuro } from '@utils/format-utils';
 
 // Filter group interface for UI
 interface FilterGroup {
@@ -39,7 +41,6 @@ interface LinkedSection {
 }
 
 const NO_LINKED_PRODUCTS: LinkedProducts<ShopProduct> = { alternative: [], replacement: [] };
-
 
 @Component({
   selector: 'app-shop',
@@ -62,6 +63,8 @@ const NO_LINKED_PRODUCTS: LinkedProducts<ShopProduct> = { alternative: [], repla
   changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class ShopComponent implements OnInit, AfterViewInit, OnDestroy {
+  private readonly logger = inject(LoggerService).createLogger('ShopComponent');
+
   @ViewChild('scrollSentinel') scrollSentinel!: ElementRef<HTMLDivElement>;
   @ViewChild('productsContainer') productsContainer!: ElementRef<HTMLDivElement>;
   private observer: IntersectionObserver | null = null;
@@ -217,7 +220,7 @@ export class ShopComponent implements OnInit, AfterViewInit, OnDestroy {
         return this.productService.getProducts(req.page, this.itemsPerPage, query).pipe(
           map(products => ({ req, products } as { req: { page: number; append: boolean }; products: ProductsCollection | null })),
           catchError(error => {
-            console.error('Failed to load products:', error);
+            this.logger.error('Failed to load products:', error);
             return of({ req, products: null } as { req: { page: number; append: boolean }; products: ProductsCollection | null });
           })
         );
@@ -303,7 +306,7 @@ export class ShopComponent implements OnInit, AfterViewInit, OnDestroy {
         this.isLoading.set(false);
       },
       error: (error) => {
-        console.error('Failed to load data:', error);
+        this.logger.error('Failed to load data:', error);
         this.isLoading.set(false);
       }
     });
@@ -440,11 +443,6 @@ export class ShopComponent implements OnInit, AfterViewInit, OnDestroy {
     this.selectedGroups.set(this.selectedGroups().filter(id => id !== groupId));
   }
 
-  clearAllFilters(): void {
-    this.selectedGroups.set([]);
-    this.isFilterOpen.set(false);
-  }
-
   getFilterButtonLabel(): string {
     const count = this.selectedGroups().length;
     if (count === 0) return 'Filter by product group';
@@ -481,9 +479,7 @@ export class ShopComponent implements OnInit, AfterViewInit, OnDestroy {
     }
   }
 
-  formatPrice(price: number): string {
-    return `€ ${price.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-  }
+  readonly formatPrice = formatEuro;
 
   private isMobile(): boolean {
     // No window on the server; SSR renders the default (desktop) layout
@@ -544,10 +540,6 @@ export class ShopComponent implements OnInit, AfterViewInit, OnDestroy {
     });
   }
 
-  closeShopProduct(): void {
-    this.selectedProduct.set(null);
-  }
-
   isProductSelected(product: ShopProduct): boolean {
     return this.selectedProduct()?.id === product.id;
   }
@@ -564,7 +556,6 @@ export class ShopComponent implements OnInit, AfterViewInit, OnDestroy {
       this.showToast.set(true);
     }
   }
-
 
   /** "Add" on a connected-parts row: one order step of that part, same toast as the main button. */
   addLinkedToCart(part: ShopProduct, event: Event): void {

@@ -15,21 +15,6 @@
     align-items: center;
     gap: 10px;
   }
-
-  &__home {
-    @include customer.breadcrumb-home;
-  }
-
-  &__separator {
-    display: flex;
-    align-items: center;
-    color: #e4e4e7;
-  }
-
-  &__current {
-    font-size: 14px;
-    color: #232323;
-  }
 }
 
 // List Header

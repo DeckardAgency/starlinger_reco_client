@@ -17,10 +17,10 @@ import { MobileMenuComponent } from './layout/mobile-menu/mobile-menu.component'
 import { CartComponent } from '@features/customer/shop/cart/cart.component';
 import { WishlistComponent } from '@features/customer/shop/wishlist/wishlist.component';
 import { AlertComponent } from '@shared/components/alert/alert.component';
+import { NotificationComponent } from '@shared/components/notification/notification.component';
 import { AccountNoticeBannerComponent } from '@shared/components/account-notice-banner/account-notice-banner.component';
 import { BudgetBarComponent } from './layout/budget-bar/budget-bar.component';
 import { LoggerService, ScopedLogger } from '@services/logger.service';
-import { environment } from '@env/environment';
 
 @Component({
     selector: 'app-root',
@@ -34,6 +34,7 @@ import { environment } from '@env/environment';
       CartComponent,
       WishlistComponent,
       AlertComponent,
+      NotificationComponent,
       AccountNoticeBannerComponent,
       BudgetBarComponent
     ],
@@ -161,11 +162,6 @@ export class AppComponent {
   private shouldCheckClientStatus(): boolean {
     // Never on the server: SSR has no user session, and alert()/modals don't exist there
     if (!this.isBrowser) {
-      return false;
-    }
-
-    // Skip check if using dummy auth (development mode)
-    if ((environment as any).useDummyAuth) {
       return false;
     }
 

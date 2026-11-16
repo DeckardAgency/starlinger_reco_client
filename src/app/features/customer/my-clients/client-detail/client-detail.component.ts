@@ -6,6 +6,7 @@ import { EmptyStateComponent } from '@app/ui-kit/molecules';
 import { BreadcrumbsComponent, BreadcrumbItem } from '@app/ui-kit/molecules/breadcrumbs/breadcrumbs.component';
 import { AgentService, ManagedClientResponse } from '@core/services/http/agent.service';
 import { AgentClientSelectionService } from '@core/services/agent-client-selection.service';
+import { LoggerService } from '@services/logger.service';
 
 /**
  * Read-only detail view for a single managed client. The agent endpoint only
@@ -28,6 +29,8 @@ import { AgentClientSelectionService } from '@core/services/agent-client-selecti
   changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class ClientDetailComponent implements OnInit {
+  private readonly logger = inject(LoggerService).createLogger('ClientDetailComponent');
+
   breadcrumbItems: BreadcrumbItem[] = [
     { label: 'My Customers', route: '/customer/my-clients' },
     { label: 'Customer details' }
@@ -66,7 +69,7 @@ export class ClientDetailComponent implements OnInit {
         this.isLoading.set(false);
       },
       error: (err) => {
-        console.error('Failed to load client detail:', err);
+        this.logger.error('Failed to load client detail:', err);
         this.error.set('Failed to load this client. Please try again.');
         this.isLoading.set(false);
       }

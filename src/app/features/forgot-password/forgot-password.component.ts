@@ -1,4 +1,4 @@
-import { Component, ChangeDetectionStrategy, signal, inject, DestroyRef } from '@angular/core';
+import { Component, ChangeDetectionStrategy, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router, RouterModule } from '@angular/router';
 import { FormsModule } from '@angular/forms';
@@ -37,7 +37,6 @@ export class ForgotPasswordComponent {
   errorMessage = signal('');
 
   private logger: ScopedLogger;
-  private destroyRef = inject(DestroyRef);
 
   constructor(
     private authService: AuthService,
@@ -72,7 +71,6 @@ export class ForgotPasswordComponent {
       next: () => {
         this.isLoading.set(false);
         this.isSubmitted.set(true);
-        this.logger.debug('Password reset requested for:', usernameVal);
       },
       error: (error) => {
         this.isLoading.set(false);

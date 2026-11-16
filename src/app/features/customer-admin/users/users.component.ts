@@ -25,6 +25,7 @@ import { UserService } from '@core/services/http/user.service';
 import { AlertService } from '@core/services/alert.service';
 import { AuthService } from '@core/auth/auth.service';
 import { User } from '@core/models';
+import { LoggerService } from '@services/logger.service';
 
 // Display interface for the data table
 interface CustomerAdminUser {
@@ -72,6 +73,8 @@ interface CustomerAdminUser {
   changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class UsersComponent implements AfterViewInit, OnInit {
+  private readonly logger = inject(LoggerService).createLogger('UsersComponent');
+
   private cdr = inject(ChangeDetectorRef);
   private userService = inject(UserService);
   private alertService = inject(AlertService);
@@ -178,7 +181,7 @@ export class UsersComponent implements AfterViewInit, OnInit {
         this.cdr.markForCheck();
       },
       error: (error) => {
-        console.error('Failed to load users:', error);
+        this.logger.error('Failed to load users:', error);
         this.isLoading.set(false);
         this.cdr.markForCheck();
       }
@@ -327,7 +330,7 @@ export class UsersComponent implements AfterViewInit, OnInit {
           this.onCloseDrawer();
         },
         error: (error) => {
-          console.error('Failed to update user:', error);
+          this.logger.error('Failed to update user:', error);
         }
       });
     } else {
@@ -345,7 +348,7 @@ export class UsersComponent implements AfterViewInit, OnInit {
           this.onCloseDrawer();
         },
         error: (error) => {
-          console.error('Failed to create user:', error);
+          this.logger.error('Failed to create user:', error);
         }
       });
     }
@@ -387,7 +390,7 @@ export class UsersComponent implements AfterViewInit, OnInit {
         this.cdr.markForCheck();
       },
       error: (error) => {
-        console.error('Failed to deactivate user:', error);
+        this.logger.error('Failed to deactivate user:', error);
       }
     });
   }
@@ -407,7 +410,7 @@ export class UsersComponent implements AfterViewInit, OnInit {
         this.cdr.markForCheck();
       },
       error: (error) => {
-        console.error('Failed to delete user:', error);
+        this.logger.error('Failed to delete user:', error);
       }
     });
   }

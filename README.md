@@ -35,26 +35,6 @@ API URLs are built as `environment.apiBaseUrl` + `/api/...`
   `apiBaseUrl` is set to an empty string. Adjust the proxy target to wherever your
   backend listens.
 
-### Mock mode
-
-Setting `useMocks: true` in `src/environments/environment.ts` runs the application
-without a backend:
-
-- an HTTP interceptor (`src/app/core/mocks/mock.interceptor.ts`, loaded lazily through
-  `src/app/core/http/mock-http.providers.ts`) answers the API calls it knows from
-  `src/app/core/mocks/mock-data.ts`; unknown calls are passed through and logged;
-- the application starts already signed in as the placeholder user defined in
-  `src/app/core/auth/dev-user.ts` (a customer of a made-up company). That account exists
-  only in the source and on no server.
-
-A second switch, `useDummyAuth: true`, makes the login form accept only the placeholder
-credentials from `dev-user.ts` without calling the backend. No cookie is issued, so
-requests to a real API are not authenticated.
-
-Both switches are `false` in every committed environment file, and the `production` and
-`staging` builds replace the mock wiring with an empty provider list
-(`mock-http.providers.prod.ts`), so no mock code is part of a deployed bundle.
-
 ## Build configurations
 
 `npm run build` runs `ng build`, whose default configuration is `production`.
@@ -62,16 +42,19 @@ Select another one with `npm run build -- --configuration <name>`.
 
 | Configuration | Environment file | Purpose |
 |---------------|------------------|---------|
-| `development` | `src/environments/environment.ts` | Local work: no optimization, source maps, mock wiring available. Used by `npm start` and `npm run watch`. |
-| `staging` | `src/environments/environment.staging.ts` | Optimized build for the deployed test server. Mock wiring removed. |
-| `production` | `src/environments/environment.prod.ts` | Optimized build for the live host. Mock wiring removed. |
+| `development` | `src/environments/environment.ts` | Local work: no optimization, source maps. Used by `npm start` and `npm run watch`. |
+| `staging` | `src/environments/environment.staging.ts` | Optimized build for the deployed test server. |
+| `production` | `src/environments/environment.prod.ts` | Optimized build for the live host. |
 
 `staging` and `production` use the same budgets and output hashing and differ only in
 the environment file. At the moment both environment files hold the same URLs.
 
-The output directory is `dist/starlinger_inquiry_tool_client` for every configuration
-(the project keeps this name in `angular.json`). It contains `browser/` (static files)
-and `server/` (the SSR server, `server.mjs`).
+The output directory is `dist/starlinger_reco_client` for every configuration. It
+contains `browser/` (static files) and `server/` (the SSR server, `server.mjs`).
+
+The component showcase at `/ui-kit` exists in the `development` configuration only:
+`production` and `staging` replace `src/app/dev.routes.ts` with an empty route list. The
+showcase uses local assets and needs no network access.
 
 ## Running the SSR server
 
@@ -80,7 +63,7 @@ npm run build
 npm run serve:ssr:starlinger_reco_client
 ```
 
-The script runs `node dist/starlinger_inquiry_tool_client/server/server.mjs`. The server
+The script runs `node dist/starlinger_reco_client/server/server.mjs`. The server
 (`server.ts`) serves the static files from `browser/` and renders every other route with
 Angular. It reads these environment variables:
 
@@ -106,17 +89,25 @@ npx ng test --watch=false --browsers=ChromeHeadless
 
 `npm test` runs the same suite in watch mode.
 
-End-to-end tests (Playwright, specs in `e2e/`):
+End-to-end smoke tests (Playwright, `e2e/smoke.spec.ts`):
 
 ```bash
+npx playwright install chromium   # once per machine
 npm run e2e
 ```
 
+The suite needs no backend. `e2e/support/mock-api.ts` answers every API request in the
+browser with `page.route`: the session starts signed out, `POST /api/login_check` with
+the test credentials answers `204`, and from then on `GET /api/me` returns the test
+user. The tests cover the login page (rendering, required fields, wrong credentials),
+the redirect of a signed-out visitor to `/login`, and signing in through to the
+dashboard and the shop.
+
 Playwright starts the dev server itself (`npm run start`) or reuses one that is already
-running on port 4200. Related scripts: `e2e:ui`, `e2e:headed`, `e2e:debug`,
-`e2e:codegen`, `e2e:report`. The specs stub the API with `page.route` and still sign in
-by placing a token in `localStorage`, which the application does not read, so they need
-updating before they can be relied on. CI does not run them.
+running on port 4200. To use the locally installed Chrome instead of downloading
+Chromium, run `PLAYWRIGHT_CHANNEL=chrome npm run e2e`. `npm run e2e:ui` opens the
+interactive runner and `npm run e2e:report` the last HTML report. CI does not run the
+suite.
 
 CI (`.github/workflows/ci.yml`) runs `npm ci`, `npm audit --omit=dev --audit-level=high`,
 the type check (`npx tsc --noEmit -p tsconfig.app.json`), the unit tests and a production
@@ -129,13 +120,11 @@ server.ts            Express server: static files, SSR, security headers
 src/environments/    One file per build configuration
 src/app/
   app.routes.ts      All routes, lazy loaded per page
+  dev.routes.ts      Routes of the development build only (component showcase)
   app.config.ts      Providers: router, HTTP client and interceptors, hydration, idle logout
   core/              Application-wide singletons
     auth/            AuthService, AuthGuard, RoleGuard, AuthInterceptor, idle timeout
-    guards/          Other route guards
-    http/            Wiring of the development mock backend
     interceptors/    ForClientInterceptor (prices for an agent's selected customer)
-    mocks/           Mock backend and its data (development only)
     models/          Interfaces for API resources and UI data
     services/        State services (cart, wishlist, budget, ...) and, in http/, one service per API resource
   features/          Pages
@@ -144,9 +133,10 @@ src/app/
     customer-admin/  Company administrator area: orders, users, company, settings, support, documentation; the customer order pages reuse its orders components
     ui-kit-docs/     Component showcase at /ui-kit (development builds only)
   layout/            Sidebar, top bar, mobile menu, budget bar
-  shared/            Components and pipes used by several features
+  shared/            Components used by several features (alerts, toasts, login modal, 404 page)
   ui-kit/            Component library: atoms, molecules, organisms
-  utils/             Small pure helpers (formatting, files, password policy)
+  utils/             Small pure helpers (price formatting, password policy)
+e2e/                 Playwright smoke tests and their API mock
 ```
 
 ## Conventions
@@ -199,6 +189,13 @@ needs a signal or `markForCheck()` to show up.
 `src/app/core/models/api/hydra-api.model.ts` also accepts the `hydra:`-prefixed form.
 Most HTTP services extend `BaseHttpService`.
 
+**Logging and user feedback.** Code logs through `LoggerService`
+(`src/app/core/services/logger.service.ts`), not through `console`. Production builds
+print warnings and errors only, and an HTTP error is reduced to its status and path so
+that response bodies never reach the console. Messages for the user go through
+`NotificationService` (toasts, shown by `app-notification` in the app shell) or
+`AlertService` (blocking alerts and confirmations).
+
 **Import aliases.** `@core`, `@shared`, `@features`, `@models`, `@services`, `@utils`,
 `@env` and `@app/ui-kit` are defined in `tsconfig.json`.
 
@@ -211,5 +208,10 @@ Most HTTP services extend `BaseHttpService`.
   others) are set in `server.ts`, not in the proxy. The policy allows no inline scripts;
   read the comment at the top of `server.ts` before changing hydration options.
 - Set `APP_ORIGIN`, `API_ORIGIN`, `PORT` and `NODE_ENV=production` for the process.
+- The build output directory is `dist/starlinger_reco_client`. It was called
+  `dist/starlinger_inquiry_tool_client` before: a server set up for the old name must
+  have the path in its deploy script and in the service that starts `server.mjs` (for
+  example a systemd unit) updated at the next deployment, otherwise the service keeps
+  starting the previous build.
 - See `SECURITY.md` for how to report a vulnerability and for the rules on secrets and
   data in this repository.

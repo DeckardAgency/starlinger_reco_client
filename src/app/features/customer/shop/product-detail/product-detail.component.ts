@@ -18,6 +18,8 @@ import { AgentClientSelectionService } from '@core/services/agent-client-selecti
 import { ShopProduct } from '@core/models/shop-product.model';
 import { LinkedProducts, Product } from '@core/models';
 import { environment } from '@env/environment';
+import { LoggerService } from '@services/logger.service';
+import { formatEuro } from '@utils/format-utils';
 
 interface ProductDetail extends ShopProduct {
   technicalDescription?: string;
@@ -47,6 +49,8 @@ interface LinkedSection {
   changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class ProductDetailComponent implements OnInit {
+  private readonly logger = inject(LoggerService).createLogger('ProductDetailComponent');
+
   private cartService = inject(CartService);
   private wishlistService = inject(WishlistService);
   private productService = inject(ProductService);
@@ -116,7 +120,7 @@ export class ProductDetailComponent implements OnInit {
       next: ({ productResponse, linked }) => {
         // Check if product was found
         if (!productResponse) {
-          console.error('Product not found:', productId);
+          this.logger.warn('Product not found:', productId);
           this.isLoading.set(false);
           return;
         }
@@ -148,7 +152,7 @@ export class ProductDetailComponent implements OnInit {
         this.isLoading.set(false);
       },
       error: (error) => {
-        console.error('Failed to load product:', error);
+        this.logger.error('Failed to load product:', error);
         this.isLoading.set(false);
       }
     });
@@ -325,9 +329,7 @@ export class ProductDetailComponent implements OnInit {
     // Route subscription will handle loading the new product
   }
 
-  formatPrice(price: number): string {
-    return `€ ${price.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-  }
+  readonly formatPrice = formatEuro;
 
   onToastClosed(): void {
     this.showToast.set(false);

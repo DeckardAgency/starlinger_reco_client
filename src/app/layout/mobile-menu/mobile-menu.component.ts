@@ -53,7 +53,6 @@ import { signal } from '@angular/core';
     changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class MobileMenuComponent implements OnInit {
-    isInquiriesExpanded = signal<boolean>(false);
     isUserDropdownOpen = signal<boolean>(false);
     currentUser: User | null = null;
     userFullName: string = '';
@@ -122,10 +121,6 @@ export class MobileMenuComponent implements OnInit {
         this.isUserDropdownOpen.update(value => !value);
     }
 
-    toggleInquiriesMenu(): void {
-        this.isInquiriesExpanded.update(value => !value);
-    }
-
     updateUserDisplay(): void {
         if (this.currentUser) {
             if (this.currentUser.firstName && this.currentUser.lastName) {
@@ -160,10 +155,6 @@ export class MobileMenuComponent implements OnInit {
 
     isRouteActive(basePath: string): boolean {
         return this.router.url.includes(`/${basePath}/`);
-    }
-
-    isMyInquiriesRoute(): boolean {
-        return this.router.url.includes('/my-inquiries/');
     }
 
     /**

@@ -8,6 +8,7 @@ import { IconComponent } from '@app/ui-kit/atoms/icon/icon.component';
 import { InputComponent } from '@app/ui-kit/atoms/input/input.component';
 import { DocumentationService } from '@core/services/http/documentation.service';
 import { Documentation } from '@core/models/documentation.model';
+import { LoggerService } from '@services/logger.service';
 
 @Component({
   selector: 'app-customer-admin-documentation',
@@ -26,6 +27,8 @@ import { Documentation } from '@core/models/documentation.model';
   changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class DocumentationComponent implements OnInit {
+  private readonly logger = inject(LoggerService).createLogger('DocumentationComponent');
+
   private documentationService = inject(DocumentationService);
   private cdr = inject(ChangeDetectorRef);
 
@@ -49,7 +52,7 @@ export class DocumentationComponent implements OnInit {
         this.cdr.markForCheck();
       },
       error: (error) => {
-        console.error('Failed to load documentation:', error);
+        this.logger.error('Failed to load documentation:', error);
         this.isLoading.set(false);
         this.cdr.markForCheck();
       }
@@ -66,7 +69,7 @@ export class DocumentationComponent implements OnInit {
         this.cdr.markForCheck();
       },
       error: (error) => {
-        console.error('Failed to search documentation:', error);
+        this.logger.error('Failed to search documentation:', error);
         this.isLoading.set(false);
         this.cdr.markForCheck();
       }
@@ -88,7 +91,7 @@ export class DocumentationComponent implements OnInit {
         this.cdr.markForCheck();
       },
       error: (error) => {
-        console.error('Failed to load documentation content:', error);
+        this.logger.error('Failed to load documentation content:', error);
         this.isLoadingDoc.set(false);
         this.cdr.markForCheck();
       }

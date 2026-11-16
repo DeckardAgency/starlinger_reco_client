@@ -17,6 +17,7 @@ import { OrderService } from '@core/services/http/order.service';
 import { CartService } from '@core/services/cart.service';
 import { AlertService } from '@core/services/alert.service';
 import { Order } from '@core/models/order.model';
+import { LoggerService } from '@services/logger.service';
 
 // Display interface for the data table
 /** Shown in a table cell that has no value. */
@@ -67,6 +68,8 @@ interface OrderHistoryItem {
   changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class OrdersComponent implements AfterViewInit, OnInit {
+  private readonly logger = inject(LoggerService).createLogger('OrdersComponent');
+
   private router = inject(Router);
   private route = inject(ActivatedRoute);
   private cdr = inject(ChangeDetectorRef);
@@ -289,7 +292,7 @@ export class OrdersComponent implements AfterViewInit, OnInit {
         this.cdr.markForCheck();
       },
       error: (error) => {
-        console.error('Failed to load orders:', error);
+        this.logger.error('Failed to load orders:', error);
         this.isLoading.set(false);
         this.cdr.markForCheck();
       }
@@ -411,7 +414,7 @@ export class OrdersComponent implements AfterViewInit, OnInit {
         a.click();
         window.URL.revokeObjectURL(url);
       },
-      error: (error) => console.error('Export failed:', error)
+      error: (error) => this.logger.error('Export failed:', error)
     });
   }
 
@@ -466,7 +469,7 @@ export class OrdersComponent implements AfterViewInit, OnInit {
         this.router.navigate(['/customer/shop/products']);
         this.cartService.openCart();
       },
-      error: (error) => console.error('Error loading draft order:', error)
+      error: (error) => this.logger.error('Error loading draft order:', error)
     });
   }
 
@@ -477,7 +480,7 @@ export class OrdersComponent implements AfterViewInit, OnInit {
         this.allOrders.update(list => list.filter(o => o.id !== order.id));
         this.cdr.markForCheck();
       },
-      error: (error) => console.error('Error archiving order:', error)
+      error: (error) => this.logger.error('Error archiving order:', error)
     });
   }
 
@@ -488,7 +491,7 @@ export class OrdersComponent implements AfterViewInit, OnInit {
         this.allOrders.update(list => list.filter(o => o.id !== order.id));
         this.cdr.markForCheck();
       },
-      error: (error) => console.error('Error unarchiving order:', error)
+      error: (error) => this.logger.error('Error unarchiving order:', error)
     });
   }
 
@@ -506,17 +509,13 @@ export class OrdersComponent implements AfterViewInit, OnInit {
         this.allOrders.update(list => list.filter(o => o.id !== order.id));
         this.cdr.markForCheck();
       },
-      error: (error) => console.error('Error deleting order:', error)
+      error: (error) => this.logger.error('Error deleting order:', error)
     });
     this.closeDropdown();
   }
 
   getTypeLabel(type: string): string {
     return 'Order';
-  }
-
-  getTypeVariant(type: string): 'dark' | 'secondary' {
-    return 'dark';
   }
 
   getStatusLabel(status: string): string {

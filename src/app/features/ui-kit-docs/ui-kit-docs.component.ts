@@ -195,9 +195,9 @@ export class UiKitDocsComponent {
   ];
 
   carouselSlides: CarouselSlide[] = [
-    { id: 1, imageUrl: 'https://picsum.photos/800/400?random=1', title: 'Slide 1', description: 'First slide description' },
-    { id: 2, imageUrl: 'https://picsum.photos/800/400?random=2', title: 'Slide 2', description: 'Second slide description' },
-    { id: 3, imageUrl: 'https://picsum.photos/800/400?random=3', title: 'Slide 3', description: 'Third slide description' }
+    { id: 1, imageUrl: '/images/product-placeholder.svg', title: 'Slide 1', description: 'First slide description' },
+    { id: 2, imageUrl: '/images/product-placeholder.svg', title: 'Slide 2', description: 'Second slide description' },
+    { id: 3, imageUrl: '/images/product-placeholder.svg', title: 'Slide 3', description: 'Third slide description' }
   ];
 
   tableColumns: TableColumn[] = [
@@ -254,29 +254,8 @@ export class UiKitDocsComponent {
     }
   }
 
-  onButtonClick(): void {
-    console.log('Button clicked!');
-  }
-
-  onSearch(query: string): void {
-    console.log('Search:', query);
-  }
-
   onDateSelect(date: Date): void {
     this.selectedDate = date;
-    console.log('Date selected:', date);
-  }
-
-  onFileSelect(files: File[]): void {
-    console.log('Files selected:', files);
-  }
-
-  onTabChange(tabId: string): void {
-    console.log('Tab changed:', tabId);
-  }
-
-  onDropdownSelect(item: DropdownItem): void {
-    console.log('Dropdown item selected:', item);
   }
 
   openModal(): void {
@@ -293,10 +272,6 @@ export class UiKitDocsComponent {
 
   closeDrawer(): void {
     this.isDrawerOpen = false;
-  }
-
-  trackBySection(index: number, section: ComponentSection): string {
-    return section.id;
   }
 
   trackByIndex(index: number): number {

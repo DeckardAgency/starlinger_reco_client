@@ -13,7 +13,6 @@
     @include customer.breadcrumb-container;
   }
 
-
   // List Header
   &__list-header {
     @include customer.list-header;
@@ -336,13 +335,6 @@
   &__favorite {
     @include customer.favorite-btn;
     box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
-
-    &--active {
-      svg path {
-        fill: #DC2626;
-        stroke: #DC2626;
-      }
-    }
   }
 
   &__label {

@@ -121,13 +121,7 @@ export class FileUploadComponent {
       ? newFiles.slice(0, availableSlots)
       : newFiles.slice(0, 1);
 
-    const validFiles = filesToAdd.filter(file => {
-      if (file.size > this.maxSize) {
-        console.warn(`File ${file.name} exceeds max size of ${this.maxSize} bytes`);
-        return false;
-      }
-      return true;
-    });
+    const validFiles = filesToAdd.filter(file => file.size <= this.maxSize);
 
     const uploadedFiles: UploadedFile[] = validFiles.map(file => ({
       file,

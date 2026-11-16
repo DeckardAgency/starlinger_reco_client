@@ -84,22 +84,6 @@ export class SupportTicketService {
   }
 
   /**
-   * Update support ticket status (admin only)
-   */
-  updateStatus(id: string, status: 'open' | 'in_progress' | 'resolved' | 'closed'): Observable<SupportTicket> {
-    const headers = new HttpHeaders({
-      'Content-Type': 'application/merge-patch+json',
-      'Accept': 'application/ld+json'
-    });
-
-    return this.http.patch<SupportTicket>(
-      `${this.apiUrl}/${id}`,
-      { status },
-      { headers }
-    );
-  }
-
-  /**
    * Create a new support ticket.
    *
    * The backend's POST /support_tickets only accepts multipart/form-data

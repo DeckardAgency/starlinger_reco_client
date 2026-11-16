@@ -202,28 +202,8 @@ export class SidebarComponent implements OnInit, OnDestroy {
     return this.authService.hasRole(USER_ROLES.CLIENT_AGENT);
   }
 
-  /**
-   * Navigate to company profile page
-   */
-  navigateToCompany(): void {
-    this.router.navigate(['/customer-admin/company']);
-    this.isUserDropdownOpen.set(false);
-  }
-
-  /**
-   * Navigate to settings page
-   */
-  navigateToSettings(): void {
-    this.router.navigate(['/customer-admin/settings']);
-    this.isUserDropdownOpen.set(false);
-  }
-
-  /**
-   * Switch user functionality (placeholder)
-   */
+  /** Switching users is not implemented yet: the menu entry only closes the menu. */
   switchUser(): void {
-    // TODO: Implement user switching logic
-    console.log('Switch user clicked');
     this.isUserDropdownOpen.set(false);
   }
 

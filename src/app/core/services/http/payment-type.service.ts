@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
 import { Observable, throwError } from 'rxjs';
 import { catchError, shareReplay } from 'rxjs/operators';
-import { PaymentType, PaymentTypesCollection } from '@core/models/payment-type.model';
+import { PaymentTypesCollection } from '@core/models/payment-type.model';
 import { BaseHttpService } from './base-http.service';
 
 @Injectable({
@@ -41,9 +41,5 @@ export class PaymentTypeService extends BaseHttpService {
 
   clearCache(): void {
     this.paymentTypesCache$ = null;
-  }
-
-  getPaymentTypeById(id: string): Observable<PaymentType> {
-    return this.getWithJsonLd<PaymentType>(`${this.endpoint}/${id}`);
   }
 }

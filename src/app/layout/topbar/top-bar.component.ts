@@ -85,10 +85,6 @@ export class TopBarComponent implements OnInit, OnDestroy {
         this.showMobileSearch = !this.showMobileSearch;
     }
 
-    closeMobileSearch(): void {
-        this.showMobileSearch = false;
-    }
-
     ngOnDestroy(): void {
         this.destroy$.next();
         this.destroy$.complete();
@@ -106,7 +102,6 @@ export class TopBarComponent implements OnInit, OnDestroy {
         this.showNotificationDropdown = false;
     }
 
-
     onSearch(query: string): void {
         this.searchLoading = true;
         // TODO: Replace with actual search service call
@@ -122,8 +117,6 @@ export class TopBarComponent implements OnInit, OnDestroy {
     }
 
     onSuggestionSelect(suggestion: SearchSuggestion): void {
-        console.log('Selected:', suggestion);
         // TODO: Navigate to the selected item
     }
-
 }

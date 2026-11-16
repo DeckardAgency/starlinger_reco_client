@@ -10,6 +10,7 @@ import { AuthService } from '@core/auth/auth.service';
 import { UserService } from '@core/services/http/user.service';
 import { User } from '@core/models';
 import { PASSWORD_RULES_HINT, apiErrorMessage, validatePassword } from '@utils/password-policy';
+import { LoggerService } from '@services/logger.service';
 
 @Component({
   selector: 'app-customer-admin-settings',
@@ -28,6 +29,8 @@ import { PASSWORD_RULES_HINT, apiErrorMessage, validatePassword } from '@utils/p
   changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class SettingsComponent implements OnInit {
+  private readonly logger = inject(LoggerService).createLogger('SettingsComponent');
+
   private authService = inject(AuthService);
   private userService = inject(UserService);
   private cdr = inject(ChangeDetectorRef);
@@ -91,6 +94,7 @@ export class SettingsComponent implements OnInit {
     if (user) {
       this.populateForm(user);
     }
+    this.saveError.set(null);
     this.isEditing.set(false);
   }
 
@@ -118,7 +122,7 @@ export class SettingsComponent implements OnInit {
         this.cdr.markForCheck();
       },
       error: (error) => {
-        console.error('Failed to update profile:', error);
+        this.logger.error('Failed to update profile:', error);
         this.saveError.set('Failed to save profile. Please try again.');
         this.isSaving.set(false);
         this.cdr.markForCheck();

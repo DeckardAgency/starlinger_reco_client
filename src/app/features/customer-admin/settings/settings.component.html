@@ -48,6 +48,10 @@
               </ui-form-field>
             </div>
 
+            @if (saveError()) {
+              <p class="form-error" role="alert">{{ saveError() }}</p>
+            }
+
             <div class="form-actions">
               <ui-button variant="ghost" (click)="onCancelEdit()" [disabled]="isSaving()">
                 Cancel
