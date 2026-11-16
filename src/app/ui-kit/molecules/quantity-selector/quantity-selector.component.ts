@@ -58,8 +58,13 @@ export class QuantitySelectorComponent implements ControlValueAccessor, OnChange
 
   protected _value = signal(1);
 
-  protected canDecrement = computed(() => this._value() > this.min);
-  protected canIncrement = computed(() => this._value() < this.max);
+  // Plain methods, not computed(): they read inputs that are not signals.
+  protected canDecrement(): boolean {
+    return this._value() > this.min;
+  }
+  protected canIncrement(): boolean {
+    return this._value() < this.max;
+  }
 
   private onChange: (value: number) => void = () => {};
   private onTouched: () => void = () => {};

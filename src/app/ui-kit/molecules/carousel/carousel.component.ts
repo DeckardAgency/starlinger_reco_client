@@ -5,7 +5,9 @@ import {
   Output,
   EventEmitter,
   OnInit,
+  OnChanges,
   OnDestroy,
+  SimpleChanges,
   ViewChild,
   ElementRef,
   HostListener,
@@ -35,7 +37,7 @@ export interface CarouselSlide {
   styleUrls: ['./carousel.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush
 })
-export class CarouselComponent implements OnInit, OnDestroy {
+export class CarouselComponent implements OnInit, OnChanges, OnDestroy {
   @ViewChild('track') trackRef!: ElementRef<HTMLDivElement>;
 
   @Input() slides: CarouselSlide[] = [];
@@ -70,6 +72,21 @@ export class CarouselComponent implements OnInit, OnDestroy {
   ngOnInit(): void {
     if (this.autoPlay && this.slides.length > 1) {
       this.startAutoPlay();
+    }
+  }
+
+  ngOnChanges(changes: SimpleChanges): void {
+    // Other slides (for example another product): start at the first one. The old
+    // index may not even exist in the new list, which would show an empty viewport.
+    if (changes['slides'] && !changes['slides'].firstChange) {
+      this.currentIndex = 0;
+      this.translateX = 0;
+      this.isAnimating = false;
+      if (this.autoPlay && this.slides.length > 1) {
+        this.startAutoPlay();
+      } else {
+        this.stopAutoPlay();
+      }
     }
   }
 

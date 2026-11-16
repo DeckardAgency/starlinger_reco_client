@@ -287,21 +287,8 @@ export class CustomerDashboardComponent implements AfterViewInit, OnInit {
   }
 
   dropdownMenuItems: DropdownMenuItem[] = [
-    {
-      id: 'view',
-      label: 'View',
-      icon: `<svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <path d="M0.666687 8.00008C0.666687 8.00008 3.33335 2.66675 8.00002 2.66675C12.6667 2.66675 15.3334 8.00008 15.3334 8.00008C15.3334 8.00008 12.6667 13.3334 8.00002 13.3334C3.33335 13.3334 0.666687 8.00008 0.666687 8.00008Z" stroke="#232323" stroke-width="1.33" stroke-linecap="round" stroke-linejoin="round"/>
-        <path d="M8 10C9.10457 10 10 9.10457 10 8C10 6.89543 9.10457 6 8 6C6.89543 6 6 6.89543 6 8C6 9.10457 6.89543 10 8 10Z" stroke="#232323" stroke-width="1.33" stroke-linecap="round" stroke-linejoin="round"/>
-      </svg>`
-    },
-    {
-      id: 'archive',
-      label: 'Archive',
-      icon: `<svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <path d="M14 5.33325V13.9999C14 14.3535 13.8595 14.6927 13.6095 14.9427C13.3594 15.1928 13.0203 15.3333 12.6667 15.3333H3.33333C2.97971 15.3333 2.64057 15.1928 2.39052 14.9427C2.14048 14.6927 2 14.3535 2 13.9999V5.33325M6 7.99992H10M0.666667 2.66659H15.3333V5.33325H0.666667V2.66659Z" stroke="#232323" stroke-width="1.33" stroke-linecap="round" stroke-linejoin="round"/>
-      </svg>`
-    }
+    { id: 'view', label: 'View', icon: 'eye' },
+    { id: 'archive', label: 'Archive', icon: 'archive' }
   ];
 
   toggleMenu(rowId: string): void {

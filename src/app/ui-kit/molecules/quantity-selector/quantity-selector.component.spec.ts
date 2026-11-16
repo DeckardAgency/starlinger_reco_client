@@ -301,7 +301,6 @@ describe('QuantitySelectorComponent', () => {
     });
 
     it('disables the decrease button when the unchanged quantity becomes the new minimum', () => {
-      pending('canDecrement is a computed() that reads the plain min input, so it keeps the result for the old minimum');
       host.value = 20;
       host.min = 10;
       fixture.detectChanges();

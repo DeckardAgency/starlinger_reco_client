@@ -22,6 +22,7 @@
       <option
         *ngFor="let option of options"
         [value]="option.value"
+        [selected]="isSelected(option)"
         [disabled]="option.disabled"
       >
         {{ option.label }}

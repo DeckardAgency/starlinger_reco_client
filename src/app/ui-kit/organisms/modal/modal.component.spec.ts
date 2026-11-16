@@ -193,7 +193,6 @@ describe('ModalComponent', () => {
     });
 
     it('is released when an open modal is destroyed', () => {
-      pending('nothing restores body overflow on destroy: removing an open modal leaves the page unscrollable');
       setup();
 
       fixture.destroy();

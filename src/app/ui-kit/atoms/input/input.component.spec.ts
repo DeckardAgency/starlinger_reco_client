@@ -101,7 +101,6 @@ describe('InputComponent', () => {
     });
 
     it('styles the field as invalid when an error appears after the first render', () => {
-      pending('inputClasses is a computed() over plain @Input fields, so it never sees a later error change');
       setup();
 
       fixture.componentRef.setInput('error', 'First name is required');
@@ -204,7 +203,6 @@ describe('InputComponent', () => {
     });
 
     it('follows the control when it is disabled and enabled later', () => {
-      pending('setDisabledState changes a plain field of an OnPush component without marking it for check');
       host.control.disable();
       fixture.detectChanges();
       expect(input.disabled).toBeTrue();

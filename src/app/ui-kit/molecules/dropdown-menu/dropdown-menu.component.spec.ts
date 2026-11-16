@@ -9,11 +9,11 @@ describe('DropdownMenuComponent', () => {
   let duplicate: jasmine.Spy;
   let outside: HTMLElement;
 
-  function setup(isOpen: boolean, icon = ''): void {
+  function setup(isOpen: boolean): void {
     duplicate = jasmine.createSpy('duplicate');
     const items: DropdownMenuItem[] = [
-      { id: 'duplicate', label: 'Duplicate', icon, action: duplicate },
-      { id: 'archive', label: 'Archive', icon }
+      { id: 'duplicate', label: 'Duplicate', icon: 'copy', action: duplicate },
+      { id: 'archive', label: 'Archive', icon: 'archive' }
     ];
     fixture = TestBed.createComponent(DropdownMenuComponent);
     el = fixture.nativeElement;
@@ -48,11 +48,14 @@ describe('DropdownMenuComponent', () => {
     expect(buttons().map(b => b.textContent!.trim())).toEqual(['Duplicate', 'Archive']);
   });
 
-  it('renders the icon markup of each item', () => {
-    pending('the icon is bound through [innerHTML], whose sanitizer strips inline SVG: item icons never render');
-    setup(true, '<svg viewBox="0 0 16 16"><path d="M0 0h16"/></svg>');
+  // Items name an icon of the ui-icon registry; raw SVG markup bound through
+  // [innerHTML] is removed by the sanitizer and never rendered.
+  it('renders the icon of each item', () => {
+    setup(true);
 
     expect(el.querySelectorAll('.dropdown-menu__icon svg').length).toBe(2);
+    expect(el.querySelector('.dropdown-menu__icon .ui-icon--copy')).not.toBeNull();
+    expect(el.querySelector('.dropdown-menu__icon .ui-icon--archive')).not.toBeNull();
   });
 
   it('emits the item id, runs its action and asks to close', () => {

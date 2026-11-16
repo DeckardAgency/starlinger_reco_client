@@ -7,7 +7,9 @@ import {
   forwardRef,
   booleanAttribute,
   signal,
-  computed
+  computed,
+  ChangeDetectorRef,
+  inject
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule, NG_VALUE_ACCESSOR, ControlValueAccessor } from '@angular/forms';
@@ -36,6 +38,8 @@ export type SelectSize = 'sm' | 'md' | 'lg';
   ]
 })
 export class SelectComponent implements ControlValueAccessor {
+  private readonly cdr = inject(ChangeDetectorRef);
+
   @Input() options: SelectOption[] = [];
   @Input() size: SelectSize = 'md';
   @Input() placeholder = 'Select an option';
@@ -51,7 +55,8 @@ export class SelectComponent implements ControlValueAccessor {
   protected value = signal<string | number>('');
   protected focused = signal(false);
 
-  protected selectClasses = computed(() => {
+  // Plain methods, not computed(): they read inputs that are not signals.
+  protected selectClasses(): string[] {
     const classes = [
       'ui-select__field',
       `ui-select__field--${this.size}`
@@ -74,7 +79,16 @@ export class SelectComponent implements ControlValueAccessor {
     }
 
     return classes;
-  });
+  }
+
+  /**
+   * Marks the option of the current value. The value of the select element alone
+   * is not enough: a form control writes it before the options are rendered.
+   * Native option values are strings, so numbers are compared as text.
+   */
+  protected isSelected(option: SelectOption): boolean {
+    return String(option.value) === String(this.value());
+  }
 
   // ControlValueAccessor implementation
   private onChange: (value: string | number) => void = () => {};
@@ -94,6 +108,8 @@ export class SelectComponent implements ControlValueAccessor {
 
   setDisabledState(isDisabled: boolean): void {
     this.disabled = isDisabled;
+    // A plain field: an OnPush view does not notice the change on its own.
+    this.cdr.markForCheck();
   }
 
   onSelectChange(event: Event): void {

@@ -116,7 +116,6 @@ describe('ToggleComponent', () => {
     });
 
     it('follows the control when it is disabled later', () => {
-      pending('setDisabledState changes a plain field of an OnPush component without marking it for check');
       host.control.disable();
       fixture.detectChanges();
 

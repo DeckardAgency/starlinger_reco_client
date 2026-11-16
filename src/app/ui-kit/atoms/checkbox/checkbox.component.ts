@@ -6,7 +6,9 @@ import {
   EventEmitter,
   forwardRef,
   booleanAttribute,
-  signal
+  signal,
+  ChangeDetectorRef,
+  inject
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule, NG_VALUE_ACCESSOR, ControlValueAccessor } from '@angular/forms';
@@ -29,6 +31,8 @@ export type CheckboxSize = 'sm' | 'md' | 'lg';
   ]
 })
 export class CheckboxComponent implements ControlValueAccessor {
+  private readonly cdr = inject(ChangeDetectorRef);
+
   @Input() size: CheckboxSize = 'md';
   @Input() label = '';
   @Input() name = '';
@@ -64,6 +68,8 @@ export class CheckboxComponent implements ControlValueAccessor {
 
   setDisabledState(isDisabled: boolean): void {
     this.disabled = isDisabled;
+    // A plain field: an OnPush view does not notice the change on its own.
+    this.cdr.markForCheck();
   }
 
   onCheckboxChange(event: Event): void {

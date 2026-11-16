@@ -109,7 +109,6 @@ describe('FormFieldComponent', () => {
   });
 
   it('keeps one stable generated id for a labelled field without a name', () => {
-    pending('fieldId returns a new random id on every read, so the label of a field without a name points at a different id after every render');
     host.name = '';
     fixture.detectChanges();
     const first = el.querySelector('.ui-form-field__label')!.getAttribute('for');

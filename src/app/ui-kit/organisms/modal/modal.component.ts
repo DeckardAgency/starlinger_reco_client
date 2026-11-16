@@ -9,6 +9,7 @@ import {
   signal,
   effect,
   inject,
+  OnDestroy,
   PLATFORM_ID
 } from '@angular/core';
 import { CommonModule, isPlatformBrowser } from '@angular/common';
@@ -44,7 +45,7 @@ export type ModalSize = 'sm' | 'md' | 'lg' | 'xl' | 'full';
     ])
   ]
 })
-export class ModalComponent {
+export class ModalComponent implements OnDestroy {
   @Input({ transform: booleanAttribute })
   set isOpen(value: boolean) {
     this._isOpen.set(value);
@@ -73,6 +74,13 @@ export class ModalComponent {
         document.body.style.overflow = this._isOpen() ? 'hidden' : '';
       }
     });
+  }
+
+  ngOnDestroy(): void {
+    // Removed while open (for example by a route change): the page must scroll again.
+    if (this.isBrowser && this.preventBodyScroll && this._isOpen()) {
+      document.body.style.overflow = '';
+    }
   }
 
   get modalClasses(): string[] {

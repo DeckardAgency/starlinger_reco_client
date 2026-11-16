@@ -179,7 +179,6 @@ describe('CarouselComponent', () => {
   }));
 
   it('returns to the first slide when the slides are replaced', fakeAsync(() => {
-    pending('the current index survives a new slides input: after viewing slide 3, a product with one image shows an empty viewport');
     setup({ slides: slides(3) });
     click(dots()[2]);
 

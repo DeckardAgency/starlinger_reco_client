@@ -6,7 +6,9 @@ import {
   EventEmitter,
   forwardRef,
   booleanAttribute,
-  signal
+  signal,
+  ChangeDetectorRef,
+  inject
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { NG_VALUE_ACCESSOR, ControlValueAccessor } from '@angular/forms';
@@ -29,6 +31,8 @@ export type ToggleSize = 'sm' | 'md' | 'lg';
   ]
 })
 export class ToggleComponent implements ControlValueAccessor {
+  private readonly cdr = inject(ChangeDetectorRef);
+
   @Input() size: ToggleSize = 'md';
   @Input() label = '';
   @Input() labelPosition: 'left' | 'right' = 'right';
@@ -63,6 +67,8 @@ export class ToggleComponent implements ControlValueAccessor {
 
   setDisabledState(isDisabled: boolean): void {
     this.disabled = isDisabled;
+    // A plain field: an OnPush view does not notice the change on its own.
+    this.cdr.markForCheck();
   }
 
   onToggle(): void {

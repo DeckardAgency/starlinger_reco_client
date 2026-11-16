@@ -109,7 +109,6 @@ describe('SelectComponent', () => {
     });
 
     it('styles the field as invalid when an error appears after the first render', () => {
-      pending('selectClasses is a computed() over plain @Input fields, so it never sees a later error change');
       setup();
 
       fixture.componentRef.setInput('error', 'Urgency is required');
@@ -139,7 +138,6 @@ describe('SelectComponent', () => {
     });
 
     it('selects the option matching the initial control value', () => {
-      pending('with a reactive control the value is bound before the options exist, so the first option is shown instead');
       expect(select.value).toBe('high');
     });
 
@@ -182,7 +180,6 @@ describe('SelectComponent', () => {
     });
 
     it('follows the control when it is disabled and enabled later', () => {
-      pending('setDisabledState changes a plain field of an OnPush component without marking it for check');
       host.control.disable();
       fixture.detectChanges();
       expect(select.disabled).toBeTrue();

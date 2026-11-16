@@ -3,6 +3,9 @@ import { CommonModule } from '@angular/common';
 
 export type FormFieldLayout = 'vertical' | 'horizontal';
 
+// A counter, not a random number: server and browser render the same ids.
+let nextFieldId = 0;
+
 @Component({
   selector: 'ui-form-field',
   standalone: true,
@@ -23,8 +26,11 @@ export class FormFieldComponent {
   @ContentChild('prefix') prefixTemplate?: TemplateRef<unknown>;
   @ContentChild('suffix') suffixTemplate?: TemplateRef<unknown>;
 
+  /** Generated once: the label must point at the same id on every render. */
+  private readonly generatedId = `field-${nextFieldId++}`;
+
   get fieldId(): string {
-    return this.name || `field-${Math.random().toString(36).substr(2, 9)}`;
+    return this.name || this.generatedId;
   }
 
   get containerClasses(): string[] {

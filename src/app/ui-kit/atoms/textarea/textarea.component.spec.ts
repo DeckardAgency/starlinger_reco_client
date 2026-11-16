@@ -92,6 +92,8 @@ describe('TextareaComponent', () => {
 
       expect(el.querySelector('.ui-textarea__hint')).toBeNull();
       expect(el.querySelector('.ui-textarea__error')!.textContent).toBe('Message is required');
+      // The error arrives after the first render: the field must still be styled as invalid.
+      expect(el.querySelector('textarea')!.classList).toContain('ui-textarea__field--error');
     });
 
     it('disables the field or makes it read-only through the inputs', () => {
@@ -171,7 +173,6 @@ describe('TextareaComponent', () => {
     });
 
     it('follows the control when it is disabled later', () => {
-      pending('setDisabledState changes a plain field of an OnPush component without marking it for check');
       host.control.disable();
       fixture.detectChanges();
 

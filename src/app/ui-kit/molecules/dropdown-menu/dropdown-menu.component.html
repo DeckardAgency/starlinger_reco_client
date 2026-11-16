@@ -5,7 +5,9 @@
     type="button"
     (click)="onItemClick(item)"
   >
-    <span class="dropdown-menu__icon" [innerHTML]="item.icon"></span>
+    <span class="dropdown-menu__icon">
+      <ui-icon [name]="item.icon" size="sm"></ui-icon>
+    </span>
     <span class="dropdown-menu__label">{{ item.label }}</span>
   </button>
 </div>

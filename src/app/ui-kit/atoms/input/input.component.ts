@@ -7,7 +7,9 @@ import {
   forwardRef,
   booleanAttribute,
   signal,
-  computed
+  computed,
+  ChangeDetectorRef,
+  inject
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule, NG_VALUE_ACCESSOR, ControlValueAccessor } from '@angular/forms';
@@ -31,6 +33,8 @@ export type InputSize = 'sm' | 'md' | 'lg';
   ]
 })
 export class InputComponent implements ControlValueAccessor {
+  private readonly cdr = inject(ChangeDetectorRef);
+
   @Input() type: InputType = 'text';
   @Input() size: InputSize = 'md';
   @Input() placeholder = '';
@@ -54,14 +58,15 @@ export class InputComponent implements ControlValueAccessor {
   protected focused = signal(false);
   protected passwordVisible = signal(false);
 
-  protected actualType = computed(() => {
+  // Plain methods, not computed(): they read inputs that are not signals.
+  protected actualType(): string {
     if (this.type === 'password' && this.passwordVisible()) {
       return 'text';
     }
     return this.type;
-  });
+  }
 
-  protected inputClasses = computed(() => {
+  protected inputClasses(): string[] {
     const classes = [
       'ui-input__field',
       `ui-input__field--${this.size}`
@@ -88,7 +93,7 @@ export class InputComponent implements ControlValueAccessor {
     }
 
     return classes;
-  });
+  }
 
   // ControlValueAccessor implementation
   private onChange: (value: string) => void = () => {};
@@ -108,6 +113,8 @@ export class InputComponent implements ControlValueAccessor {
 
   setDisabledState(isDisabled: boolean): void {
     this.disabled = isDisabled;
+    // A plain field: an OnPush view does not notice the change on its own.
+    this.cdr.markForCheck();
   }
 
   onInput(event: Event): void {

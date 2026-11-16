@@ -7,7 +7,9 @@ import {
   forwardRef,
   booleanAttribute,
   signal,
-  computed
+  computed,
+  ChangeDetectorRef,
+  inject
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule, NG_VALUE_ACCESSOR, ControlValueAccessor } from '@angular/forms';
@@ -31,6 +33,8 @@ export type TextareaResize = 'none' | 'vertical' | 'horizontal' | 'both';
   ]
 })
 export class TextareaComponent implements ControlValueAccessor {
+  private readonly cdr = inject(ChangeDetectorRef);
+
   @Input() size: TextareaSize = 'md';
   @Input() placeholder = '';
   @Input() label = '';
@@ -54,7 +58,8 @@ export class TextareaComponent implements ControlValueAccessor {
 
   protected charCount = computed(() => this.value().length);
 
-  protected textareaClasses = computed(() => {
+  // A plain method, not computed(): it reads inputs that are not signals.
+  protected textareaClasses(): string[] {
     const classes = [
       'ui-textarea__field',
       `ui-textarea__field--${this.size}`,
@@ -74,7 +79,7 @@ export class TextareaComponent implements ControlValueAccessor {
     }
 
     return classes;
-  });
+  }
 
   // ControlValueAccessor implementation
   private onChange: (value: string) => void = () => {};
@@ -94,6 +99,8 @@ export class TextareaComponent implements ControlValueAccessor {
 
   setDisabledState(isDisabled: boolean): void {
     this.disabled = isDisabled;
+    // A plain field: an OnPush view does not notice the change on its own.
+    this.cdr.markForCheck();
   }
 
   onInput(event: Event): void {
