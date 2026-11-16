@@ -71,7 +71,7 @@ export class CalendarComponent implements OnInit, OnDestroy, AfterViewInit, OnCh
   @Input() selectedDate: Date | null = null;
   @Input() startDate: Date | null = null;
   @Input() endDate: Date | null = null;
-  @Input() monthsToShow: 1 | 2 = 2; // New input for number of months
+  @Input() monthsToShow: 1 | 2 = 2; // Number of months shown
 
   // Date restriction inputs
   @Input() minDate: Date | null = null;
@@ -125,7 +125,7 @@ export class CalendarComponent implements OnInit, OnDestroy, AfterViewInit, OnCh
   }));
 
   constructor() {
-    // Optimized keyboard handler
+    // Keyboard handler
     fromEvent<KeyboardEvent>(document, 'keydown')
         .pipe(
             filter(() => this.focusTrapEnabled()),
@@ -182,7 +182,7 @@ export class CalendarComponent implements OnInit, OnDestroy, AfterViewInit, OnCh
   }
 
   private initFocusTrap(): void {
-    // Focus trap is now handled in the global keydown listener
+    // The focus trap is handled in the global keydown listener
     this.updateFocusableElements();
   }
 

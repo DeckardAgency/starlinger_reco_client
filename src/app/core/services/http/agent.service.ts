@@ -20,7 +20,7 @@ export interface ManagedClientResponse {
   isActive: boolean;
   isArchived: boolean;
   maxActiveUsers?: number;
-  /** Server-computed: false means the customer has no active delivery address → no orders for it. */
+  /** Server-computed: false means the customer has no active delivery address, so no orders can be placed for it. */
   hasActiveDeliveryAddress?: boolean;
   /** Decimal strings from API Platform (e.g. "1000.00"); null/0 = no limit. */
   purchaseLimit?: string | null;
@@ -38,7 +38,7 @@ export interface ManagedClientsCollection {
 }
 
 /**
- * AgentService — endpoints available only to users with ROLE_USER_CLIENT_AGENT.
+ * AgentService: endpoints available only to users with ROLE_USER_CLIENT_AGENT.
  */
 @Injectable({
   providedIn: 'root'

@@ -1,4 +1,3 @@
-// text-editor.component.ts
 import { Component, ElementRef, EventEmitter, Input, OnInit, Output, SecurityContext, ViewChild, HostListener, ChangeDetectionStrategy, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -115,7 +114,7 @@ export class TextEditorComponent implements OnInit {
             this.selectedSize = fontSize;
         }
 
-        // Format state may be updated from raw DOM listeners (mouseup/keyup/click) — mark for check (OnPush)
+        // Format state may be updated from raw DOM listeners (mouseup/keyup/click): mark for check (OnPush)
         this.cdr.markForCheck();
     }
 

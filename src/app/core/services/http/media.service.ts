@@ -23,7 +23,6 @@ export class MediaService {
      * @returns An Observable that emits HTTP events for tracking progress
      */
     uploadFile(file: File): Observable<HttpEvent<MediaItem>> {
-        // Create form data for the file upload
         const formData = new FormData();
         formData.append('file', file);
 

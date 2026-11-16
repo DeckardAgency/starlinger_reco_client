@@ -1,7 +1,7 @@
 /**
  * The one password policy of the webshop, shared by every form that sets a password
  * (reset link, invitation accept, change own password). It mirrors the backend rule,
- * which enforces the same policy on all paths and answers 422 on a violation — the
+ * which enforces the same policy on all paths and answers 422 on a violation; the
  * client-side check only exists so the user gets the explanation before submitting.
  */
 export const PASSWORD_MIN_LENGTH = 8;

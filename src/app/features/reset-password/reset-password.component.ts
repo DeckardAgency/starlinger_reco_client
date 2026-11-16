@@ -14,7 +14,7 @@ type ResetState = 'validating' | 'invalid' | 'form' | 'done';
 
 /**
  * Landing page for the password-reset link from the e-mail:
- * /reset-password?token=... — validates the token, lets the user choose a
+ * /reset-password?token=... It validates the token, lets the user choose a
  * new password, and confirms. Public route (no session required).
  */
 @Component({

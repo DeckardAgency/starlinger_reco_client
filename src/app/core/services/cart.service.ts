@@ -23,7 +23,7 @@ export interface CartItem {
 }
 
 const STORAGE_KEY = CART_STORAGE_KEY;
-// Fallback ceiling per cart line — keeps typos (e.g. an extra digit) from
+// Fallback ceiling per cart line: keeps typos (e.g. an extra digit) from
 // producing million-piece orders when a product defines no limit of its own.
 const MAX_LINE_QTY = 999999;
 
@@ -40,7 +40,7 @@ export class CartService {
   private agentSelection = inject(AgentClientSelectionService);
   private notification = inject(NotificationService);
   // Must be initialized before _cartItems: loadFromStorage() depends on it.
-  // localStorage does not exist during SSR — reads/writes are explicit no-ops there.
+  // localStorage does not exist during SSR: reads/writes are explicit no-ops there.
   private readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
 
   private _isCartOpen = signal(false);
@@ -242,7 +242,7 @@ export class CartService {
     try {
       const data = localStorage.getItem(STORAGE_KEY);
       const items: CartItem[] = data ? JSON.parse(data) : [];
-      // Persisted carts may predate the quantity cap or the stock flag — normalize on restore.
+      // Persisted carts may predate the quantity cap or the stock flag, so normalize on restore.
       return items.map(item => ({
         ...item,
         product: { ...item.product, inStock: item.product.inStock ?? true },

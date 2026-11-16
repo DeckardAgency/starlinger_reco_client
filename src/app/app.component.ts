@@ -80,9 +80,9 @@ export class AppComponent {
       filter((event): event is NavigationEnd => event instanceof NavigationEnd),
       takeUntilDestroyed(this.destroyRef)
     ).subscribe((event: NavigationEnd) => {
-      // urlAfterRedirects: arriving at /login via a redirect ('' -> '/login')
-      // leaves event.url at the pre-redirect value, which showed the app shell
-      // (sidebar/topbar) on the login page.
+      // Use urlAfterRedirects: when /login is reached via a redirect ('' -> '/login'),
+      // event.url still holds the pre-redirect value, and the app shell (sidebar/topbar)
+      // would render on the login page.
       const url = event.urlAfterRedirects;
       this.currentRoute = url;
       this.isAuthPage = this.authRoutes.some(route => url.startsWith(route));
@@ -90,12 +90,11 @@ export class AppComponent {
       this.cdr.markForCheck();
     });
 
-    // Re-validate the client's archived status: ONE long-lived pipeline, triggered at
-    // bootstrap (startWith) and on navigation, rate-limited to one fetch per TTL, and
-    // using exhaustMap so a pending fetch can never stack with another.
-    // Reuses AuthService.checkSession() (/api/me, which includes client.isArchived) —
-    // at boot this shares the single in-flight request of the startup session validation
-    // instead of fetching the same payload a second time via getUserByEmail.
+    // Re-validate the client's archived status: one long-lived pipeline, triggered at
+    // bootstrap (startWith) and on navigation, rate-limited to one fetch per TTL, with
+    // exhaustMap so a pending fetch never stacks with another. It reuses
+    // AuthService.checkSession() (/api/me, which includes client.isArchived), so at boot
+    // it shares the in-flight request of the startup session validation.
     this.router.events.pipe(
       filter((event): event is NavigationEnd => event instanceof NavigationEnd),
       startWith(null),
@@ -119,12 +118,10 @@ export class AppComponent {
       }
     });
 
-    // Initialize current route
     this.currentRoute = this.router.url;
     this.isAuthPage = this.authRoutes.some(route => this.router.url.startsWith(route));
     this.is404Page = this.router.url === '/404' || this.router.url.startsWith('/404?');
 
-    // Subscribe to authentication state changes
     this.authService.isAuthenticated$.pipe(
       takeUntilDestroyed(this.destroyRef)
     ).subscribe(isAuth => {
@@ -148,13 +145,12 @@ export class AppComponent {
   }
 
   onLoginSuccess(): void {
-    // Handle successful login - e.g., redirect to dashboard
     this.router.navigate(['/dashboard']);
   }
 
   get isCustomer(): boolean {
-    // Same gate as the top bar's cart button — a role that can see the button must be
-    // able to open the cart (client admins used to see it with a popup that never rendered).
+    // Same gate as the top bar's cart button: a role that can see the button must be
+    // able to open the cart.
     return this.authService.canShop();
   }
 
@@ -173,7 +169,6 @@ export class AppComponent {
       return false;
     }
 
-    // Only check if user is authenticated
     if (!this.authService.isAuthenticated()) {
       return false;
     }
@@ -199,10 +194,8 @@ export class AppComponent {
   private handleArchivedClient(): void {
     this.logger.warn('User\'s client is archived. Logging out...');
 
-    // Log out the user
     this.authService.logout();
 
-    // Redirect to home page
     this.router.navigate(['/']);
 
     // Show login modal with a slight delay

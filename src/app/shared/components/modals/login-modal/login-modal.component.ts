@@ -1,4 +1,3 @@
-// login-modal.component.ts
 import {Component, Input, Output, EventEmitter, OnInit, booleanAttribute, inject, DestroyRef, ChangeDetectionStrategy, ChangeDetectorRef} from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';

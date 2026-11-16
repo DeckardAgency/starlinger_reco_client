@@ -193,7 +193,7 @@ export class ShopComponent implements OnInit, AfterViewInit, OnDestroy {
     });
 
     // Client agents: a different "ordering for" client means different prices. Re-fetch
-    // the list (and the open detail panel) — the ForClientInterceptor tags the requests.
+    // the list (and the open detail panel); the ForClientInterceptor tags the requests.
     this.agentSelection.selectedClientChanges$
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(() => {
@@ -206,7 +206,7 @@ export class ShopComponent implements OnInit, AfterViewInit, OnDestroy {
 
     // Product requests (search reloads + load-more) share one switchMap'd stream.
     this.productRequest.pipe(
-      // A reload cancels any in-flight load-more, so its flag is reset here as well —
+      // A reload cancels any in-flight load-more, so its flag is reset here as well;
       // otherwise a stuck isLoadingMore would block infinite scroll for good.
       tap(req => {
         this.isLoading.set(!req.append);
@@ -526,7 +526,7 @@ export class ShopComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   /**
-   * imageGallery/documents are no longer part of the list payload (kept out so the shop
+   * imageGallery/documents are not part of the list payload (kept out so the shop
    * grid stays light). Fetch the full product on demand and enrich the open panel; the
    * carousel/documents render once it arrives. Also re-prices the panel when an agent
    * switches client.

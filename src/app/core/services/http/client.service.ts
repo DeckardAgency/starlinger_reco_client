@@ -49,12 +49,10 @@ export class ClientService {
         let params = new HttpParams()
             .set('page', page.toString());
 
-        // Add sorting parameters
         if (sortField && sortDirection) {
             params = params.set(`order[${sortField}]`, sortDirection);
         }
 
-        // Add search parameters
         // Based on the PHP entity's SearchFilter: name (partial), code (exact)
         if (searchParams['name']) {
             params = params.set('name', searchParams['name']);
@@ -63,14 +61,12 @@ export class ClientService {
             params = params.set('code', searchParams['code']);
         }
 
-        // Add any other search parameters
         Object.keys(searchParams).forEach(key => {
             if (key !== 'name' && key !== 'code') {
                 params = params.set(key, searchParams[key]);
             }
         });
 
-        // Log request parameters for debugging
         this.logger.debug('Request parameters:', {
             page,
             sortField,

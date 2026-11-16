@@ -160,7 +160,7 @@ export class ProductsInGroupComponent implements OnInit, AfterViewInit, OnDestro
 
     // Product requests (reloads + load-more) share one switchMap'd stream.
     this.productRequest.pipe(
-      // A reload cancels any in-flight load-more, so its flag is reset here as well —
+      // A reload cancels any in-flight load-more, so its flag is reset here as well;
       // otherwise a stuck isLoadingMore would block infinite scroll for good.
       tap(req => {
         this.isLoading.set(!req.append);
@@ -200,7 +200,7 @@ export class ProductsInGroupComponent implements OnInit, AfterViewInit, OnDestro
     }));
 
     // Client agents: a different "ordering for" client means different prices. Re-fetch
-    // page 1 (and the open detail panel) — the ForClientInterceptor tags the requests.
+    // page 1 (and the open detail panel); the ForClientInterceptor tags the requests.
     this.agentSelection.selectedClientChanges$
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(() => {
@@ -460,7 +460,7 @@ export class ProductsInGroupComponent implements OnInit, AfterViewInit, OnDestro
   }
 
   /**
-   * imageGallery/documents are no longer part of the list payload (kept out so the grid
+   * imageGallery/documents are not part of the list payload (kept out so the grid
    * stays light). Fetch the full product on demand and enrich the open panel. Also
    * re-prices the panel when an agent switches client.
    */

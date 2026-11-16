@@ -29,7 +29,7 @@ const DUMMY_USER: User = mockDevelopmentUser as User;
  *
  * A non-sensitive copy of the user profile is cached in localStorage purely so guards can
  * render synchronously on reload; it is re-validated against /api/me on startup. The cache
- * is NOT an authentication credential — the server enforces authorization from the cookie.
+ * is NOT an authentication credential: the server enforces authorization from the cookie.
  */
 @Injectable({
   providedIn: 'root'
@@ -47,13 +47,14 @@ export class AuthService {
   private isAuthenticatedSubject = new BehaviorSubject<boolean>(false);
   public isAuthenticated$ = this.isAuthenticatedSubject.asObservable();
 
+  private meFailedTransiently = false;
+
   /**
    * Fires every time a session ends or turns out not to exist: explicit logout, forced
    * logout after a failed token refresh, idle timeout, archived client, failed /api/me.
    * Services that hold per-user state in memory (cart, wishlist) subscribe to drop it;
    * they depend on AuthService, never the other way round.
    */
-  private meFailedTransiently = false;
   private sessionEndedSubject = new Subject<void>();
   public sessionEnded$: Observable<void> = this.sessionEndedSubject.asObservable();
 
@@ -66,7 +67,7 @@ export class AuthService {
   /**
    * True once the auth state is KNOWN in this browser session (first /api/me
    * round-trip finished, or an explicit login/logout happened). Until then the
-   * app shell must not guess — rendering the chrome for a user who turns out
+   * app shell must not guess: rendering the chrome for a user who turns out
    * to be logged out flashes the dashboard frame before the login redirect.
    */
   readonly sessionResolved = signal(false);
@@ -213,7 +214,7 @@ export class AuthService {
     return !!user?.roles && user.roles.includes(role);
   }
 
-  /** Whether the current user may place orders — see SHOP_ROLES in auth.model.ts. */
+  /** Whether the current user may place orders (see SHOP_ROLES in auth.model.ts). */
   canShop(): boolean {
     return canShop(this.getCurrentUser());
   }
@@ -272,7 +273,7 @@ export class AuthService {
     }
 
     // During SSR there is no localStorage cache and the server-side HttpClient does not
-    // carry the browser's HttpOnly auth cookie, so /api/me would always fail — skip the
+    // carry the browser's HttpOnly auth cookie, so /api/me would always fail: skip the
     // round trip entirely and render as unauthenticated. The browser re-validates on boot.
     if (!this.isBrowser) {
       return;
@@ -297,7 +298,7 @@ export class AuthService {
 
   /**
    * Validate the session against /api/me and update local auth state accordingly
-   * (archived client → logout, valid user → refresh cache, no session → clear).
+   * (archived client: logout, valid user: refresh cache, no session: clear).
    *
    * Concurrent callers share a single in-flight request (so the boot-time validation
    * and AppComponent's archived-client re-check don't fetch the same payload twice);
@@ -350,7 +351,7 @@ export class AuthService {
     this.sessionEndedSubject.next();
   }
 
-  // ---- Non-sensitive profile cache (localStorage) -------------------------------------
+  // Non-sensitive profile cache (localStorage)
 
   private readCachedUser(): User | null {
     try {
@@ -377,8 +378,7 @@ export class AuthService {
   }
 
   private isLocalStorageAvailable(): boolean {
-    // Explicit platform guard: on the server `localStorage` is not defined at all
-    // (previously this relied on the try/catch swallowing a ReferenceError).
+    // Explicit platform guard: on the server `localStorage` is not defined at all.
     if (!this.isBrowser) {
       return false;
     }
@@ -410,7 +410,7 @@ export class AuthService {
     } catch { /* storage unavailable */ }
   }
 
-  // ---- Client helpers -----------------------------------------------------------------
+  // Client helpers
 
   getClientInfo(): { name: string; code: string } | null {
     const user = this.getCurrentUser();

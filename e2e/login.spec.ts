@@ -30,30 +30,23 @@ test.describe('Login Page', () => {
   test('should display login form with all elements', async ({ page }) => {
     await page.goto('/login');
 
-    // Check for Starlinger logo
     await expect(page.locator('.modal-logo svg')).toBeVisible();
 
-    // Check for title
     await expect(page.locator('.modal-title')).toContainText('Log in to Textile Inquiry Tool');
 
-    // Check for username input
     const usernameInput = page.locator('#username');
     await expect(usernameInput).toBeVisible();
     await expect(usernameInput).toHaveAttribute('placeholder', 'user@example.com');
 
-    // Check for password input
     const passwordInput = page.locator('#password');
     await expect(passwordInput).toBeVisible();
     await expect(passwordInput).toHaveAttribute('type', 'password');
 
-    // Check for remember me checkbox
     await expect(page.locator('#remember')).toBeVisible();
     await expect(page.locator('label[for="remember"]')).toContainText('Remember me');
 
-    // Check for reset password link
     await expect(page.locator('.reset-password')).toContainText('Reset password');
 
-    // Check for submit button
     const submitButton = page.locator('.login-button');
     await expect(submitButton).toBeVisible();
     await expect(submitButton).toContainText('Log in');
@@ -62,10 +55,8 @@ test.describe('Login Page', () => {
   test('should show validation error when submitting empty form', async ({ page }) => {
     await page.goto('/login');
 
-    // Click submit without filling form
     await page.click('.login-button');
 
-    // Should show error message
     const errorMessage = page.locator('.error-message');
     await expect(errorMessage).toBeVisible();
     await expect(errorMessage).toContainText('Please enter both email and password');
@@ -74,13 +65,10 @@ test.describe('Login Page', () => {
   test('should show error when submitting with only username', async ({ page }) => {
     await page.goto('/login');
 
-    // Fill only username
     await page.fill('#username', 'test@test.com');
 
-    // Click submit
     await page.click('.login-button');
 
-    // Should show error message
     const errorMessage = page.locator('.error-message');
     await expect(errorMessage).toBeVisible();
     await expect(errorMessage).toContainText('Please enter both email and password');
@@ -89,13 +77,10 @@ test.describe('Login Page', () => {
   test('should show error when submitting with only password', async ({ page }) => {
     await page.goto('/login');
 
-    // Fill only password
     await page.fill('#password', 'password123');
 
-    // Click submit
     await page.click('.login-button');
 
-    // Should show error message
     const errorMessage = page.locator('.error-message');
     await expect(errorMessage).toBeVisible();
     await expect(errorMessage).toContainText('Please enter both email and password');
@@ -107,19 +92,14 @@ test.describe('Login Page', () => {
     const passwordInput = page.locator('#password');
     const toggleButton = page.locator('.toggle-password');
 
-    // Initially password should be hidden
     await expect(passwordInput).toHaveAttribute('type', 'password');
 
-    // Click toggle button
     await toggleButton.click();
 
-    // Password should now be visible
     await expect(passwordInput).toHaveAttribute('type', 'text');
 
-    // Click again to hide
     await toggleButton.click();
 
-    // Password should be hidden again
     await expect(passwordInput).toHaveAttribute('type', 'password');
   });
 
@@ -136,11 +116,9 @@ test.describe('Login Page', () => {
     await page.goto('/login');
     await page.waitForLoadState('networkidle');
 
-    // Fill credentials
     await page.fill('#username', 'test@test.com');
     await page.fill('#password', 'password123');
 
-    // Click login button and wait for navigation
     await Promise.all([
       page.waitForURL(/\/dashboard/, { timeout: 15000 }),
       page.click('.login-button')
@@ -161,14 +139,11 @@ test.describe('Login Page', () => {
     await page.goto('/login');
     await page.waitForLoadState('networkidle');
 
-    // Fill credentials
     await page.fill('#username', 'test@test.com');
     await page.fill('#password', 'password123');
 
-    // Click login button
     await page.click('.login-button');
 
-    // Should show loading state
     const loginButton = page.locator('.login-button');
     await expect(loginButton).toContainText('Logging in...');
     await expect(loginButton).toBeDisabled();
@@ -191,19 +166,15 @@ test.describe('Login Page', () => {
 
     await page.goto('/login');
 
-    // Fill credentials
     await page.fill('#username', 'wrong@test.com');
     await page.fill('#password', 'wrongpassword');
 
-    // Click login
     await page.click('.login-button');
 
-    // Wait for the error message to appear
     const errorMessage = page.locator('.error-message');
     await expect(errorMessage).toBeVisible({ timeout: 10000 });
     await expect(errorMessage).toContainText('Invalid email or password');
 
-    // Should stay on login page
     await expect(page).toHaveURL(/\/login/);
   });
 
@@ -219,19 +190,15 @@ test.describe('Login Page', () => {
 
     await page.goto('/login');
 
-    // Fill credentials
     await page.fill('#username', 'test@test.com');
     await page.fill('#password', 'password123');
 
-    // Click login
     await page.click('.login-button');
 
-    // Wait for the error message to appear
     const errorMessage = page.locator('.error-message');
     await expect(errorMessage).toBeVisible({ timeout: 10000 });
     await expect(errorMessage).toContainText('An error occurred');
 
-    // Should stay on login page
     await expect(page).toHaveURL(/\/login/);
   });
 
@@ -240,14 +207,11 @@ test.describe('Login Page', () => {
 
     const rememberCheckbox = page.locator('#remember');
 
-    // Initially unchecked
     await expect(rememberCheckbox).not.toBeChecked();
 
-    // Click to check
     await rememberCheckbox.click();
     await expect(rememberCheckbox).toBeChecked();
 
-    // Click to uncheck
     await rememberCheckbox.click();
     await expect(rememberCheckbox).not.toBeChecked();
   });
@@ -271,7 +235,6 @@ test.describe('Login Page', () => {
     await page.locator('#password').focus();
     await page.keyboard.type('password123');
 
-    // Press Enter and wait for navigation
     await Promise.all([
       page.waitForURL(/\/dashboard/, { timeout: 15000 }),
       page.keyboard.press('Enter')
@@ -284,13 +247,10 @@ test.describe('Login Page', () => {
       localStorage.setItem('auth_token', 'fake-jwt-token');
     });
 
-    // Try to go to login page
     await page.goto('/login');
 
-    // Wait a moment for potential redirect
     await page.waitForTimeout(1000);
 
-    // Check the URL - app might redirect or stay on login
     const url = page.url();
     // Accept either redirect to dashboard or staying on login
     expect(url).toMatch(/\/(login|dashboard)/);
@@ -310,7 +270,6 @@ test.describe('Login Page - Mobile', () => {
       sessionStorage.clear();
     });
 
-    // Set up API routes using regex
     await page.route(/.*\/api\/v1\/users\/me.*/, async route => {
       await route.fulfill({
         status: 200,
@@ -331,7 +290,6 @@ test.describe('Login Page - Mobile', () => {
   test('should display login form on mobile', async ({ page }) => {
     await page.goto('/login');
 
-    // Form should be visible
     await expect(page.locator('#username')).toBeVisible();
     await expect(page.locator('#password')).toBeVisible();
     await expect(page.locator('.login-button')).toBeVisible();
@@ -350,11 +308,9 @@ test.describe('Login Page - Mobile', () => {
     await page.goto('/login');
     await page.waitForLoadState('networkidle');
 
-    // Fill credentials
     await page.fill('#username', 'test@test.com');
     await page.fill('#password', 'password123');
 
-    // Tap login button and wait for navigation
     await Promise.all([
       page.waitForURL(/\/dashboard/, { timeout: 15000 }),
       page.tap('.login-button')

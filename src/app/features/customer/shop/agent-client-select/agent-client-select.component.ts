@@ -17,11 +17,10 @@ import { AgentClientSelectionService } from '@core/services/agent-client-selecti
  * managed clients and drives the shared AgentClientSelectionService so the rest
  * of the shop/checkout flow knows who the agent is ordering on behalf of.
  *
- * Visual matches the InqTool control: a "Select" trigger with a chevron and a
- * panel of rows (checkbox + client name on the left, client code on the right).
- * Selection is single-active — picking a client sets it as the on-behalf client;
- * picking it again clears it. The agent builds a multi-client cart by switching
- * the active client between adds.
+ * The control is a "Select" trigger with a chevron and a panel of rows (checkbox
+ * + client name on the left, client code on the right). Selection is single-active:
+ * picking a client sets it as the on-behalf client; picking it again clears it.
+ * The agent builds a multi-client cart by switching the active client between adds.
  */
 @Component({
   selector: 'app-agent-client-select',

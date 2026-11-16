@@ -7,7 +7,7 @@ import { ColumnDefinition } from '@shared/components/column-selector/column-sele
 })
 export class ColumnSettingsService {
     private readonly STORAGE_PREFIX = 'table-columns-';
-    // localStorage does not exist during SSR — all reads/writes are no-ops there
+    // localStorage does not exist during SSR: all reads/writes are no-ops there
     private readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
 
     /**

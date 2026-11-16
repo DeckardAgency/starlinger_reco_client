@@ -276,7 +276,7 @@
     @include customer.product-price;
   }
 
-  // Mobile controls (quantity + delete) — hidden on desktop
+  // Mobile controls (quantity + delete), hidden on desktop
   &__mobile-controls {
     display: none;
   }
@@ -390,7 +390,7 @@
   }
 }
 
-// Responsive — tablet
+// Responsive: tablet
 @media (max-width: 1024px) {
   .checkout {
     &__content {
@@ -407,7 +407,7 @@
   }
 }
 
-// Responsive — mobile
+// Responsive: mobile
 @media (max-width: 576px) {
   .checkout {
     &__content {
@@ -460,7 +460,7 @@
         min-width: 0;
       }
 
-      // Hide separate cells — shown inside the card instead
+      // Hide separate cells: they are shown inside the card instead
       &--price,
       &--discount,
       &--quantity,

@@ -7,11 +7,11 @@ import { AgentService } from '@core/services/http/agent.service';
 
 /** Purchase-limit figures (EUR) of the company that is currently being ordered for. */
 export interface Budget {
-  /** Purchase limit; always > 0 here (no limit → no budget). */
+  /** Purchase limit; always > 0 here (no limit means no budget). */
   limit: number;
   /** Open payments: unpaid, non-cancelled orders. */
   open: number;
-  /** max(limit − open, 0) — the strip shows "Exceeded by" when open > limit. */
+  /** max(limit − open, 0); the strip shows "Exceeded by" when open > limit. */
   remaining: number;
   /** Agents: the customer the figures belong to. */
   customerName?: string;
@@ -25,8 +25,8 @@ function toAmount(value: string | number | null | undefined): number {
 
 /**
  * The purchase-limit figures shown in the budget strip. Customers see their own
- * company's (`/api/me` → `client`); agents never order for their own company, so
- * they see the selected customer's (`GET agent/managed-clients`) — or nothing while
+ * company's (the `client` in `/api/me`); agents never order for their own company, so
+ * they see the selected customer's (`GET agent/managed-clients`), or nothing while
  * no customer is selected.
  */
 @Injectable({ providedIn: 'root' })

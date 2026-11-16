@@ -24,8 +24,8 @@
     <router-outlet></router-outlet>
   </main>
 
-  <!-- Login Modal Component (deferred: chunk loads on first open; once loaded, the
-       inner *ngIf/[isOpen] bindings behave exactly as before) -->
+  <!-- Login modal (deferred: the chunk loads on first open; after that the inner
+       *ngIf/[isOpen] bindings control visibility) -->
   @defer (when loginModalOpen && !isAuthenticated && !isAuthPage) {
     <app-login-modal
       *ngIf="!isAuthPage"
@@ -36,8 +36,8 @@
     </app-login-modal>
   }
 
-  <!-- Cart Popup (Customer only, deferred: chunk loads on first open; the inner *ngIf
-       keeps the original mount/unmount-on-toggle behavior) -->
+  <!-- Cart popup (customer only, deferred: the chunk loads on first open; the inner *ngIf
+       mounts and unmounts it on toggle) -->
   @defer (when isCustomer && cartService.isCartOpen()) {
     <app-cart
       *ngIf="isCustomer && cartService.isCartOpen()"

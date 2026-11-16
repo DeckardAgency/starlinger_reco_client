@@ -23,8 +23,8 @@ export class AgentClientSelectionService {
   public selectedClient$ = this.selectedClientSubject.asObservable();
 
   /**
-   * Fires when the agent switches to a *different* client — or back to their own
-   * company (null) — and never with the current selection on subscribe. Product
+   * Fires when the agent switches to a *different* client (or back to their own
+   * company, null), and never with the current selection on subscribe. Product
    * views subscribe to this to re-price what they show.
    */
   public selectedClientChanges$: Observable<ManagedClientResponse | null> = this.selectedClient$.pipe(
@@ -89,7 +89,7 @@ export class AgentClientSelectionService {
    * clients. If the cached client is no longer in the list (e.g. it was
    * deleted in the backend), clear the selection; otherwise replace the cached
    * copy with the fresh one so server-computed fields (delivery address flag,
-   * purchase limit, open payments) stay current. Same id → no re-pricing
+   * purchase limit, open payments) stay current. The same id causes no re-pricing
    * (selectedClientChanges$ dedups by id).
    *
    * Returns true if the cached selection is still valid (or there was no

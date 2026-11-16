@@ -13,7 +13,7 @@ import { Router } from '@angular/router';
 import { TokenRefreshService } from '@services/http/token-refresh.service';
 
 /**
- * Auth is carried by HttpOnly cookies, so this interceptor no longer injects a Bearer
+ * Auth is carried by HttpOnly cookies, so this interceptor adds no Bearer
  * header. It (1) sends every request with credentials so the cookies travel, and (2) on a
  * 401 tries a single cookie-based token refresh and replays the request.
  */
@@ -85,7 +85,7 @@ export class AuthInterceptor implements HttpInterceptor {
       );
     }
 
-    // A refresh is already in flight — wait for it, then replay.
+    // A refresh is already in flight: wait for it, then replay.
     return this.refreshDone.pipe(
       filter(done => done !== null),
       take(1),

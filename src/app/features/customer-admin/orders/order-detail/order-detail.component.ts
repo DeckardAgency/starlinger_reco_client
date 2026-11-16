@@ -263,7 +263,7 @@ export class OrderDetailComponent implements OnInit, OnDestroy {
     return `${day}-${month}-${year} | ${hours}:${minutes}`;
   }
 
-  // Canonical status colors — keep in sync with the orders list badge mapping.
+  // Canonical status colors: keep in sync with the orders list badge mapping.
   private getLogStatusVariant(status: string): BadgeVariant {
     const variants: Record<string, BadgeVariant> = {
       'draft': 'secondary',

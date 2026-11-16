@@ -6,7 +6,7 @@ import { AppComponent } from './app.component';
 
 describe('AppComponent', () => {
   beforeEach(async () => {
-    // AppComponent injects several root services (AuthService → HttpClient, etc.);
+    // AppComponent injects several root services (AuthService needs HttpClient, etc.);
     // the testing modules cover their dependencies.
     await TestBed.configureTestingModule({
       imports: [AppComponent, RouterTestingModule, HttpClientTestingModule, NoopAnimationsModule]

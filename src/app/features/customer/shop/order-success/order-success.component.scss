@@ -19,7 +19,7 @@
   gap: 64px;
   width: 100%;
   // Center vertically even when ancestors don't propagate height: 100%
-  // (topbar is ~100px); height: 100% alone collapsed and pinned content to the top.
+  // (topbar is ~100px); height: 100% alone collapses and pins content to the top.
   min-height: calc(100vh - 140px);
   padding: 24px;
   box-sizing: border-box;

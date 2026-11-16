@@ -31,31 +31,26 @@ export class SupportTicketService {
   ): Observable<TransformedSupportTicketsResponse> {
     let params = new HttpParams().set('page', page.toString());
 
-    // Add sorting parameters
     if (sortField && sortDirection) {
       params = params.set(`order[${sortField}]`, sortDirection);
     }
 
-    // Add search parameters
     if (searchParams['query']) {
       params = params.set('subject', searchParams['query']);
     }
 
-    // Add status filters if provided
     if (filters.status && filters.status.length > 0) {
       filters.status.forEach(status => {
         params = params.append('status[]', status);
       });
     }
 
-    // Add urgency filters if provided
     if (filters.urgency && filters.urgency.length > 0) {
       filters.urgency.forEach(urgency => {
         params = params.append('urgency[]', urgency);
       });
     }
 
-    // Add any other search parameters
     Object.keys(searchParams).forEach(key => {
       if (key !== 'query') {
         params = params.set(key, searchParams[key]);

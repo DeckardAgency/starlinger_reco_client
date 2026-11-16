@@ -24,7 +24,7 @@ export class OrderSuccessComponent implements OnInit {
 
   ngOnInit(): void {
     // Agent checkout passes ?orderNumbers=STRL-1,STRL-2&checkoutReference=CHK-...;
-    // the regular flow keeps passing ?orderNumber=...
+    // the regular flow passes ?orderNumber=...
     const params = this.route.snapshot.queryParamMap;
     const numbers = (params.get('orderNumbers') ?? params.get('orderNumber') ?? '')
       .split(',')

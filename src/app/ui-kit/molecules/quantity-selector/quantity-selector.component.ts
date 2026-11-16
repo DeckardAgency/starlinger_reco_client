@@ -67,7 +67,7 @@ export class QuantitySelectorComponent implements ControlValueAccessor, OnChange
   ngOnChanges(changes: SimpleChanges): void {
     // Input setters run in template-declaration order, so when [value] changes in
     // the same cycle as [min]/[max]/[step] (e.g. the host switches to another
-    // product), the value setter clamps against the PREVIOUS limits — a reset to 1
+    // product), the value setter clamps against the PREVIOUS limits: a reset to 1
     // gets snapped back up to the old product's min. Once all inputs of the cycle
     // are assigned, re-apply the host's intended value against the fresh limits,
     // and tell the host if the displayed value had to move (so host state and the
@@ -142,7 +142,7 @@ export class QuantitySelectorComponent implements ControlValueAccessor, OnChange
     const stepped = this.roundUpToStep(clamped);
 
     if (stepped !== current) {
-      // Notify the host whenever we had to correct the typed value — both when
+      // Notify the host whenever we had to correct the typed value, both when
       // rounding up to a step and when clamping a below-minimum (or 0) entry back
       // up to the minimum. The host surfaces this via its toast/notification.
       this.quantityAdjusted.emit({ original: current, adjusted: stepped, step: this.step });

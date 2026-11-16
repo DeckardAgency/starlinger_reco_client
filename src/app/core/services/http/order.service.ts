@@ -43,31 +43,26 @@ export class OrderService {
             params = params.set('user.client.code', clientInfo.code);
         }
 
-        // Add sorting parameters
         if (sortField && sortDirection) {
             // Format as order[fieldName]=direction
             params = params.set(`order[${sortField}]`, sortDirection);
         }
 
-        // Add search parameters
         if (searchParams['query']) {
             // If general search query is provided, search in orderNumber
             params = params.set('orderNumber', searchParams['query']);
         }
 
-        // Add isDraft filter if provided
         if (filters.isDraft !== undefined) {
             params = params.set('isDraft', filters.isDraft.toString());
         }
 
-        // Add status filters if provided
         if (filters.status && filters.status.length > 0) {
             filters.status.forEach(status => {
                 params = params.append('status[]', status);
             });
         }
 
-        // Add any other search parameters
         Object.keys(searchParams).forEach(key => {
             if (key !== 'query') { // Skip query as we've already handled it
                 params = params.set(key, searchParams[key]);
@@ -178,37 +173,32 @@ export class OrderService {
     ): Observable<Blob> {
         let params = new HttpParams();
 
-        // Client-scoped filtering — only export this user's client orders
+        // Client-scoped filtering: only export this user's client orders
         const clientInfo = this.authService.getClientInfo();
         if (clientInfo?.code) {
             params = params.set('user.client.code', clientInfo.code);
         }
 
-        // Add sorting parameters
         if (sortField && sortDirection) {
             // Format as order[fieldName]=direction
             params = params.set(`order[${sortField}]`, sortDirection);
         }
 
-        // Add search parameters
         if (searchParams['query']) {
             // If general search query is provided, search in orderNumber
             params = params.set('orderNumber', searchParams['query']);
         }
 
-        // Add isDraft filter if provided
         if (filters.isDraft !== undefined) {
             params = params.set('isDraft', filters.isDraft.toString());
         }
 
-        // Add status filters if provided
         if (filters.status && filters.status.length > 0) {
             filters.status.forEach(status => {
                 params = params.append('status[]', status);
             });
         }
 
-        // Add any other search parameters
         Object.keys(searchParams).forEach(key => {
             if (key !== 'query') { // Skip query as we've already handled it
                 params = params.set(key, searchParams[key]);

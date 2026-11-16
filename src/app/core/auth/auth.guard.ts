@@ -66,13 +66,12 @@ export class AuthGuard {
 
   /** Access checks for an authenticated user (archived client, client assignment, finance-only). */
   private checkAccess(state: RouterStateSnapshot): boolean | UrlTree {
-      // Check if user's client is archived
       if (this.authService.isClientArchived()) {
         this.logger.warn('User\'s client is archived. Logging out...');
         this.authService.logout();
         this.router.navigate(['/']);
 
-        // Show login modal with message (browser only — a pending setTimeout macrotask
+        // Show login modal with message (browser only: a pending setTimeout macrotask
         // would delay SSR app stability, and there is no UI to open on the server)
         if (this.isBrowser) {
           setTimeout(() => {

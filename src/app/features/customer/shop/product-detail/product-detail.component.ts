@@ -94,7 +94,7 @@ export class ProductDetailComponent implements OnInit {
     });
 
     // Client agents: a different "ordering for" client means different prices. Reload the
-    // product and its linked parts — the ForClientInterceptor tags the requests.
+    // product and its linked parts; the ForClientInterceptor tags the requests.
     this.agentSelection.selectedClientChanges$
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(() => {

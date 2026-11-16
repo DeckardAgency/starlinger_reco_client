@@ -73,11 +73,11 @@ export interface Order {
     updatedAt: string;
     isDraft?: boolean;
     lastSavedAt: string;
-    /** Full line items — present on DETAIL and write responses only, NOT on list responses. */
+    /** Full line items: present on DETAIL and write responses only, NOT on list responses. */
     items?: OrderItem[];
-    /** Number of line items — present on LIST responses. */
+    /** Number of line items: present on LIST responses. */
     itemsCount?: number;
-    /** Sum of item quantities — present on LIST responses. */
+    /** Sum of item quantities: present on LIST responses. */
     totalQuantity?: number;
     /** Agent orders: distinct names of the managed clients the order was placed for. */
     onBehalfOfClientNames?: string[];

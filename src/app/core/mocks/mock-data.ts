@@ -626,18 +626,6 @@ export const mockTaxTypes = [
 ];
 
 // =============================================================================
-// PAYMENT TYPES
-// =============================================================================
-
-// =============================================================================
-// DELIVERY TYPES
-// =============================================================================
-
-// =============================================================================
-// WAREHOUSES
-// =============================================================================
-
-// =============================================================================
 // DELIVERY PRICES
 // =============================================================================
 
@@ -1383,7 +1371,6 @@ export const mockCustomerHistoryData: HistoryItem[] = [
 // PRODUCT GENERATION HELPERS (for ProductService)
 // =============================================================================
 
-// Helper function to generate UUID
 function generateUUID(): string {
   return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function(c) {
     const r = Math.random() * 16 | 0;
@@ -1392,12 +1379,10 @@ function generateUUID(): string {
   });
 }
 
-// Helper function to generate random price
 function randomPrice(min: number, max: number): number {
   return Math.round((Math.random() * (max - min) + min) * 100) / 100;
 }
 
-// Helper function to generate random weight
 function randomWeight(): string {
   const weights = ['0,2kg', '0,4kg', '0,8kg', '1,2kg', '1,5kg', '2,0kg', '3,5kg', '5,0kg', '7,5kg', '10,0kg'];
   return weights[Math.floor(Math.random() * weights.length)];

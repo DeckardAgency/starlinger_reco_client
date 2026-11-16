@@ -127,7 +127,7 @@ export class ProductImageGalleryComponent implements OnInit, OnChanges {
         this.activeImageMenu = null;
     }
 
-    // Optimized drag and drop handlers
+    // Drag and drop handlers
     onDragOver(event: DragEvent): void {
         event.preventDefault();
         event.stopPropagation();
@@ -290,7 +290,7 @@ export class ProductImageGalleryComponent implements OnInit, OnChanges {
         const image = this.galleryImages.find(img => img.id === imageId);
         if (!image) return;
 
-        // Use a more robust download approach
+        // Fetch the file and trigger the download from a blob URL
         fetch(`${environment.apiBaseUrl}${image.url}`)
             .then(response => response.blob())
             .then(blob => {
@@ -343,7 +343,7 @@ export class ProductImageGalleryComponent implements OnInit, OnChanges {
         this.closeAllMenus();
     }
 
-    // Optimized drag and drop for reordering
+    // Drag and drop for reordering
     dragStart(event: DragEvent, index: number): void {
         if (!event.dataTransfer || !this.galleryImages[index]) return;
 

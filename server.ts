@@ -6,18 +6,17 @@ import { dirname, join, resolve } from 'node:path';
 import bootstrap from './src/main.server';
 
 // Content-Security-Policy and companion hardening headers. The app loads no inline
-// executable scripts, so script-src can stay 'self'. Angular hydration is enabled but
+// executable scripts, so script-src can stay 'self'. Angular hydration is enabled, but
 // its state transfer is a non-executable <script type="application/json"> block, which
-// script-src does not block. Do NOT add withEventReplay() to provideClientHydration
-// without adding a nonce here — it injects an inline event-recording script that this
+// script-src does not block. Do not add withEventReplay() to provideClientHydration
+// without adding a nonce here: it injects an inline event-recording script that this
 // policy would block. Component styles are injected as <style> tags, hence style-src
 // needs 'unsafe-inline'. Google Fonts are allowed explicitly.
 //
-// API_ORIGIN pins connect-/img-src to the exact backend origin (e.g.
-// https://api.example.com) so the policy can't be abused to beacon to arbitrary hosts.
-// When it's unset (local dev), we fall back to the generic `https:` allowance so nothing
-// breaks — script-src 'self' already blocks the injection vector either way. A production
-// start without it logs a warning (see run()).
+// API_ORIGIN pins connect-src and img-src to the exact backend origin (e.g.
+// https://api.example.com) so the policy cannot be used to beacon to arbitrary hosts.
+// When it is unset (local development), the policy falls back to the generic `https:`
+// allowance. A production start without it logs a warning (see run()).
 const API_ORIGIN = process.env['API_ORIGIN'];
 const CONNECT_SRC = API_ORIGIN ? `'self' ${API_ORIGIN}` : "'self' https:";
 const IMG_SRC = API_ORIGIN ? `'self' data: blob: ${API_ORIGIN}` : "'self' data: blob: https:";
@@ -44,7 +43,7 @@ const SECURITY_HEADERS: Record<string, string> = {
 
 // TLS terminates at the reverse proxy in front of this app (which itself listens on plain
 // HTTP), so the original scheme is only known from X-Forwarded-Proto. HSTS is sent on
-// HTTPS requests only — browsers ignore it over plain HTTP, and local dev stays clean.
+// HTTPS requests only: browsers ignore it over plain HTTP, and local dev stays clean.
 const HSTS_VALUE = 'max-age=31536000';
 
 function isHttpsRequest(req: Request): boolean {
@@ -88,8 +87,6 @@ export function app(): express.Express {
     next();
   });
 
-  // Example Express Rest API endpoints
-  // server.get('/api/**', (req, res) => { });
   // Serve static files from /browser. Angular's build output is content-hashed
   // (e.g. main-ABC12345.js) and safe to cache for a year; non-hashed files copied
   // from public/ (images, favicon, ...) get a shorter 7-day lifetime so they can
@@ -125,7 +122,7 @@ export function app(): express.Express {
       .catch((err) => next(err));
   });
 
-  // Final error handler (must stay last, and keep its four arguments — that is how
+  // Final error handler (must stay last, and keep its four arguments, which is how
   // Express recognises it). The error is logged server-side only; the client always gets
   // the same generic body, never a stack trace, whatever NODE_ENV is.
   server.use((err: unknown, req: Request, res: Response, next: NextFunction) => {
@@ -163,7 +160,6 @@ function run(): void {
     }
   }
 
-  // Start up the Node server
   const server = app();
   server.listen(port, () => {
     console.log(`Node Express server listening on http://localhost:${port}`);

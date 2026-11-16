@@ -1,6 +1,5 @@
 /**
  * API interfaces for Authentication
- * Moved from auth.service.ts to follow Angular best practices
  */
 
 /** Response from login endpoint */

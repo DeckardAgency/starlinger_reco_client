@@ -2,7 +2,7 @@
 export type ProductLinkRelationType = 'alternative' | 'replacement';
 
 /**
- * API resource `product_product_links`: a parent → child product link shown on
+ * API resource `product_product_links`: a parent-to-child product link shown on
  * the product detail page as an alternative or replacement part.
  */
 export interface ProductProductLink {

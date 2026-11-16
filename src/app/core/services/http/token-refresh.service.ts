@@ -7,7 +7,7 @@ import { environment } from '@env/environment';
 
 /**
  * Refreshes the session using the HttpOnly refresh-token cookie. The refresh token is
- * never read or sent by JS — the browser attaches the cookie automatically (withCredentials)
+ * never read or sent by JS: the browser attaches the cookie automatically (withCredentials)
  * and the server rotates both cookies. No tokens are stored client-side.
  */
 @Injectable({

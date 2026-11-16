@@ -181,7 +181,7 @@ export class CheckoutComponent implements OnInit {
     }))
   );
 
-  // Single-address (non-agent) sidebar bindings — the own-company group's state.
+  // Single-address (non-agent) sidebar bindings: the own-company group's state.
   private ownGroupState = computed(() => this.groupStates()[OWN_COMPANY_GROUP] ?? PENDING_GROUP_STATE);
   availableShippingAddresses = computed(() => this.ownGroupState().addresses);
   selectedShippingAddressId = computed(() => this.ownGroupState().selectedShippingAddressId);
@@ -199,7 +199,7 @@ export class CheckoutComponent implements OnInit {
   // €0 (it understates the total) and must block order placement until resolved.
   deliveryCostError = computed(() => this.groupViews().some(({ state }) => state.error));
 
-  /** First cart line whose product is out of stock — the API rejects such orders. */
+  /** First cart line whose product is out of stock; the API rejects such orders. */
   unavailableItem = computed(() => this.cartItems().find(item => item.product.inStock === false) ?? null);
 
   /**
@@ -223,8 +223,8 @@ export class CheckoutComponent implements OnInit {
 
   /**
    * Why "Place order" is disabled, or null when the order can be placed. Shown under
-   * the button: a bare disabled button told users nothing when their company had no
-   * delivery address on file (the most common cause).
+   * the button, because a bare disabled button does not explain itself (the most
+   * common cause is a company with no delivery address on file).
    */
   checkoutBlockedReason = computed<string | null>(() => {
     if (this.isCheckoutValid() || this.isLoadingShipping() || this.cartItems().length === 0) {
@@ -259,7 +259,7 @@ export class CheckoutComponent implements OnInit {
 
   /**
    * Tax is charged at the rate of each group's shipping country on that group's
-   * subtotal (rounded to cents per group, as the single-address flow always did).
+   * subtotal (rounded to cents per group).
    */
   estimatedTax = computed(() => {
     const tax = this.groupViews().reduce((sum, { group, state }) => {
@@ -292,7 +292,7 @@ export class CheckoutComponent implements OnInit {
     return this.getDiscountedPrice(item) * item.quantity;
   }
 
-  /** Shipping weight (kg) of a set of lines — the delivery cost is priced per group. */
+  /** Shipping weight (kg) of a set of lines; the delivery cost is priced per group. */
   weightOf(items: CheckoutItem[]): number {
     return items.reduce((sum, item) => {
       const weight = this.deliveryCostService.parseWeight(item.product.weight);
@@ -482,7 +482,7 @@ export class CheckoutComponent implements OnInit {
     this.patchGroupState(groupId, { loading: true });
     this.deliveryCostService.calculateDeliveryCost(countryId, weight).subscribe({
       next: (result) => {
-        // Do not display the fallback €0 — flag the failure so the summary
+        // Do not display the fallback €0: flag the failure so the summary
         // shows "unavailable" and order placement is blocked.
         this.patchGroupState(groupId, result.error
           ? { error: true, shippingCost: 0, loading: false }
@@ -521,7 +521,7 @@ export class CheckoutComponent implements OnInit {
     const onSuccess = (queryParams: Params) => {
       this.cartService.clearCart();
       this.isPlacingOrder.set(false);
-      // The new order is an open payment now — update the budget strip.
+      // The new order is an open payment now: update the budget strip.
       this.budgetService.refresh();
       this.router.navigate(['/customer/shop/order-success'], { queryParams });
     };
@@ -605,7 +605,7 @@ export class CheckoutComponent implements OnInit {
   }
 
   /**
-   * Order-level on-behalf-of IRI — set only when the entire cart is for a single
+   * Order-level on-behalf-of IRI, set only when the entire cart is for a single
    * managed client. Mixed-client carts carry the client per line instead (and the
    * order-level stays null). The backend re-validates and strips for non-agents.
    */

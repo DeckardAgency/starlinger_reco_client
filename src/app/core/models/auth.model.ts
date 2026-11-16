@@ -43,7 +43,7 @@ export interface User {
     isActive: boolean;
     isArchived: boolean;
     maxActiveUsers?: number;
-    /** Server-computed: false means no active delivery address → orders cannot be placed. */
+    /** Server-computed: false means no active delivery address, so orders cannot be placed. */
     hasActiveDeliveryAddress?: boolean;
     /** Purchase limit in EUR; null/0 = no limit. */
     purchaseLimit?: number | null;
@@ -182,8 +182,8 @@ export function canShop(user: User | null): boolean {
 
 /**
  * Roles that grant any capability at all, most specific first. ROLE_USER alone means
- * "authenticated" — such an account can log in but do nothing (mirrors the backend's
- * Roles::FUNCTIONAL, which now rejects creating one).
+ * "authenticated": such an account can log in but do nothing (mirrors the backend's
+ * Roles::FUNCTIONAL, which rejects creating one).
  */
 export const FUNCTIONAL_ROLES: readonly UserRole[] = [
   USER_ROLES.ADMIN,
@@ -218,7 +218,7 @@ export function isAdmin(user: User | null): boolean {
 }
 
 /**
- * Check if user is a Client Agent (ROLE_USER_CLIENT_AGENT) — can place orders
+ * Check if user is a Client Agent (ROLE_USER_CLIENT_AGENT), who can place orders
  * on behalf of the clients their company manages.
  */
 export function isClientAgent(user: User | null): boolean {

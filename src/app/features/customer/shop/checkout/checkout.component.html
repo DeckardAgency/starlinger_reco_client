@@ -247,7 +247,7 @@
           }
         </div>
         @if (isAgent && groupViews().length > 1) {
-          <!-- Per-client shipping breakdown — the row above is their sum -->
+          <!-- Per-client shipping breakdown; the row above is their sum -->
           @for (view of groupViews(); track view.group.clientId) {
             <div class="checkout__summary-row checkout__summary-row--sub">
               <span class="checkout__summary-sublabel">Shipping – {{ view.group.clientName }}</span>

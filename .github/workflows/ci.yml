@@ -46,11 +46,9 @@ jobs:
       - name: Production build
         run: npx ng build --configuration production
 
-  # ---------------------------------------------------------------------------
   # Secret scanning (gitleaks) over the commits of this pull request / push.
   # The binary is downloaded from the official release and checked against a
   # pinned SHA-256; Dependabot cannot update it, so bump both values by hand.
-  # ---------------------------------------------------------------------------
   secrets:
     name: Secret scan (gitleaks)
     runs-on: ubuntu-latest

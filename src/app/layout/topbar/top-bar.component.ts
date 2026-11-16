@@ -123,7 +123,6 @@ export class TopBarComponent implements OnInit, OnDestroy {
     onSuggestionSelect(suggestion: SearchSuggestion): void {
         console.log('Selected:', suggestion);
         // TODO: Navigate to the selected item
-        // this.router.navigate(['/details', suggestion.id]);
     }
 
 }

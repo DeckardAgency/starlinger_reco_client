@@ -183,7 +183,7 @@ describe('AuthService (cookie auth)', () => {
   }));
 
   it('canShop: ROLE_USER alone cannot shop, every ordering role can', fakeAsync(() => {
-    // ROLE_USER is just "authenticated" — such a user used to see no cart and no error
+    // ROLE_USER only means "authenticated" and grants no webshop access
     boot(200, { ...meUser, roles: ['ROLE_USER'] });
     expect(service.canShop()).toBeFalse();
 

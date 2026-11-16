@@ -146,8 +146,7 @@ export class SidebarComponent implements OnInit, OnDestroy {
         this.userInitials = this.currentUser.email[0].toUpperCase();
       }
 
-      // Most specific functional role; roles[1] used to pick ROLE_USER for a customer
-      // (["ROLE_CLIENT", "ROLE_USER"]) and label them "User".
+      // Label of the most specific functional role, never the base ROLE_USER.
       this.userRole = getPrimaryRoleLabel(this.currentUser);
     }
   }

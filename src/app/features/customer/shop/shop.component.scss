@@ -672,7 +672,7 @@
     }
   }
 
-  // Connected parts (alternative / replacement) — compact rows under the documents
+  // Connected parts (alternative / replacement): compact rows under the documents
   &__linked {
     display: flex;
     flex-direction: column;
@@ -815,7 +815,7 @@
 // =============================================================================
 @media (max-width: 1024px) {
   .shop {
-    // No split view on tablet — product list takes full width
+    // No split view on tablet: the product list takes full width
     &__content--split {
       .shop__list-column {
         width: 100%;
@@ -845,7 +845,7 @@
     }
   }
 
-  // Hide detail side panel on tablet — user navigates to detail page instead
+  // Hide detail side panel on tablet: the user navigates to detail page instead
   .product-detail {
     display: none;
   }
@@ -856,7 +856,7 @@
 // =============================================================================
 @media (max-width: 576px) {
   .shop {
-    // Hide grid/list toggle — mobile is list-only
+    // Hide grid/list toggle: mobile is list-only
     &__list-header-right {
       display: none;
     }
@@ -963,7 +963,7 @@
     }
   }
 
-  // Hide detail side panel on mobile — user navigates to detail page instead
+  // Hide detail side panel on mobile: the user navigates to detail page instead
   .product-detail {
     display: none;
   }

@@ -31,7 +31,7 @@ interface OrderHistoryItem {
   };
   partsOrdered: number;
   total: number;
-  /** Agent orders: comma-joined managed-client names; '—' for ordinary orders */
+  /** Agent orders: comma-joined managed-client names; an em-dash placeholder for ordinary orders */
   onBehalfOf: string;
   /** Agent batch checkout: reference shared by the orders placed together */
   checkoutReference: string | null;
@@ -135,7 +135,7 @@ export class OrdersComponent implements AfterViewInit, OnInit {
     } else if (tab === 'cancelled') {
       filtered = all.filter(o => (o.status === 'canceled' || o.status === 'reversal') && !o.isArchived);
     } else if (!filter) {
-      // "Latest" shows every submitted order regardless of status — completed and
+      // "Latest" shows every submitted order regardless of status: completed and
       // cancelled tabs are just filtered views of the same list.
       filtered = all.filter(o => !o.isArchived && o.status !== 'draft');
     } else {
@@ -155,7 +155,7 @@ export class OrdersComponent implements AfterViewInit, OnInit {
       );
     }
 
-    // Apply sorting; default is latest first (descending id — stable even for
+    // Apply sorting; default is latest first (descending id: stable even for
     // orders created on the same day, unlike the date string).
     const col = this.sortColumn();
     const dir: 'asc' | 'desc' = col ? (this.sortDirection() ?? 'desc') : 'desc';
@@ -217,7 +217,7 @@ export class OrdersComponent implements AfterViewInit, OnInit {
     } else if (filter === 'archive') {
       // On the archive page the orders are already archived, so the action is
       // Unarchive (not Archive). Checked before isCustomerView so plain customers
-      // get Unarchive too. Submitted orders cannot be deleted (the API refuses it) —
+      // get Unarchive too. Submitted orders cannot be deleted (the API refuses it);
       // only drafts can.
       this.tableActions = [
         { id: 'view', label: 'View', icon: 'eye' },
@@ -532,7 +532,7 @@ export class OrdersComponent implements AfterViewInit, OnInit {
     return labels[status] || status;
   }
 
-  // Canonical status colors — keep in sync with the admin client's badge mapping.
+  // Canonical status colors: keep in sync with the admin client's badge mapping.
   getStatusVariant(status: string): BadgeVariant {
     const variants: Record<string, BadgeVariant> = {
       'draft': 'secondary',

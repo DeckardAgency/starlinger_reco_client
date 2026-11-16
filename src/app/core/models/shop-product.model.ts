@@ -1,5 +1,3 @@
-// src/app/core/models/shop-product.model.ts
-
 export interface ShopProductMedia {
   id: number;
   filePath: string;

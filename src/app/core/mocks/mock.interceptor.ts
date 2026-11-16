@@ -58,8 +58,6 @@ export class MockInterceptor implements HttpInterceptor {
       path = path.includes('?') ? `${path}&${queryString}` : `${path}?${queryString}`;
     }
 
-    // console.log(`[MockInterceptor] ${method} ${path}`);
-
     // Route to appropriate mock handler
     const mockResponse = this.handleRequest(method, path, body);
 
@@ -359,7 +357,7 @@ export class MockInterceptor implements HttpInterceptor {
   }
 
   private getStoredUser(): any {
-    // localStorage does not exist during SSR — fall back to the default mock user
+    // localStorage does not exist during SSR: fall back to the default mock user
     if (typeof localStorage === 'undefined') {
       return null;
     }
@@ -371,7 +369,7 @@ export class MockInterceptor implements HttpInterceptor {
         const parts = token.split('.');
         if (parts.length === 3) {
           const payload = JSON.parse(atob(parts[1]));
-          // Find matching user - new test users
+          // Find the matching user
           if (payload.email === 'super@example.test') return this.data.mockUsers.superAdmin;
           if (payload.email === 'admin@example.test') return { ...this.data.mockUsers.superAdmin, email: 'admin@example.test', roles: ['ROLE_ADMIN'] };
           if (payload.email === 'clientadmin@example.test') return this.data.mockUsers.customerAdmin;
@@ -396,7 +394,7 @@ export class MockInterceptor implements HttpInterceptor {
     // Find user by email
     let user;
     switch (email) {
-      // New test users
+      // Current test users
       case 'super@example.test':
         user = this.data.mockUsers.superAdmin;
         break;

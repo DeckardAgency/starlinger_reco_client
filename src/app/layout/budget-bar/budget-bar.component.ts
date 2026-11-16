@@ -4,8 +4,8 @@ import { formatPrice } from '@utils/format-utils';
 
 /**
  * Thin strip under the account notice: purchase limit, open payments and what is
- * left of the limit (like the old shop's top strip). Hidden when there is no limit;
- * for agents it shows the selected customer's figures.
+ * left of the limit. Hidden when there is no limit; for agents it shows the
+ * selected customer's figures.
  */
 @Component({
   selector: 'app-budget-bar',

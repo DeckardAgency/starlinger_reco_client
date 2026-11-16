@@ -25,7 +25,7 @@ export const IDLE_TIMEOUT_MS = new InjectionToken<number>('IDLE_TIMEOUT_MS', {
 export const IDLE_ACTIVITY_STORAGE_KEY = 'lastActivityAt';
 
 const ACTIVITY_EVENTS = ['mousemove', 'mousedown', 'keydown', 'touchstart', 'wheel', 'scroll'] as const;
-/** Activity is persisted at most this often — mousemove fires far more frequently. */
+/** Activity is persisted at most this often: mousemove fires far more frequently. */
 const RECORD_THROTTLE_MS = 5_000;
 /** How often the deadline is re-checked (also bounds how late a logout can be). */
 const MAX_CHECK_INTERVAL_MS = 15_000;
@@ -184,7 +184,7 @@ export class IdleTimeoutService {
     this.lastRecordedAt = now;
     try {
       localStorage.setItem(IDLE_ACTIVITY_STORAGE_KEY, String(now));
-    } catch { /* storage unavailable — this tab still tracks its own activity */ }
+    } catch { /* storage unavailable: this tab still tracks its own activity */ }
   }
 
   private readStored(): number | null {

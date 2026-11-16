@@ -15,8 +15,8 @@ function escapeRegExp(value: string): string {
 
 /**
  * The products resource path (`/api/v1/products`) followed by `/`, `?`, `#` or the end of
- * the URL — so `/api/v1/product_groups` and `/api/v1/product_product_links` never match.
- * Only the path is tested: `apiBaseUrl` is '' in dev and an absolute URL on staging/prod,
+ * the URL, so `/api/v1/product_groups` and `/api/v1/product_product_links` never match.
+ * Only the path is tested: `apiBaseUrl` may be empty (same origin) or an absolute URL,
  * so the match must not depend on the origin.
  */
 const PRODUCTS_URL = new RegExp(`${escapeRegExp(environment.apiPath)}/products(?=[/?#]|$)`);

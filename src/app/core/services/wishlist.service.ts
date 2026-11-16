@@ -14,7 +14,7 @@ const STORAGE_KEY = WISHLIST_STORAGE_KEY;
 export class WishlistService {
   private auth = inject(AuthService);
   // Must be initialized before _wishlistItems: loadFromStorage() depends on it.
-  // localStorage does not exist during SSR — reads/writes are explicit no-ops there.
+  // localStorage does not exist during SSR: reads/writes are explicit no-ops there.
   private readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
 
   private _isWishlistOpen = signal(false);
@@ -50,7 +50,7 @@ export class WishlistService {
   addItem(item: Omit<WishlistItem, 'id'>, quantity: number = 1): void {
     const existingItem = this._wishlistItems().find(i => i.productCode === item.productCode);
 
-    // Already in wishlist — no-op
+    // Already in the wishlist: nothing to do
     if (existingItem) {
       return;
     }

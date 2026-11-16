@@ -31,10 +31,8 @@ export class RoleGuard {
             return this.router.createUrlTree(['/login']);
         }
 
-        // Get required roles from route
         const requiredRoles: string[] = route.data['roles'] || [USER_ROLES.USER];
 
-        // User has access? Allow
         if (requiredRoles.some(role => user.roles.includes(role))) {
             return true;
         }

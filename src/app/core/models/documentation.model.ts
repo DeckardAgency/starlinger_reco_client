@@ -17,9 +17,9 @@ export interface Documentation {
   id: number;
   title: string;
   slug: string;
-  /** Full content — present on DETAIL responses only, NOT on list responses. */
+  /** Full content: present on DETAIL responses only, NOT on list responses. */
   content?: string;
-  /** Plain-text excerpt (max 160 chars) — present on LIST responses. */
+  /** Plain-text excerpt (max 160 chars): present on LIST responses. */
   excerpt?: string;
   category: string | null;
   sortOrder: number;

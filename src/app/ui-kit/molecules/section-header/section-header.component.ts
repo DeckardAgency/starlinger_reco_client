@@ -22,8 +22,8 @@ export class SectionHeaderComponent {
 
   /**
    * The icon is rendered through <ui-icon>, i.e. only static markup from the icon
-   * registry ever reaches the DOM. Unknown values (including inline SVG strings, which
-   * this input used to trust) render nothing.
+   * registry ever reaches the DOM. Unknown values (including inline SVG strings)
+   * render nothing.
    */
   get iconName(): string | null {
     const icon = this.icon?.trim();

@@ -9,7 +9,6 @@ import { normalizeHydraCollection, NormalizedCollection } from '@models/api/hydr
  * Base HTTP Service
  *
  * Provides common HTTP functionality for all API services.
- * Eliminates duplicate header creation and URL building logic.
  */
 @Injectable()
 export abstract class BaseHttpService {

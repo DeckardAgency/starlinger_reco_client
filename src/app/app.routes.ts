@@ -41,7 +41,7 @@ export const routes: Routes = [
   },
 
   // ============================================================================
-  // SUPER ADMIN ROUTES - Redirected to Admin Client (port 4201)
+  // ADMIN ROUTES - served by the separate admin application; /admin redirects to login
   // ============================================================================
   {
     path: 'admin',

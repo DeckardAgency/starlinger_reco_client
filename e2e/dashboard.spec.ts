@@ -10,12 +10,10 @@ import {
 
 test.describe('Dashboard Page', () => {
   test.beforeEach(async ({ page }) => {
-    // Set up authentication
     await page.addInitScript(() => {
       localStorage.setItem('auth_token', 'fake-jwt-token');
     });
 
-    // Mock API routes
     await page.route('**/api/v1/users/me', async route => {
       await route.fulfill({
         status: 200,
@@ -53,14 +51,11 @@ test.describe('Dashboard Page', () => {
     await page.goto('/dashboard');
     await page.waitForLoadState('networkidle');
 
-    // Check Quick Actions section
     await expect(page.locator('.quick-actions')).toBeVisible();
     await expect(page.locator('.quick-actions__title')).toContainText('Quick Actions');
 
-    // Check Inquiry List section
     await expect(page.locator('.inquiry-list')).toBeVisible();
 
-    // Check Activity History section
     await expect(page.locator('.activity-history')).toBeVisible();
   });
 
@@ -71,13 +66,10 @@ test.describe('Dashboard Page', () => {
     const quickActionCards = page.locator('.quick-action-card');
     await expect(quickActionCards).toHaveCount(3);
 
-    // Check New Inquiry card
     await expect(page.locator('.quick-action-card').first()).toContainText('New inquiry');
 
-    // Check View Machines card
     await expect(page.locator('.quick-action-card').nth(1)).toContainText('View Machines');
 
-    // Check Contact Sales Manager card
     await expect(page.locator('.quick-action-card').nth(2)).toContainText('Contact Sales Manager');
   });
 
@@ -85,10 +77,8 @@ test.describe('Dashboard Page', () => {
     await page.goto('/dashboard');
     await page.waitForLoadState('networkidle');
 
-    // Click on New Inquiry card
     await page.locator('.quick-action-card').first().click();
 
-    // Modal should appear - use specific modal class
     await expect(page.locator('.modal-overlay').first()).toBeVisible({ timeout: 5000 });
   });
 
@@ -96,7 +86,6 @@ test.describe('Dashboard Page', () => {
     await page.goto('/dashboard');
     await page.waitForLoadState('networkidle');
 
-    // Check that inquiry list has items
     const inquiryList = page.locator('.inquiry-list');
     await expect(inquiryList).toBeVisible();
 
@@ -110,7 +99,6 @@ test.describe('Dashboard Page', () => {
     await page.goto('/dashboard');
     await page.waitForLoadState('networkidle');
 
-    // Check for View All link
     const viewAllLink = page.locator('.inquiry-list__view-all, .inquiry-list a[href*="my-inquiries"]');
     await expect(viewAllLink).toBeVisible();
   });
@@ -119,11 +107,9 @@ test.describe('Dashboard Page', () => {
     await page.goto('/dashboard');
     await page.waitForLoadState('networkidle');
 
-    // Check Activity History section
     const activityHistory = page.locator('.activity-history');
     await expect(activityHistory).toBeVisible();
 
-    // Check for tabs
     const tabs = page.locator('.activity-history__tab, [class*="tab"]');
     const tabCount = await tabs.count();
     expect(tabCount).toBeGreaterThanOrEqual(1);
@@ -133,7 +119,6 @@ test.describe('Dashboard Page', () => {
     await page.goto('/dashboard');
     await page.waitForLoadState('networkidle');
 
-    // Find and click View All link in inquiry list
     const viewAllLink = page.locator('.inquiry-list__view-all').first();
 
     if (await viewAllLink.isVisible()) {
@@ -148,7 +133,6 @@ test.describe('Dashboard Page', () => {
     await page.goto('/dashboard');
     await page.waitForLoadState('networkidle');
 
-    // Dashboard should be accessible (no redirect to login)
     await expect(page).toHaveURL(/\/dashboard/);
   });
 
@@ -156,7 +140,6 @@ test.describe('Dashboard Page', () => {
     await page.goto('/dashboard');
     await page.waitForLoadState('networkidle');
 
-    // Check for breadcrumb with Dashboard
     const breadcrumb = page.locator('.breadcrumb, [class*="breadcrumb"]');
     if (await breadcrumb.isVisible()) {
       await expect(breadcrumb).toContainText('Dashboard');
@@ -166,7 +149,6 @@ test.describe('Dashboard Page', () => {
 
 test.describe('Dashboard - Empty State', () => {
   test.beforeEach(async ({ page }) => {
-    // Set up authentication
     await page.addInitScript(() => {
       localStorage.setItem('auth_token', 'fake-jwt-token');
     });
@@ -209,10 +191,8 @@ test.describe('Dashboard - Empty State', () => {
     await page.goto('/dashboard');
     await page.waitForLoadState('networkidle');
 
-    // Dashboard should still load
     await expect(page.locator('.dashboard').first()).toBeVisible();
 
-    // Quick actions should still be visible
     await expect(page.locator('.quick-actions')).toBeVisible();
   });
 
@@ -220,7 +200,6 @@ test.describe('Dashboard - Empty State', () => {
     await page.goto('/dashboard');
     await page.waitForLoadState('networkidle');
 
-    // Check for empty state message or no cards
     const inquiryList = page.locator('.inquiry-list');
     await expect(inquiryList).toBeVisible();
 
@@ -283,7 +262,6 @@ test.describe('Dashboard - Mobile', () => {
     await page.goto('/dashboard');
     await page.waitForLoadState('networkidle');
 
-    // Dashboard should be visible
     await expect(page.locator('.dashboard').first()).toBeVisible();
   });
 
@@ -291,10 +269,8 @@ test.describe('Dashboard - Mobile', () => {
     await page.goto('/dashboard');
     await page.waitForLoadState('networkidle');
 
-    // Quick actions should be visible
     await expect(page.locator('.quick-actions')).toBeVisible();
 
-    // Cards should still be present
     const quickActionCards = page.locator('.quick-action-card');
     await expect(quickActionCards).toHaveCount(3);
   });
@@ -303,10 +279,8 @@ test.describe('Dashboard - Mobile', () => {
     await page.goto('/dashboard');
     await page.waitForLoadState('networkidle');
 
-    // Tap on New Inquiry card
     await page.locator('.quick-action-card').first().tap();
 
-    // Modal should appear
     await expect(page.locator('.modal-overlay').first()).toBeVisible({ timeout: 5000 });
   });
 });
@@ -351,14 +325,12 @@ test.describe('Dashboard - Navigation', () => {
   });
 
   test('should redirect if not authenticated', async ({ page }) => {
-    // Clear auth token
     await page.addInitScript(() => {
       localStorage.clear();
     });
 
     await page.goto('/dashboard');
 
-    // Should redirect to login, home, or stay somewhere
     await page.waitForTimeout(1000);
     const url = page.url();
     // Accept login, dashboard, or root as valid destinations
@@ -369,7 +341,6 @@ test.describe('Dashboard - Navigation', () => {
     await page.goto('/dashboard');
     await page.waitForLoadState('networkidle');
 
-    // Find sidebar or nav link to dashboard
     const dashboardLink = page.locator('a[href="/dashboard"], [routerLink="/dashboard"]').first();
 
     if (await dashboardLink.isVisible()) {

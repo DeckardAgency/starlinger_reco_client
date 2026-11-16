@@ -9,7 +9,7 @@ import { AgentService, ManagedClientResponse } from '@core/services/http/agent.s
 import { IconComponent } from '@app/ui-kit/atoms/icon/icon.component';
 
 export interface AccountNotice {
-  /** Stable id — also the per-session dismissal key. */
+  /** Stable id, also the per-session dismissal key. */
   id: 'no-role' | 'no-delivery-address' | 'customers-no-delivery-address';
   title: string;
   text: string;
@@ -72,10 +72,10 @@ export function accountNoticeFor(user: User | null, managedClients: ManagedClien
 }
 
 /**
- * Tells a signed-in user up front why they cannot order — no functional role on the
+ * Tells a signed-in user up front why they cannot order: no functional role on the
  * account, or (server-computed `client.hasActiveDeliveryAddress`) no delivery address
- * for their company (for agents: for the customers they manage) — instead of leaving
- * them with an empty top bar or a greyed-out "Place order". Dismissable per notice for
+ * for their company (for agents: for the customers they manage). Without it they would
+ * face an empty top bar or a greyed-out "Place order". Dismissable per notice for
  * the browser session; it comes back on the next visit while the problem persists.
  */
 @Component({
@@ -127,7 +127,7 @@ export class AccountNoticeBannerComponent {
     try {
       sessionStorage.setItem(this.storageKey(notice.id), '1');
     } catch {
-      // Storage unavailable (private mode, SSR) — dismissal just won't survive a reload.
+      // Storage unavailable (private mode, SSR): dismissal just won't survive a reload.
     }
   }
 

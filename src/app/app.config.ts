@@ -25,7 +25,6 @@ function getHttpInterceptorProviders(): Provider[] {
     multi: true
   });
 
-  // Always add auth interceptor
   providers.push({
     provide: HTTP_INTERCEPTORS,
     useClass: AuthInterceptor,

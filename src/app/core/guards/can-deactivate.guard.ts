@@ -28,7 +28,6 @@ export class CanDeactivateGuard implements CanDeactivate<CanComponentDeactivate>
       ? 'Use input form'
       : 'Use template';
 
-    // Show confirmation dialog
     const confirmed = confirm(
       `If you switch to ${destination} you lose all inserted data from ${destination}`
     );

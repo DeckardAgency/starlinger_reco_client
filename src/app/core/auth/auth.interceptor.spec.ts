@@ -68,7 +68,7 @@ describe('AuthInterceptor (cookie auth)', () => {
     });
 
     httpMock.expectOne('/api/protected').flush({}, { status: 401, statusText: 'Unauthorized' });
-    // Replayed request (no token header — auth is via the rotated cookie)
+    // Replayed request (no token header: auth is via the rotated cookie)
     const retry = httpMock.expectOne('/api/protected');
     expect(retry.request.withCredentials).toBe(true);
     expect(retry.request.headers.has('Authorization')).toBe(false);
