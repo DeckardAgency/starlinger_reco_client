@@ -138,12 +138,23 @@ describe('LoginModalComponent', () => {
   }));
 
   it('reports invalid credentials on a 401', fakeAsync(() => {
-    pending('Defect: every login error, including a 401 for a wrong password, shows "An error occurred. Please try again."');
+    spyOn(console, 'error'); // the failure is logged
     setup();
 
     logIn('jane@example.com', 'wrong', throwError(() => new HttpErrorResponse({ status: 401, statusText: 'Unauthorized' })));
 
     expect(errorText()).toBe('Invalid email or password');
+  }));
+
+  it('shows the reason given by the auth service, such as an archived company account', fakeAsync(() => {
+    spyOn(console, 'error'); // the failure is logged
+    setup();
+    const reason = 'Your company account has been archived. Please contact support for assistance.';
+
+    logIn('jane@example.com', 'Secret123', throwError(() => new Error(reason)));
+
+    expect(errorText()).toBe(reason);
+    expect(isShown()).toBeTrue();
   }));
 
   it('shows a generic message and stays open when the login request fails', fakeAsync(() => {

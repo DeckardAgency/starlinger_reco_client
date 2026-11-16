@@ -127,6 +127,21 @@ describe('AuthService (cookie auth)', () => {
     expect(ended).toBe(1);
   }));
 
+  it('logout forgets the dismissed account notices and leaves other session storage alone', fakeAsync(() => {
+    boot(200, meUser);
+    sessionStorage.setItem('accountNoticeDismissed:7:no-delivery-address', '1');
+    sessionStorage.setItem('accountNoticeDismissed:8:no-role', '1');
+    sessionStorage.setItem('unrelated', 'kept');
+
+    service.logout();
+    httpMock.expectOne(logoutUrl).flush({});
+
+    expect(sessionStorage.getItem('accountNoticeDismissed:7:no-delivery-address')).toBeNull();
+    expect(sessionStorage.getItem('accountNoticeDismissed:8:no-role')).toBeNull();
+    expect(sessionStorage.getItem('unrelated')).toBe('kept');
+    sessionStorage.removeItem('unrelated');
+  }));
+
   it('getToken / getRefreshToken return null (tokens are HttpOnly)', fakeAsync(() => {
     boot(401);
     expect(service.getToken()).toBeNull();

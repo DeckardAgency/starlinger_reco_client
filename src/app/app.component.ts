@@ -146,7 +146,7 @@ export class AppComponent {
   }
 
   onLoginSuccess(): void {
-    this.router.navigate(['/dashboard']);
+    this.router.navigateByUrl(this.loginModalService.takeReturnUrl());
   }
 
   get isCustomer(): boolean {

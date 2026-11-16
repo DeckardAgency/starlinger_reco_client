@@ -17,7 +17,9 @@ describe('AuthInterceptor (cookie auth)', () => {
   let router: { navigate: jasmine.Spy; url: string };
 
   beforeEach(() => {
-    const authServiceSpy = jasmine.createSpyObj('AuthService', ['logout']);
+    const authServiceSpy = jasmine.createSpyObj('AuthService', ['logout', 'isAuthenticated']);
+    // Default: a signed-in user (cached profile), whose 401s are worth a refresh.
+    authServiceSpy.isAuthenticated.and.returnValue(true);
     const tokenRefreshServiceSpy = jasmine.createSpyObj('TokenRefreshService', ['refreshToken']);
     // The interceptor reads router.url to decide whether to redirect; default to a protected page.
     const routerSpy = { navigate: jasmine.createSpy('navigate'), url: '/customer/orders' };
@@ -108,6 +110,46 @@ describe('AuthInterceptor (cookie auth)', () => {
 
       httpMock.expectOne('/api/me').flush({}, { status: 401, statusText: 'Unauthorized' });
     });
+  });
+
+  describe('session check of a visitor without a cached profile', () => {
+    beforeEach(() => authService.isAuthenticated.and.returnValue(false));
+
+    it('passes the 401 of /api/me through without a refresh, a logout or a redirect', () => {
+      let status: number | undefined;
+
+      httpClient.get(`${environment.apiBaseUrl}/api/me`).subscribe({ next: () => fail('should not succeed'), error: e => (status = e.status) });
+      const req = httpMock.expectOne(`${environment.apiBaseUrl}/api/me`);
+      expect(req.request.withCredentials).toBeTrue();
+      req.flush({ message: 'Not authenticated' }, { status: 401, statusText: 'Unauthorized' });
+
+      expect(status).toBe(401);
+      expect(tokenRefreshService.refreshToken).not.toHaveBeenCalled();
+      expect(authService.logout).not.toHaveBeenCalled();
+      expect(router.navigate).not.toHaveBeenCalled();
+    });
+
+    it('still refreshes on a 401 of any other request', () => {
+      tokenRefreshService.refreshToken.and.returnValue(of({}));
+
+      httpClient.get('/api/protected').subscribe();
+      httpMock.expectOne('/api/protected').flush({}, { status: 401, statusText: 'Unauthorized' });
+      httpMock.expectOne('/api/protected').flush({ ok: true });
+
+      expect(tokenRefreshService.refreshToken).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  it('refreshes on a 401 of /api/me for a user with a cached profile', () => {
+    tokenRefreshService.refreshToken.and.returnValue(of({}));
+    let body: unknown;
+
+    httpClient.get('/api/me').subscribe(r => (body = r));
+    httpMock.expectOne('/api/me').flush({}, { status: 401, statusText: 'Unauthorized' });
+    httpMock.expectOne('/api/me').flush({ id: 1 });
+
+    expect(tokenRefreshService.refreshToken).toHaveBeenCalledTimes(1);
+    expect(body).toEqual({ id: 1 });
   });
 
   it('passes non-401 errors through without logout', (done) => {

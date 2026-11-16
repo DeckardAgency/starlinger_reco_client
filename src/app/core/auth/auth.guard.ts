@@ -7,6 +7,7 @@ import { AuthService } from '@core/auth/auth.service';
 import { AlertService } from '@core/services/alert.service';
 import { LoginModalService } from '@services/login-modal.service';
 import { LoggerService, ScopedLogger } from '@services/logger.service';
+import { USER_ROLES } from '@core/models/auth.model';
 
 @Injectable({
   providedIn: 'root'
@@ -112,10 +113,8 @@ export class AuthGuard {
       return true;
   }
 
+  /** Finance without any ordering role; canShop() is the one place that knows the ordering roles. */
   private isFinanceOnly(): boolean {
-    return this.authService.hasRole('ROLE_FINANCE')
-      && !this.authService.hasRole('ROLE_CLIENT')
-      && !this.authService.hasRole('ROLE_CLIENT_ADMIN')
-      && !this.authService.hasRole('ROLE_ADMIN');
+    return this.authService.hasRole(USER_ROLES.FINANCE) && !this.authService.canShop();
   }
 }

@@ -17,3 +17,9 @@ export const SESSION_SCOPED_STORAGE_KEYS: readonly string[] = [
   WISHLIST_STORAGE_KEY,
   AGENT_SELECTED_CLIENT_STORAGE_KEY,
 ];
+
+/**
+ * sessionStorage: dismissed account notices, one entry per user and notice
+ * (`<prefix><user id>:<notice id>`). Removed with the keys above when a session ends.
+ */
+export const ACCOUNT_NOTICE_DISMISSED_PREFIX = 'accountNoticeDismissed:';

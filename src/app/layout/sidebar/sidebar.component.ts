@@ -3,12 +3,13 @@ import { CommonModule } from '@angular/common';
 import { Router, RouterModule, NavigationEnd } from '@angular/router';
 import { SidebarService } from '@services/sidebar.service';
 import { AuthService } from '@core/auth/auth.service';
-import { User, USER_ROLES, getPrimaryRoleLabel } from '@core/models';
+import { User, getPrimaryRoleLabel } from '@core/models';
 import { trigger, transition, style, animate, state } from '@angular/animations';
 import { filter, takeUntil } from 'rxjs/operators';
+import { Navigation, NavSection, navigationFor } from '../navigation';
 import { Subject } from 'rxjs';
 
-type SectionKey = 'customer' | 'actions' | 'product' | 'ecommerce' | 'user' | 'shop' | 'orders';
+type SectionKey = NavSection['key'];
 
 @Component({
     selector: 'app-sidebar',
@@ -55,10 +56,12 @@ export class SidebarComponent implements OnInit, OnDestroy {
   userFullName: string = '';
   userRole: string = '';
   userInitials: string = '';
+  /** Menu entries of the current user; shared with the mobile menu. */
+  navigation: Navigation = navigationFor(null);
   private destroy$ = new Subject<void>();
 
   // Section expansion states - all expanded by default
-  private expandedSections = signal<Set<SectionKey>>(new Set(['customer', 'actions', 'product', 'ecommerce', 'user', 'shop', 'orders']));
+  private expandedSections = signal<Set<SectionKey>>(new Set<SectionKey>(['shop', 'orders', 'users']));
 
   constructor(
     private sidebarService: SidebarService,
@@ -132,6 +135,7 @@ export class SidebarComponent implements OnInit, OnDestroy {
   }
 
   updateUserDisplay(): void {
+    this.navigation = navigationFor(this.currentUser);
     if (this.currentUser) {
       // Set the user full name
       if (this.currentUser.firstName && this.currentUser.lastName) {
@@ -168,65 +172,9 @@ export class SidebarComponent implements OnInit, OnDestroy {
     return this.router.url.includes(`/${basePath}`);
   }
 
-  /**
-   * Check if current user is an Admin (Starlinger Admin)
-   * This takes highest priority - if user has ADMIN role, show admin UI
-   */
-  get isAdmin(): boolean {
-    return this.authService.hasRole(USER_ROLES.ADMIN);
-  }
-
-  /**
-   * Check if current user is a Customer Admin (Client Admin)
-   * Only true if user has CLIENT_ADMIN but NOT ADMIN
-   */
-  get isCustomerAdmin(): boolean {
-    return this.authService.hasRole(USER_ROLES.CLIENT_ADMIN) &&
-           !this.authService.hasRole(USER_ROLES.ADMIN);
-  }
-
-  /**
-   * Check if current user is a Customer (Client)
-   * Only true if user has CLIENT but NOT CLIENT_ADMIN or ADMIN
-   */
-  get isCustomer(): boolean {
-    return this.authService.hasRole(USER_ROLES.CLIENT) &&
-           !this.authService.hasRole(USER_ROLES.CLIENT_ADMIN) &&
-           !this.authService.hasRole(USER_ROLES.ADMIN);
-  }
-
-  /**
-   * Check if current user is a Client Agent (can order on behalf of managed clients)
-   */
-  get isClientAgent(): boolean {
-    return this.authService.hasRole(USER_ROLES.CLIENT_AGENT);
-  }
-
   /** Switching users is not implemented yet: the menu entry only closes the menu. */
   switchUser(): void {
     this.isUserDropdownOpen.set(false);
-  }
-
-  /**
-   * Get the correct support link based on user role
-   */
-  getSupportLink(): string {
-    if (this.isAdmin || this.isCustomerAdmin) {
-      return '/customer-admin/support';
-    } else {
-      return '/customer/support';
-    }
-  }
-
-  /**
-   * Get the correct documentation link based on user role
-   */
-  getDocumentationLink(): string {
-    if (this.isAdmin || this.isCustomerAdmin) {
-      return '/customer-admin/documentation';
-    } else {
-      return '/customer/documentation';
-    }
   }
 
   /**

@@ -3,7 +3,9 @@ import { CommonModule } from '@angular/common';
 import { Router, RouterModule, NavigationEnd } from '@angular/router';
 import { AuthService } from '@core/auth/auth.service';
 import { MobileMenuService } from '@services/mobile-menu.service';
-import { User, USER_ROLES } from '@core/models';
+import { User, getPrimaryRoleLabel } from '@core/models';
+import { IconComponent } from '@app/ui-kit/atoms/icon/icon.component';
+import { Navigation, navigationFor } from '../navigation';
 import { trigger, transition, style, animate, state } from '@angular/animations';
 import { filter } from 'rxjs/operators';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -12,7 +14,7 @@ import { signal } from '@angular/core';
 @Component({
     selector: 'app-mobile-menu',
     standalone: true,
-    imports: [CommonModule, RouterModule],
+    imports: [CommonModule, RouterModule, IconComponent],
     templateUrl: './mobile-menu.component.html',
     styleUrls: ['./mobile-menu.component.scss'],
     animations: [
@@ -58,6 +60,8 @@ export class MobileMenuComponent implements OnInit {
     userFullName: string = '';
     userRole: string = '';
     userInitials: string = '';
+    /** Menu entries of the current user; the same source as the desktop sidebar. */
+    navigation: Navigation = navigationFor(null);
 
     private destroyRef = inject(DestroyRef);
 
@@ -122,6 +126,7 @@ export class MobileMenuComponent implements OnInit {
     }
 
     updateUserDisplay(): void {
+        this.navigation = navigationFor(this.currentUser);
         if (this.currentUser) {
             if (this.currentUser.firstName && this.currentUser.lastName) {
                 this.userFullName = `${this.currentUser.firstName} ${this.currentUser.lastName}`;
@@ -137,13 +142,8 @@ export class MobileMenuComponent implements OnInit {
                 this.userInitials = '?';
             }
 
-            if (this.currentUser.roles && this.currentUser.roles.length > 0) {
-                const role = this.currentUser.roles[0];
-                this.userRole = role.replace('ROLE_', '').charAt(0).toUpperCase() +
-                    role.replace('ROLE_', '').slice(1).toLowerCase();
-            } else {
-                this.userRole = 'User';
-            }
+            // Label of the most specific functional role, never the base ROLE_USER.
+            this.userRole = getPrimaryRoleLabel(this.currentUser);
         }
     }
 
@@ -151,36 +151,5 @@ export class MobileMenuComponent implements OnInit {
         this.authService.logout();
         this.router.navigate(['/login']);
         this.closeMenu();
-    }
-
-    isRouteActive(basePath: string): boolean {
-        return this.router.url.includes(`/${basePath}/`);
-    }
-
-    /**
-     * Check if current user is an Admin (Starlinger Admin)
-     * This takes highest priority
-     */
-    get isAdmin(): boolean {
-        return this.authService.hasRole(USER_ROLES.ADMIN);
-    }
-
-    /**
-     * Check if current user is a Customer Admin (Client Admin)
-     * Only true if user has CLIENT_ADMIN but NOT ADMIN
-     */
-    get isCustomerAdmin(): boolean {
-        return this.authService.hasRole(USER_ROLES.CLIENT_ADMIN) &&
-               !this.authService.hasRole(USER_ROLES.ADMIN);
-    }
-
-    /**
-     * Check if current user is a Customer (Client)
-     * Only true if user has CLIENT but NOT CLIENT_ADMIN or ADMIN
-     */
-    get isCustomer(): boolean {
-        return this.authService.hasRole(USER_ROLES.CLIENT) &&
-               !this.authService.hasRole(USER_ROLES.CLIENT_ADMIN) &&
-               !this.authService.hasRole(USER_ROLES.ADMIN);
     }
 }

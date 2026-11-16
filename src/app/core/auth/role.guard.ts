@@ -3,10 +3,11 @@ import { Router, ActivatedRouteSnapshot, RouterStateSnapshot, UrlTree } from '@a
 import { Observable } from 'rxjs';
 import { AuthService } from '@core/auth/auth.service';
 import { USER_ROLES } from '@core/models/auth.model';
+import { NotificationService } from '@core/services/notification.service';
 
 /**
- * RoleGuard - Protects routes based on user roles
- * Simply redirects users to the correct area based on their role
+ * RoleGuard - Protects routes based on user roles.
+ * A signed-in user without the required role is sent to their own start page.
  */
 @Injectable({
     providedIn: 'root'
@@ -15,6 +16,7 @@ export class RoleGuard {
     constructor(
         private authService: AuthService,
         private router: Router,
+        private notification: NotificationService,
     ) {}
 
     canActivate(
@@ -37,7 +39,8 @@ export class RoleGuard {
             return true;
         }
 
-        // Wrong area - redirect to correct area based on role
+        // Wrong area: say so and open the user's own start page instead.
+        this.notification.warning('You do not have access to that page.');
         return this.getHomeUrlForUser(user.roles);
     }
 
@@ -45,9 +48,6 @@ export class RoleGuard {
      * Get the home URL for a user based on their roles
      */
     getHomeUrlForUser(userRoles: string[]): UrlTree {
-        if (userRoles.includes(USER_ROLES.ADMIN)) {
-            return this.router.createUrlTree(['/admin/dashboard']);
-        }
         if (userRoles.includes(USER_ROLES.CLIENT_ADMIN)) {
             return this.router.createUrlTree(['/customer-admin/orders']);
         }
@@ -56,9 +56,8 @@ export class RoleGuard {
         if (userRoles.includes(USER_ROLES.CLIENT_AGENT)) {
             return this.router.createUrlTree(['/customer/my-clients']);
         }
-        if (userRoles.includes(USER_ROLES.CLIENT)) {
-            return this.router.createUrlTree(['/customer/dashboard']);
-        }
-        return this.router.createUrlTree(['/login']);
+        // Everyone else, Starlinger admins included: this application has no admin
+        // area. The dashboard route decides what an account without webshop access sees.
+        return this.router.createUrlTree(['/customer/dashboard']);
     }
 }

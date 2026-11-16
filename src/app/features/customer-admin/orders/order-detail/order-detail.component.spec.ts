@@ -359,13 +359,37 @@ describe('OrderDetailComponent', () => {
     }));
 
     it('goes back to the customer order list from the customer view', fakeAsync(() => {
-      pending('Defect: back button and breadcrumbs always target /customer-admin/orders, which plain customers may not open');
       openWith(order());
 
       el.querySelector<HTMLButtonElement>('.section-header__left ui-button button')!.click();
 
       expect(router.navigate).toHaveBeenCalledWith(['/customer/orders']);
     }));
+
+    for (const base of ['/customer', '/customer-admin']) {
+      it(`links the breadcrumbs to the order list under ${base}`, fakeAsync(() => {
+        openWith(order(), `${base}/orders/42`);
+
+        const links = Array.from(el.querySelectorAll<HTMLAnchorElement>('.ui-breadcrumbs__link:not(.ui-breadcrumbs__link--home)'));
+        expect(links.map(a => a.getAttribute('href'))).toEqual([`${base}/orders`, `${base}/orders`]);
+      }));
+
+      it(`goes back to the drafts list from a draft under ${base}`, fakeAsync(() => {
+        openWith(order({ status: 'draft', isDraft: true }), `${base}/orders/42`);
+
+        el.querySelector<HTMLButtonElement>('.section-header__left ui-button button')!.click();
+
+        expect(router.navigate).toHaveBeenCalledWith([`${base}/orders/drafts`]);
+      }));
+
+      it(`goes back to the archive from an archived order under ${base}`, fakeAsync(() => {
+        openWith(order({ isArchived: true }), `${base}/orders/42`);
+
+        el.querySelector<HTMLButtonElement>('.section-header__left ui-button button')!.click();
+
+        expect(router.navigate).toHaveBeenCalledWith([`${base}/orders/archive`]);
+      }));
+    }
   });
 
   it('reloads when the route switches to another order', fakeAsync(() => {

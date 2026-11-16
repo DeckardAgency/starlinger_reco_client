@@ -109,10 +109,28 @@ describe('LoginModalService', () => {
   });
 
   describe('return URL', () => {
-    it('is the dashboard by default', () => {
+    it('is the customer dashboard by default', () => {
       setup(false);
 
-      expect(service.getReturnUrl()).toBe('/dashboard');
+      expect(service.getReturnUrl()).toBe('/customer/dashboard');
+    });
+
+    ['https://evil.example/', '//evil.example', '/\\evil.example', 'relative/path', '', '/login', '/login?x=1'].forEach(url => {
+      it(`falls back to the customer dashboard for "${url}"`, () => {
+        setup(false);
+
+        service.setReturnUrl(url);
+
+        expect(service.getReturnUrl()).toBe('/customer/dashboard');
+      });
+    });
+
+    it('is forgotten once it has been taken', () => {
+      setup(false);
+      service.setReturnUrl('/customer/orders/42');
+
+      expect(service.takeReturnUrl()).toBe('/customer/orders/42');
+      expect(service.takeReturnUrl()).toBe('/customer/dashboard');
     });
 
     it('is the URL that was set last', () => {

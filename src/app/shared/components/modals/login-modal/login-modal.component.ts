@@ -5,6 +5,7 @@ import { animate, style, transition, trigger } from '@angular/animations';
 import {AuthService} from '@core/auth/auth.service';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { LoggerService, ScopedLogger } from '@services/logger.service';
+import { resolveLoginError } from '@core/auth/login-error';
 
 @Component({
     selector: 'app-login-modal',
@@ -45,7 +46,6 @@ export class LoginModalComponent implements OnInit {
   showPassword = false;
   errorMessage = '';
   isLoading = false;
-  returnUrl = '/dashboard';
 
   // Unique IDs for form elements
   usernameId = '';
@@ -127,7 +127,7 @@ export class LoginModalComponent implements OnInit {
         },
         error: (error) => {
           this.isLoading = false;
-          this.errorMessage = 'An error occurred. Please try again.';
+          this.errorMessage = resolveLoginError(error);
           this.logger.error('Login error:', error);
           this.cdr.markForCheck();
         }

@@ -7,6 +7,7 @@ import { AuthService } from './auth.service';
 import { AlertService } from '@core/services/alert.service';
 import { LoginModalService } from '@services/login-modal.service';
 import { LoggerService } from '@services/logger.service';
+import { SHOP_ROLES } from '@core/models/auth.model';
 
 describe('AuthGuard', () => {
   let guard: AuthGuard;
@@ -26,6 +27,7 @@ describe('AuthGuard', () => {
       'isClientArchived',
       'hasClient',
       'hasRole',
+      'canShop',
       'logout'
     ]);
     const routerSpy = jasmine.createSpyObj('Router', ['navigate', 'createUrlTree']);
@@ -45,6 +47,8 @@ describe('AuthGuard', () => {
     authServiceSpy.isClientArchived.and.returnValue(false);
     authServiceSpy.hasClient.and.returnValue(true);
     authServiceSpy.hasRole.and.returnValue(false);
+    // Same rule as the real service: any ordering role.
+    authServiceSpy.canShop.and.callFake(() => SHOP_ROLES.some(role => authServiceSpy.hasRole(role)));
 
     TestBed.configureTestingModule({
       providers: [
@@ -146,7 +150,6 @@ describe('AuthGuard', () => {
     });
 
     it('lets a finance user who is also a client agent through', () => {
-      pending('AuthGuard.isFinanceOnly ignores ROLE_USER_CLIENT_AGENT, so a finance user who is also an agent is logged out');
       authService.hasRole.and.callFake((role: string) => role === 'ROLE_FINANCE' || role === 'ROLE_USER_CLIENT_AGENT');
 
       expect(guard.canActivate(route, stateFor('/customer/my-clients'))).toBe(true);

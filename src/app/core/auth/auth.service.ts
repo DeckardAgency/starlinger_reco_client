@@ -6,7 +6,7 @@ import { catchError, map, switchMap, tap, finalize, shareReplay } from 'rxjs/ope
 import { User, canShop } from '@core/models';
 import { environment } from '@env/environment';
 import { LoggerService, ScopedLogger } from '@services/logger.service';
-import { SESSION_SCOPED_STORAGE_KEYS } from './session-storage-keys';
+import { ACCOUNT_NOTICE_DISMISSED_PREFIX, SESSION_SCOPED_STORAGE_KEYS } from './session-storage-keys';
 
 /**
  * Cookie-based authentication.
@@ -302,6 +302,7 @@ export class AuthService {
     // here (so it happens even if the owning service was never instantiated) and the
     // in-memory copies are dropped by the services reacting to sessionEnded$.
     SESSION_SCOPED_STORAGE_KEYS.forEach(key => this.storageRemove(key));
+    this.removeDismissedAccountNotices();
     this.sessionEndedSubject.next();
   }
 
@@ -361,6 +362,17 @@ export class AuthService {
       if (this.isLocalStorageAvailable()) {
         localStorage.removeItem(key);
       }
+    } catch { /* storage unavailable */ }
+  }
+
+  private removeDismissedAccountNotices(): void {
+    if (!this.isBrowser) {
+      return;
+    }
+    try {
+      Object.keys(sessionStorage)
+        .filter(key => key.startsWith(ACCOUNT_NOTICE_DISMISSED_PREFIX))
+        .forEach(key => sessionStorage.removeItem(key));
     } catch { /* storage unavailable */ }
   }
 

@@ -107,7 +107,7 @@ export class OrderDetailComponent implements OnInit, OnDestroy {
 
   // Breadcrumb items
   breadcrumbItems: BreadcrumbItem[] = [
-    { label: 'My orders', route: '/customer-admin/orders' }
+    { label: 'My orders', route: this.ordersRoute() }
   ];
 
   // Order data
@@ -158,8 +158,8 @@ export class OrderDetailComponent implements OnInit, OnDestroy {
 
   private updateBreadcrumbs(type: string, ref: string): void {
     this.breadcrumbItems = [
-      { label: 'My orders', route: '/customer-admin/orders' },
-      { label: 'History', route: '/customer-admin/orders' },
+      { label: 'My orders', route: this.ordersRoute() },
+      { label: 'History', route: this.listRoute() },
       { label: `${type} #${ref}` }
     ];
   }
@@ -286,7 +286,23 @@ export class OrderDetailComponent implements OnInit, OnDestroy {
 
   // Navigation
   goBack(): void {
-    this.router.navigate(['/customer-admin/orders']);
+    this.router.navigate([this.listRoute()]);
+  }
+
+  /**
+   * Order list of the area this page is opened in. The page is routed under both
+   * /customer and /customer-admin, and a plain customer may not open the latter.
+   */
+  private ordersRoute(): string {
+    return this.router.url.startsWith('/customer-admin') ? '/customer-admin/orders' : '/customer/orders';
+  }
+
+  /** The list this order is shown in: drafts, archive or the order list itself. */
+  private listRoute(): string {
+    if (this.isDraft()) {
+      return `${this.ordersRoute()}/drafts`;
+    }
+    return this.rawOrder?.isArchived ? `${this.ordersRoute()}/archive` : this.ordersRoute();
   }
 
   // Actions

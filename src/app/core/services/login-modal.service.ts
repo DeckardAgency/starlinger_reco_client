@@ -1,13 +1,14 @@
 import { Injectable } from '@angular/core';
 import { BehaviorSubject, Observable, distinctUntilChanged } from 'rxjs';
 import { AuthService } from '@core/auth/auth.service';
+import { DEFAULT_RETURN_URL, isSafeReturnUrl } from '@core/auth/return-url';
 
 @Injectable({
   providedIn: 'root'
 })
 export class LoginModalService {
   private isOpenSubject = new BehaviorSubject<boolean>(false);
-  private returnUrl: string = '/dashboard';
+  private returnUrl: string | null = null;
   private initialized = false;
 
   public isOpen$: Observable<boolean> = this.isOpenSubject.asObservable().pipe(
@@ -47,7 +48,15 @@ export class LoginModalService {
     this.returnUrl = url;
   }
 
+  /** The page to open after login: the stored one when it is a path of this application, else the dashboard. */
   getReturnUrl(): string {
-    return this.returnUrl;
+    return isSafeReturnUrl(this.returnUrl) ? this.returnUrl : DEFAULT_RETURN_URL;
+  }
+
+  /** Reads the return URL and forgets it, so it is followed once only. */
+  takeReturnUrl(): string {
+    const url = this.getReturnUrl();
+    this.returnUrl = null;
+    return url;
   }
 }

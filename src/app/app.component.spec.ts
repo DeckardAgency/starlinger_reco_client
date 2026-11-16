@@ -368,16 +368,30 @@ describe('AppComponent', () => {
       expect(modal.isOpen).toBeFalse();
     });
 
-    it('navigates to the dashboard after a successful login', async () => {
+    it('navigates to the customer dashboard after a successful login', async () => {
       await setup({ user: null });
       TestBed.inject(LoginModalService).open();
       await render();
-      const navigate = spyOn(router, 'navigate').and.resolveTo(true);
+      const navigate = spyOn(router, 'navigateByUrl').and.resolveTo(true);
 
       const modal = fixture.debugElement.query(node => node.name === 'app-login-modal').componentInstance as LoginModalStubComponent;
       modal.loginSuccess.emit();
 
-      expect(navigate).toHaveBeenCalledOnceWith(['/dashboard']);
+      expect(navigate).toHaveBeenCalledOnceWith('/customer/dashboard');
+    });
+
+    it('returns to the page the guard stored after a successful login', async () => {
+      await setup({ user: null });
+      const loginModal = TestBed.inject(LoginModalService);
+      loginModal.setReturnUrl('/customer/orders/42');
+      loginModal.open();
+      await render();
+      const navigate = spyOn(router, 'navigateByUrl').and.resolveTo(true);
+
+      const modal = fixture.debugElement.query(node => node.name === 'app-login-modal').componentInstance as LoginModalStubComponent;
+      modal.loginSuccess.emit();
+
+      expect(navigate).toHaveBeenCalledOnceWith('/customer/orders/42');
     });
 
     it('is not rendered on the login page', async () => {

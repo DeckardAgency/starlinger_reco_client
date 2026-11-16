@@ -4,6 +4,7 @@ import { Router, provideRouter } from '@angular/router';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { Observable, Subject, of, throwError } from 'rxjs';
 import { AuthService } from '@core/auth/auth.service';
+import { LoginModalService } from '@services/login-modal.service';
 import { LoginComponent } from './login.component';
 
 describe('LoginComponent', () => {
@@ -12,7 +13,7 @@ describe('LoginComponent', () => {
   let auth: jasmine.SpyObj<AuthService>;
   let router: Router;
 
-  function setup(options: { authenticated?: boolean } = {}): void {
+  function setup(options: { authenticated?: boolean; returnUrl?: string } = {}): void {
     auth = jasmine.createSpyObj<AuthService>('AuthService', ['login', 'isAuthenticated']);
     auth.isAuthenticated.and.returnValue(options.authenticated ?? false);
 
@@ -26,6 +27,11 @@ describe('LoginComponent', () => {
     });
     router = TestBed.inject(Router);
     spyOn(router, 'navigate').and.resolveTo(true);
+    spyOn(router, 'navigateByUrl').and.resolveTo(true);
+    if (options.returnUrl) {
+      // What AuthGuard does before it sends a signed-out visitor to this page.
+      TestBed.inject(LoginModalService).setReturnUrl(options.returnUrl);
+    }
 
     fixture = TestBed.createComponent(LoginComponent);
     el = fixture.nativeElement;
@@ -99,8 +105,33 @@ describe('LoginComponent', () => {
 
     logIn('jane@example.com', 'Secret123', of(true));
 
-    expect(router.navigate).toHaveBeenCalledOnceWith(['/customer/dashboard']);
+    expect(router.navigateByUrl).toHaveBeenCalledOnceWith('/customer/dashboard');
     expect(errorText()).toBeNull();
+  });
+
+  it('returns to the page the visitor asked for before the login, query string included', () => {
+    setup({ returnUrl: '/customer/shop/checkout?step=2' });
+
+    logIn('jane@example.com', 'Secret123', of(true));
+
+    expect(router.navigateByUrl).toHaveBeenCalledOnceWith('/customer/shop/checkout?step=2');
+  });
+
+  it('follows the stored page once only', () => {
+    setup({ returnUrl: '/customer/orders/42' });
+    logIn('jane@example.com', 'Secret123', of(true));
+
+    expect(TestBed.inject(LoginModalService).getReturnUrl()).toBe('/customer/dashboard');
+  });
+
+  ['https://evil.example/', '//evil.example/path', '/\\evil.example', 'customer/orders', '/login'].forEach(url => {
+    it(`ignores the return URL "${url}" and opens the customer dashboard`, () => {
+      setup({ returnUrl: url });
+
+      logIn('jane@example.com', 'Secret123', of(true));
+
+      expect(router.navigateByUrl).toHaveBeenCalledOnceWith('/customer/dashboard');
+    });
   });
 
   it('disables the submit button while the login is in flight', () => {
@@ -109,7 +140,7 @@ describe('LoginComponent', () => {
 
     logIn('jane@example.com', 'Secret123', pendingLogin);
     expect(submitButton().disabled).toBeTrue();
-    expect(router.navigate).not.toHaveBeenCalled();
+    expect(router.navigateByUrl).not.toHaveBeenCalled();
 
     pendingLogin.next(true);
     fixture.detectChanges();
@@ -122,7 +153,7 @@ describe('LoginComponent', () => {
     logIn('jane@example.com', 'wrong', of(false));
 
     expect(errorText()).toBe('Invalid email or password');
-    expect(router.navigate).not.toHaveBeenCalled();
+    expect(router.navigateByUrl).not.toHaveBeenCalled();
   });
 
   it('reports invalid credentials on a 401, whatever the response body says', () => {
@@ -136,7 +167,7 @@ describe('LoginComponent', () => {
     })));
 
     expect(errorText()).toBe('Invalid email or password');
-    expect(router.navigate).not.toHaveBeenCalled();
+    expect(router.navigateByUrl).not.toHaveBeenCalled();
     expect(submitButton().disabled).toBeFalse();
   });
 
@@ -148,7 +179,7 @@ describe('LoginComponent', () => {
     logIn('jane@example.com', 'Secret123', throwError(() => new Error(reason)));
 
     expect(errorText()).toBe(reason);
-    expect(router.navigate).not.toHaveBeenCalled();
+    expect(router.navigateByUrl).not.toHaveBeenCalled();
   });
 
   it('shows the detail of an API problem response, such as a rate limit', () => {
@@ -174,14 +205,28 @@ describe('LoginComponent', () => {
   });
 
   it('shows a readable message, not the raw HTTP failure text, when the server cannot be reached', () => {
-    pending('Defect: a network or 5xx failure shows "Http failure response for <API URL>: 0 Unknown Error"');
     setup();
+    spyOn(console, 'error'); // the failure is logged
 
     logIn('jane@example.com', 'Secret123', throwError(() => new HttpErrorResponse({
       status: 0,
       statusText: 'Unknown Error',
       url: '/api/login_check',
       error: new ProgressEvent('error')
+    })));
+
+    expect(errorText()).toBe('An error occurred. Please try again.');
+  });
+
+  it('shows the same readable message for a server error, whatever its body says', () => {
+    setup();
+    spyOn(console, 'error'); // the failure is logged
+
+    logIn('jane@example.com', 'Secret123', throwError(() => new HttpErrorResponse({
+      status: 503,
+      statusText: 'Service Unavailable',
+      url: '/api/login_check',
+      error: { detail: 'upstream connect error or disconnect/reset before headers' }
     })));
 
     expect(errorText()).toBe('An error occurred. Please try again.');
@@ -200,13 +245,13 @@ describe('LoginComponent', () => {
   it('sends an already signed-in user straight to the customer dashboard', () => {
     setup({ authenticated: true });
 
-    expect(router.navigate).toHaveBeenCalledOnceWith(['/customer/dashboard']);
+    expect(router.navigateByUrl).toHaveBeenCalledOnceWith('/customer/dashboard');
   });
 
   it('stays on the login form for a signed-out visitor', () => {
     setup();
 
-    expect(router.navigate).not.toHaveBeenCalled();
+    expect(router.navigateByUrl).not.toHaveBeenCalled();
     expect(el.querySelector('form')).not.toBeNull();
   });
 

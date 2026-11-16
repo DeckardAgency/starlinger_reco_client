@@ -164,11 +164,10 @@ describe('MobileMenuComponent', () => {
     it('shows a customer the dashboard, shop, order and support entries', () => {
       setup(user(['ROLE_USER', 'ROLE_CLIENT']));
 
-      const shown = links().filter(([, href]) => href !== '/customer/shop/groups');
-      expect(shown).toEqual([
+      expect(links()).toEqual([
         ['Dashboard', '/customer/dashboard'],
         ['All products', '/customer/shop/products'],
-        ['Active', '/customer/orders'],
+        ['All orders', '/customer/orders'],
         ['Archive', '/customer/orders/archive'],
         ['Drafts', '/customer/orders/drafts'],
         ['Support', '/customer/support'],
@@ -177,21 +176,25 @@ describe('MobileMenuComponent', () => {
     });
 
     it('links a customer only to pages that exist', () => {
-      pending('the customer menu links to /customer/shop/groups, a route that is not defined (ends on the 404 page)');
       setup(user(['ROLE_USER', 'ROLE_CLIENT']));
 
       expect(hrefs()).not.toContain('/customer/shop/groups');
     });
 
-    it('shows a customer admin the order management and user entries', () => {
+    // One menu for both screen sizes: a customer admin gets the entries of the
+    // desktop sidebar (shop, orders) plus the user management of the company.
+    it('shows a customer admin the shop, order and user management entries', () => {
       setup(user(['ROLE_USER', 'ROLE_CLIENT_ADMIN']));
 
       expect(links()).toEqual([
-        ['History', '/customer-admin/orders'],
-        ['Drafts', '/customer-admin/orders/drafts'],
-        ['Archive', '/customer-admin/orders/archive'],
-        ['Bin', '/customer-admin/orders/bin'],
-        ['Users', '/customer-admin/users']
+        ['Dashboard', '/customer/dashboard'],
+        ['All products', '/customer/shop/products'],
+        ['All orders', '/customer/orders'],
+        ['Archive', '/customer/orders/archive'],
+        ['Drafts', '/customer/orders/drafts'],
+        ['Users', '/customer-admin/users'],
+        ['Support', '/customer-admin/support'],
+        ['Documentation', '/customer-admin/documentation']
       ]);
     });
 
@@ -199,7 +202,13 @@ describe('MobileMenuComponent', () => {
       setup(user(['ROLE_USER', 'ROLE_CLIENT', 'ROLE_CLIENT_ADMIN']));
 
       expect(hrefs()).toContain('/customer-admin/users');
-      expect(hrefs()).not.toContain('/customer/shop/products');
+      expect(hrefs()).toContain('/customer-admin/support');
+    });
+
+    it('links nobody to the order bin, a page without a function', () => {
+      setup(user(['ROLE_USER', 'ROLE_CLIENT_ADMIN']));
+
+      expect(hrefs()).not.toContain('/customer-admin/orders/bin');
     });
 
     it('shows no customer admin entries to a plain customer', () => {
@@ -209,13 +218,22 @@ describe('MobileMenuComponent', () => {
     });
 
     it('offers a client agent the same entries as the desktop sidebar', () => {
-      pending('the mobile menu has no branch for ROLE_USER_CLIENT_AGENT: an agent gets an empty menu');
       setup(user(['ROLE_USER', 'ROLE_USER_CLIENT_AGENT']));
 
       expect(hrefs()).toContain('/customer/dashboard');
       expect(hrefs()).toContain('/customer/my-clients');
       expect(hrefs()).toContain('/customer/shop/products');
       expect(hrefs()).toContain('/customer/orders');
+      expect(links()).toEqual([
+        ['Dashboard', '/customer/dashboard'],
+        ['My Customers', '/customer/my-clients'],
+        ['All products', '/customer/shop/products'],
+        ['All orders', '/customer/orders'],
+        ['Archive', '/customer/orders/archive'],
+        ['Drafts', '/customer/orders/drafts'],
+        ['Support', '/customer/support'],
+        ['Documentation', '/customer/documentation']
+      ]);
     });
 
     it('shows no shop or management entries to an account with ROLE_USER only', () => {
@@ -225,10 +243,34 @@ describe('MobileMenuComponent', () => {
     });
 
     it('links an admin only to pages this application serves', () => {
-      pending('the admin branch links to /admin/* pages, which this application redirects to /login');
       setup(user(['ROLE_USER', 'ROLE_ADMIN']));
 
       expect(hrefs().some(href => href.startsWith('/admin'))).toBeFalse();
+      expect(hrefs()).toEqual([
+        '/customer/dashboard',
+        '/customer/shop/products',
+        '/customer/orders',
+        '/customer/orders/archive',
+        '/customer/orders/drafts',
+        '/customer-admin/support',
+        '/customer-admin/documentation'
+      ]);
+    });
+
+    it('renders no entries for a signed-out visitor', () => {
+      setup(null);
+
+      expect(links()).toEqual([]);
+    });
+
+    it('marks the entry of the current page, and the order list only on the list itself', async () => {
+      setup(user(['ROLE_USER', 'ROLE_CLIENT']));
+      await router.navigateByUrl('/customer/orders/archive');
+      menu.open();
+      await settle();
+
+      const active = Array.from(el.querySelectorAll('a.mobile-menu__link--active')).map(a => a.getAttribute('href'));
+      expect(active).toEqual(['/customer/orders/archive']);
     });
   });
 
@@ -258,7 +300,6 @@ describe('MobileMenuComponent', () => {
 
     for (const [roles, label] of roleLabels) {
       it(`labels ${roles.join(' + ')} as "${label}", like the desktop sidebar`, () => {
-        pending('the label is derived from the first entry of the roles array, not from the primary role');
         setup(user(roles));
 
         expect(text('.mobile-menu__user-role')).toBe(label);

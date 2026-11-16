@@ -5,6 +5,8 @@ import { FormsModule } from '@angular/forms';
 import { AuthService } from '@core/auth/auth.service';
 import { animate, style, transition, trigger } from '@angular/animations';
 import { LoggerService, ScopedLogger } from '@services/logger.service';
+import { LoginModalService } from '@services/login-modal.service';
+import { resolveLoginError } from '@core/auth/login-error';
 import { InputComponent, ButtonComponent, CheckboxComponent, LinkComponent } from '@app/ui-kit';
 
 @Component({
@@ -43,7 +45,8 @@ export class LoginComponent {
   constructor(
     private authService: AuthService,
     private router: Router,
-    private loggerService: LoggerService
+    private loggerService: LoggerService,
+    private loginModalService: LoginModalService
   ) {
     this.logger = this.loggerService.createLogger('LoginComponent');
 
@@ -87,38 +90,17 @@ export class LoginComponent {
       },
       error: (error) => {
         this.isLoading.set(false);
-        this.errorMessage.set(this.resolveLoginError(error));
+        this.errorMessage.set(resolveLoginError(error));
         this.logger.error('Login error', error);
       }
     });
   }
 
   /**
-   * Surface the most specific error message available. A 401 is always invalid
-   * credentials; otherwise prefer the API Platform problem+json `detail`, then the
-   * error's own `message` (AuthService throws specific ones, e.g. archived account),
-   * falling back to a generic string only when nothing specific is present.
-   */
-  private resolveLoginError(error: any): string {
-    if (error?.status === 401) {
-      return 'Invalid email or password';
-    }
-    const detail = error?.error?.detail;
-    if (typeof detail === 'string' && detail.trim()) {
-      return detail;
-    }
-    const message = error?.message;
-    if (typeof message === 'string' && message.trim()) {
-      return message;
-    }
-    return 'An error occurred. Please try again.';
-  }
-
-  /**
-   * Navigate to the user's home page based on role
+   * Open the page the user asked for before being sent to the login page (stored
+   * by AuthGuard), or the customer dashboard when there is none.
    */
   private navigateToHome(): void {
-    // Client app always goes to customer dashboard regardless of role
-    this.router.navigate(['/customer/dashboard']);
+    this.router.navigateByUrl(this.loginModalService.takeReturnUrl());
   }
 }

@@ -35,7 +35,7 @@ export class AuthInterceptor implements HttpInterceptor {
     // Always send cookies (auth + refresh) with API requests.
     request = request.clone({ withCredentials: true });
 
-    if (this.isAuthRequest(request)) {
+    if (this.isAuthRequest(request) || this.isAnonymousSessionProbe(request)) {
       return next.handle(request);
     }
 
@@ -53,6 +53,14 @@ export class AuthInterceptor implements HttpInterceptor {
     return request.url.endsWith('/api/login_check') ||
       request.url.endsWith('/api/token/refresh') ||
       request.url.endsWith('/api/logout');
+  }
+
+  /**
+   * The /api/me check of a visitor with no cached profile. A 401 there simply
+   * means "not logged in": there is no session to refresh and none to log out.
+   */
+  private isAnonymousSessionProbe(request: HttpRequest<unknown>): boolean {
+    return request.url.endsWith('/api/me') && !this.authService.isAuthenticated();
   }
 
   private handle401Error(request: HttpRequest<unknown>, next: HttpHandler): Observable<HttpEvent<unknown>> {

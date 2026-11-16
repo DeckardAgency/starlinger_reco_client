@@ -174,11 +174,11 @@ describe('AccountNoticeBannerComponent', () => {
       dismiss();
 
       expect(el.querySelector('.account-notice')).toBeNull();
-      expect(sessionStorage.getItem('accountNoticeDismissed:no-delivery-address')).toBe('1');
+      expect(sessionStorage.getItem('accountNoticeDismissed:7:no-delivery-address')).toBe('1');
     });
 
     it('stays hidden after a reload within the same browser session', () => {
-      sessionStorage.setItem('accountNoticeDismissed:no-delivery-address', '1');
+      sessionStorage.setItem('accountNoticeDismissed:7:no-delivery-address', '1');
 
       setup(CUSTOMER_WITHOUT_ADDRESS);
 
@@ -186,11 +186,29 @@ describe('AccountNoticeBannerComponent', () => {
     });
 
     it('still shows a different notice than the one that was dismissed', () => {
-      sessionStorage.setItem('accountNoticeDismissed:no-delivery-address', '1');
+      sessionStorage.setItem('accountNoticeDismissed:7:no-delivery-address', '1');
 
       setup(NO_ROLE_USER);
 
       expect(title()).toBe('Your account has no webshop role yet.');
+    });
+
+    it('shows the same notice to another user who signs in on the same tab', () => {
+      setup(CUSTOMER_WITHOUT_ADDRESS);
+      dismiss();
+
+      signIn({ ...CUSTOMER_WITHOUT_ADDRESS, id: 8, email: 'john@example.com' });
+
+      expect(title()).toBe('Your company has no delivery address on file.');
+    });
+
+    it('keeps the notice hidden for the user who dismissed it when the profile is refreshed', () => {
+      setup(CUSTOMER_WITHOUT_ADDRESS);
+      dismiss();
+
+      signIn({ ...CUSTOMER_WITHOUT_ADDRESS });
+
+      expect(el.querySelector('.account-notice')).toBeNull();
     });
 
     it('still hides the notice when the session storage is unavailable', () => {

@@ -4,12 +4,13 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { of } from 'rxjs';
 import { catchError, distinctUntilChanged, map, switchMap } from 'rxjs/operators';
 import { AuthService } from '@core/auth/auth.service';
+import { ACCOUNT_NOTICE_DISMISSED_PREFIX } from '@core/auth/session-storage-keys';
 import { User, canShop, hasFunctionalRole, isClientAgent } from '@core/models';
 import { AgentService, ManagedClientResponse } from '@core/services/http/agent.service';
 import { IconComponent } from '@app/ui-kit/atoms/icon/icon.component';
 
 export interface AccountNotice {
-  /** Stable id, also the per-session dismissal key. */
+  /** Stable id, part of the per-user dismissal key. */
   id: 'no-role' | 'no-delivery-address' | 'customers-no-delivery-address';
   title: string;
   text: string;
@@ -75,8 +76,8 @@ export function accountNoticeFor(user: User | null, managedClients: ManagedClien
  * Tells a signed-in user up front why they cannot order: no functional role on the
  * account, or (server-computed `client.hasActiveDeliveryAddress`) no delivery address
  * for their company (for agents: for the customers they manage). Without it they would
- * face an empty top bar or a greyed-out "Place order". Dismissable per notice for
- * the browser session; it comes back on the next visit while the problem persists.
+ * face an empty top bar or a greyed-out "Place order". Dismissable per user and notice
+ * for the browser session; it comes back on the next visit while the problem persists.
  */
 @Component({
   selector: 'app-account-notice-banner',
@@ -90,7 +91,8 @@ export class AccountNoticeBannerComponent {
   private readonly agentService = inject(AgentService);
   private readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
   private readonly user = toSignal(this.authService.currentUser$, { initialValue: this.authService.getCurrentUser() });
-  private readonly dismissedId = signal<string | null>(null);
+  /** Storage key of the notice dismissed in this component instance. */
+  private readonly dismissedKey = signal<string | null>(null);
 
   /**
    * The agent's customers, loaded once per agent session (only agents trigger the
@@ -112,10 +114,11 @@ export class AccountNoticeBannerComponent {
 
   readonly notice = computed<AccountNotice | null>(() => {
     const notice = accountNoticeFor(this.user(), this.managedClients());
-    if (!notice || this.dismissedId() === notice.id || this.readDismissed(notice.id)) {
+    if (!notice) {
       return null;
     }
-    return notice;
+    const key = this.storageKey(notice.id);
+    return this.dismissedKey() === key || this.readDismissed(key) ? null : notice;
   });
 
   dismiss(): void {
@@ -123,26 +126,28 @@ export class AccountNoticeBannerComponent {
     if (!notice) {
       return;
     }
-    this.dismissedId.set(notice.id);
+    const key = this.storageKey(notice.id);
+    this.dismissedKey.set(key);
     try {
-      sessionStorage.setItem(this.storageKey(notice.id), '1');
+      sessionStorage.setItem(key, '1');
     } catch {
       // Storage unavailable (private mode, SSR): dismissal just won't survive a reload.
     }
   }
 
-  private readDismissed(id: string): boolean {
+  private readDismissed(key: string): boolean {
     if (!this.isBrowser) {
       return false;
     }
     try {
-      return sessionStorage.getItem(this.storageKey(id)) === '1';
+      return sessionStorage.getItem(key) === '1';
     } catch {
       return false;
     }
   }
 
-  private storageKey(id: string): string {
-    return `accountNoticeDismissed:${id}`;
+  /** Per user: another person signing in on the same tab must see their own notice. */
+  private storageKey(noticeId: string): string {
+    return `${ACCOUNT_NOTICE_DISMISSED_PREFIX}${this.user()?.id ?? 'anonymous'}:${noticeId}`;
   }
 }
