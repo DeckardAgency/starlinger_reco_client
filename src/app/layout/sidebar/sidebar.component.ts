@@ -172,16 +172,12 @@ export class SidebarComponent implements OnInit, OnDestroy {
     return this.router.url.includes(`/${basePath}`);
   }
 
-  /** Switching users is not implemented yet: the menu entry only closes the menu. */
-  switchUser(): void {
-    this.isUserDropdownOpen.set(false);
-  }
-
-  /**
-   * Navigate to customer settings page
-   */
-  navigateToCustomerSettings(): void {
-    this.router.navigate(['/customer/settings']);
+  /** Opens the settings page of the user's role (the entry is hidden for roles without one). */
+  openSettings(): void {
+    const route = this.navigation.settingsRoute;
+    if (route) {
+      this.router.navigate([route]);
+    }
     this.isUserDropdownOpen.set(false);
   }
 }

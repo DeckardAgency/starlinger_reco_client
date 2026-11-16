@@ -111,18 +111,9 @@
 
               @if (isUserDropdownOpen()) {
                 <div class="sidebar__user-dropdown" @fadeInOut>
-                  <!-- Customer specific dropdown items (always shown in client app) -->
-                  @if (authService.isAuthenticated()) {
-                    <div class="sidebar__user-switch-user" (click)="switchUser()" role="button">
-                      <span>
-                        <!-- RefreshCcw icon -->
-                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16" fill="none">
-                          <path d="M1.33333 6.66667C1.33333 6.66667 2.66889 4.84548 3.75736 3.75736C4.84583 2.66924 6.34315 2 8 2C11.3137 2 14 4.68629 14 8C14 11.3137 11.3137 14 8 14C5.28022 14 2.9977 12.2091 2.25469 9.72727M1.33333 6.66667V2.66667M1.33333 6.66667H5.33333" stroke="#09090B" stroke-width="1.33" stroke-linecap="round" stroke-linejoin="round"/>
-                        </svg>
-                      </span>
-                      Switch user
-                    </div>
-                    <div class="sidebar__user-switch-user" (click)="navigateToCustomerSettings()" role="button">
+                  <!-- Only roles with a settings page get the entry -->
+                  @if (navigation.settingsRoute) {
+                    <div class="sidebar__user-menu-item" (click)="openSettings()" role="button">
                       <span>
                         <!-- Cog icon -->
                         <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16" fill="none">

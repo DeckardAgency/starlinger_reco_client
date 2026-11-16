@@ -1,4 +1,4 @@
-import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { BehaviorSubject } from 'rxjs';
 import { TopBarComponent } from './top-bar.component';
@@ -80,7 +80,7 @@ describe('TopBarComponent', () => {
   /** The wishlist and cart buttons, in that order, when they are rendered. */
   function shopButtons(): HTMLButtonElement[] {
     return Array.from(el.querySelectorAll<HTMLButtonElement>(
-      '.top-bar__actions > button.top-bar__action-btn:not(.top-bar__action-btn--mobile-search):not(.top-bar__action-btn--desktop-only)'
+      '.top-bar__actions > button.top-bar__action-btn'
     ));
   }
 
@@ -196,29 +196,6 @@ describe('TopBarComponent', () => {
     });
   });
 
-  describe('notifications', () => {
-    it('opens the dropdown from the bell and closes it from its close button', () => {
-      setup(['ROLE_USER', 'ROLE_CLIENT']);
-      expect(el.querySelector('.notification-dropdown')).toBeNull();
-
-      click(el.querySelector('.top-bar__notification > button'));
-      expect(el.querySelector('.notification-dropdown')!.textContent).toContain('No new notifications');
-
-      click(el.querySelector('.notification-dropdown__close'));
-      expect(el.querySelector('.notification-dropdown')).toBeNull();
-    });
-
-    it('closes the dropdown when the backdrop is clicked', () => {
-      setup(['ROLE_USER', 'ROLE_CLIENT']);
-      click(el.querySelector('.top-bar__notification > button'));
-
-      click(el.querySelector('.top-bar__notification-backdrop'));
-
-      expect(el.querySelector('.notification-dropdown')).toBeNull();
-      expect(el.querySelector('.top-bar__notification-backdrop')).toBeNull();
-    });
-  });
-
   describe('mobile controls', () => {
     it('toggles the mobile menu from the hamburger button', () => {
       setup(['ROLE_USER', 'ROLE_CLIENT']);
@@ -229,48 +206,36 @@ describe('TopBarComponent', () => {
       click(el.querySelector('.top-bar__hamburger'));
       expect(mobileMenu.isOpen()).toBeFalse();
     });
+  });
 
-    it('toggles the mobile search panel from the search button', () => {
+  describe('accessible names', () => {
+    it('names the icon-only buttons', () => {
       setup(['ROLE_USER', 'ROLE_CLIENT']);
-      expect(el.querySelector('.top-bar__mobile-search')).toBeNull();
+      const [wishlistButton, cartButton] = shopButtons();
 
-      click(el.querySelector('.top-bar__action-btn--mobile-search'));
-      expect(el.querySelector('.top-bar__mobile-search input')!.getAttribute('placeholder')).toBe('Search for anything');
-      expect(el.querySelector('.top-bar')!.classList).toContain('top-bar--search-open');
+      expect(wishlistButton.getAttribute('aria-label')).toBe('Open wishlist');
+      expect(cartButton.getAttribute('aria-label')).toBe('Open cart');
+      expect(el.querySelector('.top-bar__hamburger')!.getAttribute('aria-label')).toBe('Open menu');
+    });
 
-      click(el.querySelector('.top-bar__action-btn--mobile-search'));
-      expect(el.querySelector('.top-bar__mobile-search')).toBeNull();
+    it('includes the number of items in the names of the cart and wishlist buttons', () => {
+      setup(['ROLE_USER', 'ROLE_CLIENT'], { cartItems: 3, wishlistItems: 1 });
+      const [wishlistButton, cartButton] = shopButtons();
+
+      expect(wishlistButton.getAttribute('aria-label')).toBe('Open wishlist, 1 item');
+      expect(cartButton.getAttribute('aria-label')).toBe('Open cart, 3 items');
     });
   });
 
-  describe('search', () => {
-    it('shows the loading indicator while a typed query is being looked up', fakeAsync(() => {
+  describe('removed controls', () => {
+    it('offers no search, notification or message control', () => {
       setup(['ROLE_USER', 'ROLE_CLIENT']);
-      const input = el.querySelector<HTMLInputElement>('.top-bar__search input')!;
-      expect(input.getAttribute('placeholder')).toBe('Search');
 
-      input.value = 'panel';
-      input.dispatchEvent(new Event('input'));
-      tick(300);
-      fixture.detectChanges();
-      expect(el.querySelector('.top-bar__search ui-spinner')).not.toBeNull();
-
-      tick(300);
-      fixture.detectChanges();
-      expect(el.querySelector('.top-bar__search ui-spinner')).toBeNull();
-    }));
-
-    it('does not look up a query shorter than two characters', fakeAsync(() => {
-      setup(['ROLE_USER', 'ROLE_CLIENT']);
-      const input = el.querySelector<HTMLInputElement>('.top-bar__search input')!;
-
-      input.value = 'p';
-      input.dispatchEvent(new Event('input'));
-      tick(1000);
-      fixture.detectChanges();
-
-      expect(el.querySelector('.top-bar__search ui-spinner')).toBeNull();
-      expect(el.querySelector('.ui-search__dropdown')).toBeNull();
-    }));
+      expect(el.querySelector('ui-search')).toBeNull();
+      expect(el.querySelector('input')).toBeNull();
+      // Only wishlist, cart and the hamburger remain.
+      expect(Array.from(el.querySelectorAll('.top-bar__actions > button')).map(b => b.getAttribute('aria-label')))
+        .toEqual(['Open wishlist', 'Open cart', 'Open menu']);
+    });
   });
 });

@@ -233,12 +233,6 @@ export const routes: Routes = [
         path: 'documentation',
         loadComponent: () => import('@features/customer/documentation/documentation.component').then(m => m.DocumentationComponent),
         title: 'Reco | Documentation'
-      },
-      // Settings
-      {
-        path: 'settings',
-        loadComponent: () => import('@features/customer/settings/settings.component').then(m => m.SettingsComponent),
-        title: 'Reco | Settings'
       }
     ]
   },
@@ -252,18 +246,6 @@ export const routes: Routes = [
     path: 'shop',
     redirectTo: 'customer/shop',
     pathMatch: 'full'
-  },
-  {
-    path: 'search',
-    loadComponent: () => import('@features/customer/search/search.component').then(m => m.SearchComponent),
-    canActivate: [AuthGuard],
-    title: 'Reco | Search'
-  },
-  {
-    path: 'status',
-    loadComponent: () => import('@features/customer/status/status.component').then(m => m.StatusComponent),
-    canActivate: [AuthGuard],
-    title: 'Reco | Status & Notifications'
   },
 
   // ============================================================================

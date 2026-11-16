@@ -37,12 +37,6 @@
     width: auto;
   }
 
-  &__search {
-    flex: 1;
-    max-width: 640px;
-    margin-left: 180px;
-  }
-
   &__actions {
     display: flex;
     align-items: center;
@@ -167,20 +161,6 @@
       width: 16px;
       height: 16px;
     }
-
-    &--mobile-search {
-      display: none;
-
-      @media (max-width: 576px) {
-        display: flex;
-      }
-    }
-
-    &--desktop-only {
-      @media (max-width: 576px) {
-        display: none;
-      }
-    }
   }
 
   &__cart-count {
@@ -201,35 +181,6 @@
     justify-content: center;
     box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
     box-sizing: border-box;
-  }
-
-  &__notification {
-    position: relative;
-  }
-
-  @keyframes pulse {
-    0%, 100% {
-      transform: scale(1);
-    }
-    50% {
-      transform: scale(1.1);
-    }
-  }
-
-  &__notification-dropdown {
-    position: absolute;
-    top: calc(100% + 8px);
-    right: 0;
-    z-index: 1000;
-  }
-
-  &__notification-backdrop {
-    position: fixed;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    z-index: 999;
   }
 
   &__hamburger {
@@ -275,36 +226,6 @@
       height: 20px;
     }
   }
-
-  // Mobile Search Panel
-  &__mobile-search {
-    display: none;
-    padding: 16px 24px;
-    background: #232323;
-
-    @media (max-width: 576px) {
-      display: block;
-    }
-  }
-
-  // Notification wrapper - scale up bell icon slightly to match visual weight
-  &__notification {
-    @media (max-width: 576px) {
-      .top-bar__action-btn svg {
-        width: 26px;
-        height: 26px;
-      }
-    }
-  }
-}
-
-// Media query for smaller screens
-@media (max-width: 992px) {
-  .top-bar {
-    &__search {
-      margin-left: 24px;
-    }
-  }
 }
 
 @media (max-width: 768px) {
@@ -312,10 +233,6 @@
     &__content {
       padding: 0 16px;
       gap: 16px;
-    }
-
-    &__search {
-      margin-left: 16px;
     }
   }
 }
@@ -346,10 +263,6 @@
     &__logo-img {
       height: 40px;
       width: auto;
-    }
-
-    &__search {
-      display: none;
     }
 
     &__actions {
@@ -393,87 +306,3 @@
     }
   }
 }
-
-// Notification Dropdown Styles
-.notification-dropdown {
-  width: 320px;
-  background: #fff;
-  border-radius: 12px;
-  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.15), 0 2px 10px rgba(0, 0, 0, 0.1);
-  overflow: hidden;
-
-  &__header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 16px 20px;
-    border-bottom: 1px solid #e5e7eb;
-    background: #f9fafb;
-  }
-
-  &__title {
-    font-size: 14px;
-    font-weight: 600;
-    color: #111827;
-  }
-
-  &__close {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 28px;
-    height: 28px;
-    border: none;
-    background: transparent;
-    border-radius: 6px;
-    cursor: pointer;
-    color: #6b7280;
-    transition: all 0.15s ease;
-
-    &:hover {
-      background: #e5e7eb;
-      color: #374151;
-    }
-  }
-
-  &__content {
-    padding: 16px 20px;
-  }
-
-  &__empty {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 8px;
-    padding: 24px 16px;
-    color: #9ca3af;
-
-    svg {
-      color: #d1d5db;
-    }
-
-    span {
-      font-size: 13px;
-    }
-  }
-}
-
-@media (max-width: 576px) {
-  .top-bar__notification-dropdown {
-    position: fixed;
-    top: 80px;
-    left: 16px;
-    right: 16px;
-  }
-
-  .notification-dropdown {
-    width: 100%;
-  }
-}
-
-@media (max-width: 400px) {
-  .notification-dropdown {
-    width: 100%;
-  }
-}
-

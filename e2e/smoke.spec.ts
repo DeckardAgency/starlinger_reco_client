@@ -42,6 +42,29 @@ test('a signed-out visitor of a protected page lands on the login page', async (
   await expect(page.getByText('Log in to Reco Webshop')).toBeVisible();
 });
 
+test('a visitor without a session is simply not logged in: no token refresh and no logout request', async ({ page }) => {
+  const api = await mockApi(page);
+
+  await page.goto('/login');
+  await expect(page.getByText('Log in to Reco Webshop')).toBeVisible();
+  await expect.poll(() => api.sent('GET', '/api/me').length).toBeGreaterThan(0);
+
+  expect(api.sent('POST', '/api/token/refresh')).toHaveLength(0);
+  expect(api.sent('POST', '/api/logout')).toHaveLength(0);
+});
+
+test('signing in returns the visitor to the protected page that was asked for', async ({ page }) => {
+  await page.goto('/customer/orders/archive');
+  await expect(page).toHaveURL(/\/login$/);
+
+  await page.locator('input[name="username"]').fill(TEST_USER.email);
+  await page.locator('input[name="password"]').fill(TEST_PASSWORD);
+  await page.getByRole('button', { name: 'Log in' }).click();
+
+  await expect(page).toHaveURL(/\/customer\/orders\/archive$/, { timeout: 30_000 });
+  await expect(page.getByRole('heading', { name: 'Archive' })).toBeVisible({ timeout: 30_000 });
+});
+
 test('signing in opens the dashboard with the user in the sidebar, and the shop is reachable', async ({ page }) => {
   await page.goto('/login');
   await page.locator('input[name="username"]').fill(TEST_USER.email);

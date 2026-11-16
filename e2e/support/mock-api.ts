@@ -251,6 +251,33 @@ export interface MockApiOptions {
   paymentTypes?: MockReferenceType[];
   deliveryTypes?: MockReferenceType[];
   shippingCost?: number;
+  /** GET /api/v1/orders: paged like the real API (`page`, `itemsPerPage`, `isDraft`). Default: none. */
+  orders?: MockOrder[];
+}
+
+export interface MockOrder {
+  id: number;
+  orderNumber: string;
+  status: string;
+  isDraft: boolean;
+  isArchived: boolean;
+  totalAmount: number;
+  totalQuantity: number;
+  createdAt: string;
+}
+
+/** `count` submitted orders, ids 1 to `count`. */
+export function mockOrders(count: number): MockOrder[] {
+  return Array.from({ length: count }, (_, index) => ({
+    id: index + 1,
+    orderNumber: `ORD-${String(index + 1).padStart(4, '0')}`,
+    status: 'new',
+    isDraft: false,
+    isArchived: false,
+    totalAmount: 100 + index,
+    totalQuantity: 1,
+    createdAt: '2026-03-05T12:00:00'
+  }));
 }
 
 /** A request the app sent to the API (CORS preflights are not recorded). */
@@ -331,6 +358,7 @@ export async function mockApi(page: Page, options: MockApiOptions = {}): Promise
   const paymentTypes = options.paymentTypes ?? TEST_PAYMENT_TYPES;
   const deliveryTypes = options.deliveryTypes ?? TEST_DELIVERY_TYPES;
   const shippingCost = options.shippingCost ?? TEST_SHIPPING_COST;
+  const orders = options.orders ?? [];
 
   let signedIn = false;
   let nextOrderId = 501;
@@ -458,6 +486,30 @@ export async function mockApi(page: Page, options: MockApiOptions = {}): Promise
         packagingCost: 0,
         totalShippingCost: shippingCost,
         deliveryDays: 3
+      });
+    }
+
+    if (method === 'GET' && resource === 'orders') {
+      const isDraft = url.searchParams.get('isDraft');
+      const matching = orders.filter(order => isDraft === null || String(order.isDraft) === isDraft);
+      const page = Number(url.searchParams.get('page') ?? 1);
+      // The API serves 30 items unless asked otherwise, and never more than 100.
+      const itemsPerPage = Math.min(Number(url.searchParams.get('itemsPerPage') ?? 30), 100);
+      const start = (page - 1) * itemsPerPage;
+      const hasNext = start + itemsPerPage < matching.length;
+      return json(200, {
+        member: matching.slice(start, start + itemsPerPage).map(order => ({
+          '@id': `/api/v1/orders/${order.id}`,
+          '@type': 'Order',
+          ...order,
+          user: { id: user.id, email: user.email, firstName: user.firstName, lastName: user.lastName, roles: user.roles }
+        })),
+        totalItems: matching.length,
+        view: {
+          '@id': `/api/v1/orders?page=${page}`,
+          '@type': 'PartialCollectionView',
+          ...(hasNext ? { next: `/api/v1/orders?page=${page + 1}` } : {})
+        }
       });
     }
 

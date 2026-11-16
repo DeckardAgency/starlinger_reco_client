@@ -1,32 +1,23 @@
-import { Component, OnInit, OnDestroy, ChangeDetectionStrategy, ChangeDetectorRef, inject } from '@angular/core';
+import { Component, ChangeDetectionStrategy, inject } from '@angular/core';
 import { CommonModule, NgOptimizedImage } from '@angular/common';
 import { RouterModule } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { IconComponent } from '@app/ui-kit/atoms/icon/icon.component';
-import { SearchComponent, SearchSuggestion } from '@app/ui-kit/molecules/search/search.component';
 import { MobileMenuService } from '@services/mobile-menu.service';
 import { CartService } from '@core/services/cart.service';
 import { WishlistService } from '@core/services/wishlist.service';
 import { AuthService } from '@core/auth/auth.service';
 import { AgentClientSelectionService } from '@core/services/agent-client-selection.service';
-import { Subject } from 'rxjs';
 
 @Component({
     selector: 'app-top-bar',
     standalone: true,
-    imports: [CommonModule, NgOptimizedImage, RouterModule, IconComponent, SearchComponent],
+    imports: [CommonModule, NgOptimizedImage, RouterModule, IconComponent],
     templateUrl: './top-bar.component.html',
     styleUrls: ['./top-bar.component.scss'],
     changeDetection: ChangeDetectionStrategy.OnPush
 })
-export class TopBarComponent implements OnInit, OnDestroy {
-    showNotificationDropdown = false;
-    showMobileSearch = false;
-    searchSuggestions: SearchSuggestion[] = [];
-    searchLoading = false;
-
-    private destroy$ = new Subject<void>();
-
+export class TopBarComponent {
     // inject() (not constructor DI): these are used by field initializers below,
     // which run before constructor parameters are assigned.
     private agentSelection = inject(AgentClientSelectionService);
@@ -42,8 +33,7 @@ export class TopBarComponent implements OnInit, OnDestroy {
         private mobileMenuService: MobileMenuService,
         public cartService: CartService,
         public wishlistService: WishlistService,
-        public authService: AuthService,
-        private cdr: ChangeDetectorRef
+        public authService: AuthService
     ) {}
 
     clearAgentClient(event: Event): void {
@@ -58,8 +48,6 @@ export class TopBarComponent implements OnInit, OnDestroy {
         return this.authService.hasRole('ROLE_USER_CLIENT_AGENT');
     }
 
-    ngOnInit(): void {}
-
     /** Show cart/wishlist for users who can place orders (see AuthService.SHOP_ROLES). */
     get isCustomer(): boolean {
         return this.authService.canShop();
@@ -73,6 +61,17 @@ export class TopBarComponent implements OnInit, OnDestroy {
         return this.wishlistService.itemCount;
     }
 
+    /** Accessible names of the icon-only buttons, with the item count when there is one. */
+    get cartLabel(): string {
+        const count = this.cartItemCount;
+        return count > 0 ? `Open cart, ${count} ${count === 1 ? 'item' : 'items'}` : 'Open cart';
+    }
+
+    get wishlistLabel(): string {
+        const count = this.wishlistItemCount;
+        return count > 0 ? `Open wishlist, ${count} ${count === 1 ? 'item' : 'items'}` : 'Open wishlist';
+    }
+
     openCart(): void {
         this.cartService.openCart();
     }
@@ -81,42 +80,7 @@ export class TopBarComponent implements OnInit, OnDestroy {
         this.wishlistService.openWishlist();
     }
 
-    openMobileSearch(): void {
-        this.showMobileSearch = !this.showMobileSearch;
-    }
-
-    ngOnDestroy(): void {
-        this.destroy$.next();
-        this.destroy$.complete();
-    }
-
     toggleMobileMenu(): void {
         this.mobileMenuService.toggle();
-    }
-
-    toggleNotificationDropdown(): void {
-        this.showNotificationDropdown = !this.showNotificationDropdown;
-    }
-
-    closeNotificationDropdown(): void {
-        this.showNotificationDropdown = false;
-    }
-
-    onSearch(query: string): void {
-        this.searchLoading = true;
-        // TODO: Replace with actual search service call
-        // For now, simulate search with mock data
-        setTimeout(() => {
-            this.searchSuggestions = [
-                { id: '1', label: 'AIVV-01152 Power Panel T30', description: 'Spare part', type: 'Part' },
-                { id: '2', label: 'AIVV-01210 Power Panel T30', description: 'Spare part', type: 'Part' },
-            ].filter(s => s.label.toLowerCase().includes(query.toLowerCase()));
-            this.searchLoading = false;
-            this.cdr.markForCheck();
-        }, 300);
-    }
-
-    onSuggestionSelect(suggestion: SearchSuggestion): void {
-        // TODO: Navigate to the selected item
     }
 }

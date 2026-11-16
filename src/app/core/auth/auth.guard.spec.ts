@@ -159,7 +159,7 @@ describe('AuthGuard', () => {
     it('does not apply the finance exclusion outside /customer', () => {
       authService.hasRole.and.callFake((role: string) => role === 'ROLE_FINANCE');
 
-      expect(guard.canActivate(route, stateFor('/status'))).toBe(true);
+      expect(guard.canActivate(route, stateFor('/profile'))).toBe(true);
       expect(authService.logout).not.toHaveBeenCalled();
     });
 

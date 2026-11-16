@@ -218,9 +218,8 @@ describe('SidebarComponent', () => {
       await click('.sidebar__user-row');
 
       const dropdown = el.querySelector('.sidebar__user-dropdown')!;
-      expect(dropdown.textContent).toContain('Switch user');
-      expect(dropdown.textContent).toContain('Settings');
       expect(dropdown.textContent).toContain('Logout');
+      expect(dropdown.textContent).not.toContain('Switch user');
     });
 
     it('closes again on a second click of the user row', async () => {
@@ -238,17 +237,28 @@ describe('SidebarComponent', () => {
       expect(router.navigate).toHaveBeenCalledOnceWith(['/login']);
     });
 
-    it('opens the settings page and closes the menu', async () => {
+    it('offers no settings entry to a role without a settings page', async () => {
       await click('.sidebar__user-row');
-      const settings = Array.from(el.querySelectorAll<HTMLElement>('.sidebar__user-switch-user'))
-        .find(node => node.textContent!.includes('Settings'))!;
-      settings.click();
-      await settle();
 
-      expect(router.navigate).toHaveBeenCalledOnceWith(['/customer/settings']);
-      expect(el.querySelector('.sidebar__user-dropdown')).toBeNull();
-      expect(auth.logout).not.toHaveBeenCalled();
+      expect(el.querySelector('.sidebar__user-dropdown')!.textContent).not.toContain('Settings');
     });
+
+    for (const role of ['ROLE_CLIENT_ADMIN', 'ROLE_ADMIN']) {
+      it(`opens the settings page of ${role} and closes the menu`, async () => {
+        auth.setUser(user(['ROLE_USER', role]));
+        await settle();
+        await click('.sidebar__user-row');
+
+        const settings = Array.from(el.querySelectorAll<HTMLElement>('.sidebar__user-menu-item'))
+          .find(node => node.textContent!.includes('Settings'))!;
+        settings.click();
+        await settle();
+
+        expect(router.navigate).toHaveBeenCalledOnceWith(['/customer-admin/settings']);
+        expect(el.querySelector('.sidebar__user-dropdown')).toBeNull();
+        expect(auth.logout).not.toHaveBeenCalled();
+      });
+    }
 
     it('closes on a click outside the user area', async () => {
       await click('.sidebar__user-row');
