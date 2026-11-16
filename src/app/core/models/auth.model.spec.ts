@@ -1,4 +1,6 @@
-import { User, canShop, hasFunctionalRole, getPrimaryRoleLabel } from './auth.model';
+import {
+  User, USER_ROLES, canShop, getPrimaryRoleLabel, getRoleDisplayName, hasFunctionalRole, hasRole, isClientAgent
+} from './auth.model';
 import { accountNoticeFor } from '@shared/components/account-notice-banner/account-notice-banner.component';
 import { ManagedClientResponse } from '@core/services/http/agent.service';
 
@@ -65,5 +67,58 @@ describe('accountNoticeFor', () => {
 
     const many = [1, 2, 3, 4, 5].map(id => managedClient(id, false));
     expect(accountNoticeFor(agent, many)?.text).toContain('Customer 1, Customer 2, Customer 3 and 2 more');
+  });
+});
+
+describe('auth.model canShop for every role combination', () => {
+  const OPTIONAL_ROLES = ['ROLE_CLIENT', 'ROLE_CLIENT_ADMIN', 'ROLE_USER_CLIENT_AGENT', 'ROLE_FINANCE', 'ROLE_ADMIN'];
+  const ORDERING_ROLES = ['ROLE_CLIENT', 'ROLE_CLIENT_ADMIN', 'ROLE_USER_CLIENT_AGENT', 'ROLE_ADMIN'];
+
+  it('allows shopping exactly when the user holds at least one ordering role', () => {
+    for (let mask = 0; mask < 2 ** OPTIONAL_ROLES.length; mask++) {
+      const roles = ['ROLE_USER', ...OPTIONAL_ROLES.filter((_, bit) => mask & (1 << bit))];
+      const expected = roles.some(role => ORDERING_ROLES.includes(role));
+
+      expect(canShop(user(roles))).withContext(roles.join(', ')).toBe(expected);
+    }
+  });
+
+  it('refuses a missing user, a user without roles and unknown roles', () => {
+    expect(canShop(null)).toBeFalse();
+    expect(canShop(user([]))).toBeFalse();
+    expect(canShop({ id: 1, email: 'u@example.com' } as User)).toBeFalse();
+    expect(canShop(user(['ROLE_SUPER_ADMIN', 'ROLE_VIEWER']))).toBeFalse();
+  });
+});
+
+describe('auth.model remaining helpers', () => {
+  it('hasRole matches the exact role only', () => {
+    expect(hasRole(user(['ROLE_CLIENT_ADMIN']), USER_ROLES.CLIENT_ADMIN)).toBeTrue();
+    expect(hasRole(user(['ROLE_CLIENT_ADMIN']), USER_ROLES.CLIENT)).toBeFalse();
+    expect(hasRole(null, USER_ROLES.USER)).toBeFalse();
+  });
+
+  it('isClientAgent is true only with the agent role', () => {
+    expect(isClientAgent(user(['ROLE_USER_CLIENT_AGENT', 'ROLE_USER']))).toBeTrue();
+    expect(isClientAgent(user(['ROLE_CLIENT', 'ROLE_USER']))).toBeFalse();
+    expect(isClientAgent(null)).toBeFalse();
+  });
+
+  it('names every role and leaves unknown roles as they are', () => {
+    expect(getRoleDisplayName('ROLE_USER')).toBe('User');
+    expect(getRoleDisplayName('ROLE_CLIENT')).toBe('Customer');
+    expect(getRoleDisplayName('ROLE_CLIENT_ADMIN')).toBe('Customer Admin');
+    expect(getRoleDisplayName('ROLE_USER_CLIENT_AGENT')).toBe('Agent');
+    expect(getRoleDisplayName('ROLE_FINANCE')).toBe('Finance');
+    expect(getRoleDisplayName('ROLE_ADMIN')).toBe('Admin');
+    expect(getRoleDisplayName('ROLE_OTHER')).toBe('ROLE_OTHER');
+  });
+
+  it('labels a user by the most specific role they hold', () => {
+    expect(getPrimaryRoleLabel(user(['ROLE_USER', 'ROLE_CLIENT', 'ROLE_CLIENT_ADMIN', 'ROLE_ADMIN']))).toBe('Admin');
+    expect(getPrimaryRoleLabel(user(['ROLE_CLIENT', 'ROLE_USER_CLIENT_AGENT']))).toBe('Agent');
+    expect(getPrimaryRoleLabel(user(['ROLE_FINANCE', 'ROLE_CLIENT']))).toBe('Customer');
+    expect(getPrimaryRoleLabel(user(['ROLE_FINANCE', 'ROLE_USER']))).toBe('Finance');
+    expect(getPrimaryRoleLabel(null)).toBe('User');
   });
 });

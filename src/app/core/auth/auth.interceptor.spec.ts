@@ -1,6 +1,8 @@
 import { TestBed } from '@angular/core/testing';
-import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
-import { HTTP_INTERCEPTORS, HttpClient } from '@angular/common/http';
+import { HttpClientTestingModule, HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { HTTP_INTERCEPTORS, HttpClient, provideHttpClient, withInterceptorsFromDi } from '@angular/common/http';
+import { LoggerService } from '@services/logger.service';
+import { environment } from '@env/environment';
 import { AuthInterceptor } from './auth.interceptor';
 import { AuthService } from './auth.service';
 import { TokenRefreshService } from '@services/http/token-refresh.service';
@@ -128,5 +130,146 @@ describe('AuthInterceptor (cookie auth)', () => {
       error: () => fail('should not error')
     });
     httpMock.expectOne('/api/data').flush({ id: 1 });
+  });
+});
+
+describe('AuthInterceptor (token refresh against the real refresh endpoint)', () => {
+  const refreshUrl = `${environment.apiBaseUrl}/api/token/refresh`;
+  let httpMock: HttpTestingController;
+  let http: HttpClient;
+  let logout: jasmine.Spy;
+  let router: { navigate: jasmine.Spy; url: string };
+
+  beforeEach(() => {
+    logout = jasmine.createSpy('logout');
+    router = { navigate: jasmine.createSpy('navigate'), url: '/customer/shop/products' };
+    const loggerSpy = jasmine.createSpyObj('LoggerService', ['createLogger']);
+    loggerSpy.createLogger.and.returnValue({ debug() {}, info() {}, warn() {}, error() {} });
+
+    TestBed.configureTestingModule({
+      providers: [
+        provideHttpClient(withInterceptorsFromDi()),
+        provideHttpClientTesting(),
+        { provide: HTTP_INTERCEPTORS, useClass: AuthInterceptor, multi: true },
+        { provide: AuthService, useValue: { logout } },
+        { provide: LoggerService, useValue: loggerSpy },
+        { provide: Router, useValue: router }
+      ]
+    });
+    httpMock = TestBed.inject(HttpTestingController);
+    http = TestBed.inject(HttpClient);
+  });
+
+  afterEach(() => httpMock.verify());
+
+  const unauthorized = { status: 401, statusText: 'Unauthorized' };
+
+  it('refreshes with a credentialed POST and replays the original request unchanged', () => {
+    let result: unknown;
+    http.post('/api/v1/orders', { items: [1] }, { params: { draft: '1' } }).subscribe(body => (result = body));
+
+    httpMock.expectOne(r => r.url === '/api/v1/orders').flush({}, unauthorized);
+    const refresh = httpMock.expectOne(refreshUrl);
+    expect(refresh.request.method).toBe('POST');
+    expect(refresh.request.withCredentials).toBeTrue();
+    refresh.flush(null, { status: 204, statusText: 'No Content' });
+
+    const replay = httpMock.expectOne(r => r.url === '/api/v1/orders');
+    expect(replay.request.method).toBe('POST');
+    expect(replay.request.body).toEqual({ items: [1] });
+    expect(replay.request.params.get('draft')).toBe('1');
+    expect(replay.request.withCredentials).toBeTrue();
+    replay.flush({ id: 9 });
+
+    expect(result).toEqual({ id: 9 });
+    expect(logout).not.toHaveBeenCalled();
+  });
+
+  it('concurrent 401s share one refresh and are all replayed', () => {
+    const results: Record<string, unknown> = {};
+    for (const name of ['a', 'b', 'c']) {
+      http.get(`/api/v1/${name}`).subscribe(body => (results[name] = body));
+    }
+    for (const name of ['a', 'b', 'c']) {
+      httpMock.expectOne(`/api/v1/${name}`).flush({}, unauthorized);
+    }
+
+    httpMock.expectOne(refreshUrl).flush(null, { status: 204, statusText: 'No Content' });
+
+    for (const name of ['a', 'b', 'c']) {
+      httpMock.expectOne(`/api/v1/${name}`).flush({ name });
+    }
+    expect(results).toEqual({ a: { name: 'a' }, b: { name: 'b' }, c: { name: 'c' } });
+    expect(logout).not.toHaveBeenCalled();
+  });
+
+  it('fails every waiting request and logs out once when the shared refresh fails', () => {
+    const errors: string[] = [];
+    for (const name of ['a', 'b']) {
+      http.get(`/api/v1/${name}`).subscribe({ next: () => fail('should not succeed'), error: () => errors.push(name) });
+    }
+    httpMock.expectOne('/api/v1/a').flush({}, unauthorized);
+    httpMock.expectOne('/api/v1/b').flush({}, unauthorized);
+
+    httpMock.expectOne(refreshUrl).flush({}, unauthorized);
+
+    expect(errors.sort()).toEqual(['a', 'b']);
+    expect(logout).toHaveBeenCalledTimes(1);
+    expect(router.navigate).toHaveBeenCalledOnceWith(['/login']);
+  });
+
+  it('starts a new refresh for a 401 that arrives after an earlier refresh has finished', () => {
+    http.get('/api/v1/a').subscribe();
+    httpMock.expectOne('/api/v1/a').flush({}, unauthorized);
+    httpMock.expectOne(refreshUrl).flush(null, { status: 204, statusText: 'No Content' });
+    httpMock.expectOne('/api/v1/a').flush({});
+
+    http.get('/api/v1/b').subscribe();
+    httpMock.expectOne('/api/v1/b').flush({}, unauthorized);
+    httpMock.expectOne(refreshUrl).flush(null, { status: 204, statusText: 'No Content' });
+    httpMock.expectOne('/api/v1/b').flush({});
+
+    expect(logout).not.toHaveBeenCalled();
+  });
+
+  it('does not refresh a second time when the replayed request is rejected again', () => {
+    let status: number | undefined;
+    http.get('/api/v1/a').subscribe({ error: e => (status = e.status) });
+    httpMock.expectOne('/api/v1/a').flush({}, unauthorized);
+    httpMock.expectOne(refreshUrl).flush(null, { status: 204, statusText: 'No Content' });
+    httpMock.expectOne('/api/v1/a').flush({}, unauthorized);
+
+    httpMock.expectNone(refreshUrl);
+    expect(status).toBe(401);
+  });
+
+  [
+    `${environment.apiBaseUrl}/api/login_check`,
+    `${environment.apiBaseUrl}/api/token/refresh`,
+    `${environment.apiBaseUrl}/api/logout`
+  ].forEach(url => {
+    it(`a 401 from ${url} is passed through without a refresh, logout or redirect`, () => {
+      let status: number | undefined;
+      http.post(url, {}).subscribe({ error: e => (status = e.status) });
+
+      const req = httpMock.expectOne(url);
+      expect(req.request.withCredentials).toBeTrue();
+      req.flush({}, unauthorized);
+
+      expect(status).toBe(401);
+      expect(logout).not.toHaveBeenCalled();
+      expect(router.navigate).not.toHaveBeenCalled();
+    });
+  });
+
+  [403, 404, 422, 500].forEach(status => {
+    it(`passes a ${status} through without a refresh`, () => {
+      let seen: number | undefined;
+      http.get('/api/v1/a').subscribe({ error: e => (seen = e.status) });
+      httpMock.expectOne('/api/v1/a').flush({}, { status, statusText: 'Error' });
+
+      expect(seen).toBe(status);
+      expect(logout).not.toHaveBeenCalled();
+    });
   });
 });

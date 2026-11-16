@@ -136,6 +136,40 @@ describe('AuthGuard', () => {
       expect(alertService.warning).toHaveBeenCalled();
     }));
 
+    ['ROLE_CLIENT_ADMIN', 'ROLE_ADMIN'].forEach(shopRole => {
+      it(`lets a finance user who also holds ${shopRole} through`, () => {
+        authService.hasRole.and.callFake((role: string) => role === 'ROLE_FINANCE' || role === shopRole);
+
+        expect(guard.canActivate(route, stateFor('/customer/shop/products'))).toBe(true);
+        expect(authService.logout).not.toHaveBeenCalled();
+      });
+    });
+
+    it('lets a finance user who is also a client agent through', () => {
+      pending('AuthGuard.isFinanceOnly ignores ROLE_USER_CLIENT_AGENT, so a finance user who is also an agent is logged out');
+      authService.hasRole.and.callFake((role: string) => role === 'ROLE_FINANCE' || role === 'ROLE_USER_CLIENT_AGENT');
+
+      expect(guard.canActivate(route, stateFor('/customer/my-clients'))).toBe(true);
+      expect(authService.logout).not.toHaveBeenCalled();
+    });
+
+    it('does not apply the finance exclusion outside /customer', () => {
+      authService.hasRole.and.callFake((role: string) => role === 'ROLE_FINANCE');
+
+      expect(guard.canActivate(route, stateFor('/status'))).toBe(true);
+      expect(authService.logout).not.toHaveBeenCalled();
+    });
+
+    it('checks the archived client before the client assignment', fakeAsync(() => {
+      authService.isClientArchived.and.returnValue(true);
+      authService.hasClient.and.returnValue(false);
+
+      expect(guard.canActivate(route, stateFor('/customer/orders'))).toBe(false);
+      expect(router.navigate).toHaveBeenCalledOnceWith(['/']);
+      expect(authService.logout).toHaveBeenCalledTimes(1);
+      tick(100);
+    }));
+
     it('lets a finance user who also has a shop role through', () => {
       authService.hasRole.and.callFake((role: string) => role === 'ROLE_FINANCE' || role === 'ROLE_CLIENT');
 
