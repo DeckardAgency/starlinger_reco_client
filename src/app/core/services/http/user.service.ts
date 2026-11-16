@@ -56,7 +56,7 @@ export class UserService extends BaseHttpService {
    */
   updateUser(id: string, userData: Partial<User>): Observable<User> {
     const url = `${this.usersUrl}/${id}`;
-    return this.patchWithJsonLd<User>(url, userData);
+    return this.patchAsMergePatch<User>(url, userData);
   }
 
   /**
@@ -68,7 +68,7 @@ export class UserService extends BaseHttpService {
    */
   changeOwnPassword(id: string, currentPassword: string, newPassword: string): Observable<User> {
     const url = `${this.usersUrl}/${id}`;
-    return this.patchWithJsonLd<User>(url, { currentPassword, plainPassword: newPassword });
+    return this.patchAsMergePatch<User>(url, { currentPassword, plainPassword: newPassword });
   }
 
   /**

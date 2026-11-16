@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable, map, catchError, of } from 'rxjs';
+import { Observable, map, catchError } from 'rxjs';
 import { ClientAddress, ClientAddressesResponse } from '@models/client.model';
 import { environment } from '@env/environment';
 import { LoggerService } from '@core/services/logger.service';
@@ -19,8 +19,9 @@ export class AddressService {
         return this.http.get<ClientAddressesResponse>(url).pipe(
             map(response => response.member || []),
             catchError(error => {
+                // Rethrown: "no address on file" and "could not load" are different answers.
                 this.logger.error('Error loading addresses:', error);
-                return of([]);
+                throw error;
             })
         );
     }

@@ -255,6 +255,7 @@ describe('CartComponent', () => {
 
       httpMock.expectNone(r => r.url === DELIVERY_COST_URL);
       expect(component.isLoadingShipping()).toBeFalse();
+      expect(summaryRows()[0]).toBe('Shipping & handling Shipping unavailable');
     });
 
     it('requests no addresses for a user without a company', () => {
@@ -276,7 +277,6 @@ describe('CartComponent', () => {
     });
 
     it('does not present a failed delivery cost calculation as free shipping', () => {
-      pending('calculateDeliveryCost ignores the error flag of the result, so a failed calculation is shown as 0,00');
       setup({ cart: [line(P1, 2), line(P2, 1)] });
       fixture.detectChanges();
       flushAddresses([BILLING, SHIPPING]);
@@ -284,6 +284,35 @@ describe('CartComponent', () => {
       fixture.detectChanges();
 
       expect(summaryRows()[0]).not.toBe('Shipping & handling € 0,00');
+      expect(summaryRows()).toEqual(['Shipping & handling Shipping unavailable', 'Total € 200,00']);
+    });
+
+    it('shows the price again once a later calculation succeeds', () => {
+      setup({ cart: [line(P1, 2), line(P2, 1)] });
+      fixture.detectChanges();
+      flushAddresses([BILLING, SHIPPING]);
+      httpMock.expectOne(r => r.url === DELIVERY_COST_URL).flush('fail', { status: 500, statusText: 'Server Error' });
+      fixture.detectChanges();
+
+      (cards()[0].querySelector('.ui-quantity-selector__btn--increment') as HTMLButtonElement).click();
+      flushDeliveryCost(40, 3, 30);
+      fixture.detectChanges();
+
+      expect(summaryRows()[0]).toBe('Shipping & handling € 30,00');
+    });
+
+    it('keeps the cost of the latest quantity when two calculations overlap', () => {
+      initReady();
+      const increment = () => (cards()[0].querySelector('.ui-quantity-selector__btn--increment') as HTMLButtonElement).click();
+
+      increment();
+      increment();
+      const older = httpMock.expectOne(r => r.url === DELIVERY_COST_URL && r.params.get('weight') === '3');
+      flushDeliveryCost(40, 3.5, 35);
+      fixture.detectChanges();
+
+      expect(older.cancelled).toBeTrue();
+      expect(summaryRows()[0]).toBe('Shipping & handling € 35,00');
     });
   });
 
@@ -435,8 +464,7 @@ describe('CartComponent', () => {
       expect(el().querySelector('.cart-group')).toBeNull();
     });
 
-    it('keeps the customer of each line when an agent saves the cart as a draft', () => {
-      pending('onSaveDraft posts plain items to /orders, so an agent draft loses the customer every line was ordered for');
+    it('keeps the customer of each line when an agent saves the cart as a draft', fakeAsync(() => {
       initReady([line(P1, 2, CLIENT_7), line(P2, 1, CLIENT_9)], agent);
 
       draftButton().click();
@@ -446,7 +474,38 @@ describe('CartComponent', () => {
       const body = JSON.stringify(requests[0].request.body);
       expect(body).toContain('/api/v1/clients/7');
       expect(body).toContain('/api/v1/clients/9');
-      requests[0].flush({});
+      expect(requests[0].request.url).toBe(`${ORDERS_URL}/checkout`);
+      expect(requests[0].request.body).toEqual({
+        isDraft: true,
+        customerReference: null,
+        notes: null,
+        paymentType: null,
+        deliveryType: null,
+        groups: [
+          { onBehalfOfClient: '/api/v1/clients/7', shippingAddressId: null, billingAddressId: null, items: [{ product: '/api/v1/products/1', quantity: 2 }] },
+          { onBehalfOfClient: '/api/v1/clients/9', shippingAddressId: null, billingAddressId: null, items: [{ product: '/api/v1/products/2', quantity: 1 }] }
+        ]
+      });
+      requests[0].flush({ checkoutReference: 'CHK-1', orders: [] });
+      tick(1800);
+
+      expect(cart.cartItems()).toEqual([]);
+    }));
+
+    it('shows the reason of the API when an agent draft is rejected', () => {
+      initReady([line(P1, 2), line(P2, 1, CLIENT_9)], agent);
+
+      draftButton().click();
+      const req = httpMock.expectOne(`${ORDERS_URL}/checkout`);
+      expect(req.request.body.groups[0].onBehalfOfClient).toBeNull();
+      req.flush(
+        { detail: 'groups[0]: agent companies order on behalf of their customers; set onBehalfOfClient to the customer.' },
+        { status: 400, statusText: 'Bad Request' }
+      );
+      fixture.detectChanges();
+
+      expect(el().querySelector('ui-toast')?.textContent).toContain('agent companies order on behalf of their customers');
+      expect(cart.cartItems().length).toBe(2);
     });
   });
 
@@ -467,7 +526,7 @@ describe('CartComponent', () => {
       expect(req.request.method).toBe('POST');
       expect(req.request.headers.get('Content-Type')).toBe('application/ld+json');
       expect(req.request.body).toEqual({
-        notes: 'PO-9',
+        customerReference: 'PO-9',
         items: [
           { product: '/api/v1/products/1', quantity: 2 },
           { product: '/api/v1/products/2', quantity: 1 }
@@ -477,6 +536,19 @@ describe('CartComponent', () => {
         shippingAddress: 'Ship St 2, Linz, Austria'
       });
       req.flush({ id: 90, orderNumber: 'ORD-90', isDraft: true });
+      tick(1800);
+    }));
+
+    it('sends no reference when the field is left empty', fakeAsync(() => {
+      initReady();
+      expect((el().querySelector('.cart-sheet__reference-input') as HTMLInputElement).value).toBe('');
+
+      draftButton().click();
+
+      const req = httpMock.expectOne(ORDERS_URL);
+      expect(req.request.body.customerReference).toBeNull();
+      expect('notes' in req.request.body).toBeFalse();
+      req.flush({ id: 90 });
       tick(1800);
     }));
 

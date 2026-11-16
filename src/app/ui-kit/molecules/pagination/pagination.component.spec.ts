@@ -160,7 +160,6 @@ describe('PaginationComponent', () => {
   });
 
   it('recalculates the pages when the number of items changes', () => {
-    pending('totalPages is a computed() over the plain totalItems and itemsPerPage inputs, so it keeps its first result');
     setup({ totalItems: 50, itemsPerPage: 10 });
     expect(pages()).toEqual(['1', '2', '3', '4', '5']);
 

@@ -3,7 +3,8 @@ import { TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { Subject } from 'rxjs';
 import { WishlistService } from './wishlist.service';
 import { AuthService } from '@core/auth/auth.service';
-import { WishlistItem } from '@core/models/wishlist.model';
+import { WishlistItem, wishlistEntryFor } from '@core/models/wishlist.model';
+import { ShopProduct } from '@core/models/shop-product.model';
 
 function entry(productId: number): Omit<WishlistItem, 'id'> {
   return {
@@ -117,6 +118,62 @@ describe('WishlistService', () => {
 
     expect(codes()).toEqual(['P1']);
     expect(service.wishlistItems()[0].quantity).toBe(3);
+  });
+
+  describe('moveToCart', () => {
+    it('hands every entry to the cart with its quantity and empties the wishlist', () => {
+      setup();
+      service.addItem(entry(1), 3);
+      service.addItem({ ...entry(2), productCode: 'P2' });
+      const addItem = jasmine.createSpy('addItem').and.returnValue(true);
+
+      expect(service.moveToCart({ addItem })).toBe(2);
+
+      expect(addItem.calls.allArgs().map(([product, quantity]) => [product.id, product.code, quantity])).toEqual([
+        [1, 'P1', 3],
+        [2, 'P2', 1]
+      ]);
+      expect(codes()).toEqual([]);
+      expect(stored()).toEqual([]);
+    });
+
+    it('keeps the entries the cart refuses', () => {
+      setup();
+      service.addItem(entry(1));
+      service.addItem(entry(2));
+      const addItem = jasmine.createSpy('addItem').and.callFake((product: ShopProduct) => product.id === 2);
+
+      expect(service.moveToCart({ addItem })).toBe(1);
+
+      expect(codes()).toEqual(['P1']);
+      expect(stored().map(item => item.productCode)).toEqual(['P1']);
+    });
+
+    it('changes nothing when the cart refuses everything', () => {
+      setup();
+      service.addItem(entry(1));
+
+      expect(service.moveToCart({ addItem: () => false })).toBe(0);
+
+      expect(codes()).toEqual(['P1']);
+    });
+
+    it('gives the cart the weight, order step, limit and discount the product had when it was added', () => {
+      setup();
+      const product: ShopProduct = {
+        id: 5, code: 'P5', name: 'Product 5', price: 100, image: 'p5.png', isFavorite: false, group: 'G', inStock: true,
+        weight: '0,4 kg', qtyStep: 5, quoteItemLimit: 50, discountedPrice: 90, discountPercent: 10, hasDiscount: true
+      };
+      service.addItem(wishlistEntryFor(product));
+      const addItem = jasmine.createSpy('addItem').and.returnValue(true);
+
+      service.moveToCart({ addItem });
+
+      expect(addItem).toHaveBeenCalledOnceWith({
+        id: 5, code: 'P5', name: 'Product 5', price: 100, image: 'p5.png', isFavorite: true, group: '', inStock: true,
+        weight: '0,4 kg', qtyStep: 5, quoteItemLimit: 50, discountedPrice: 90, discountPercent: 10, hasDiscount: true
+      }, 1);
+    });
   });
 
   it('starts empty when the stored wishlist is unreadable', () => {

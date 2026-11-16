@@ -1,17 +1,20 @@
 import { Injectable } from '@angular/core';
-import { HttpClient, HttpHeaders, HttpParams } from '@angular/common/http';
-import { Observable, of, catchError } from 'rxjs';
-import { map } from 'rxjs/operators';
+import { HttpHeaders, HttpParams } from '@angular/common/http';
+import { EMPTY, Observable, catchError } from 'rxjs';
+import { expand, map, reduce } from 'rxjs/operators';
 import { CheckoutPayload, CheckoutResponse, Order, OrdersResponse, TransformedOrdersResponse } from '@models/order.model';
 import { environment } from '@env/environment';
 import { AuthService } from '@core/auth/auth.service';
 import { LoggerService } from '@core/services/logger.service';
+import { BaseHttpService } from './base-http.service';
 
 @Injectable({
     providedIn: 'root'
 })
-export class OrderService {
-    private apiUrl = `${environment.apiBaseUrl}/api/v1/orders`;
+export class OrderService extends BaseHttpService {
+    private ordersUrl = `${environment.apiBaseUrl}/api/v1/orders`;
+    /** Largest page size the API allows. */
+    private static readonly MAX_ITEMS_PER_PAGE = 100;
     private httpOptions = {
         headers: new HttpHeaders({
             'Content-Type': 'application/ld+json',
@@ -20,10 +23,11 @@ export class OrderService {
     };
 
     constructor(
-        private http: HttpClient,
         private authService: AuthService,
         private logger: LoggerService
-    ) {}
+    ) {
+        super();
+    }
 
     /**
      * Get orders with pagination, sorting and filtering
@@ -33,9 +37,13 @@ export class OrderService {
         sortField?: string,
         sortDirection?: 'asc' | 'desc',
         searchParams: Record<string, string> = {},
-        filters: { status?: string[], isDraft?: boolean } = {}
+        filters: { status?: string[], isDraft?: boolean, itemsPerPage?: number } = {}
     ): Observable<TransformedOrdersResponse> {
         let params = new HttpParams().set('page', page.toString());
+
+        if (filters.itemsPerPage) {
+            params = params.set('itemsPerPage', filters.itemsPerPage.toString());
+        }
 
         // Client-scoped filtering
         const clientInfo = this.authService.getClientInfo();
@@ -69,7 +77,7 @@ export class OrderService {
             }
         });
 
-        return this.http.get<OrdersResponse>(this.apiUrl, { params }).pipe(
+        return this.http.get<OrdersResponse>(this.ordersUrl, { params }).pipe(
             map(response => {
                 // Transform the API response format to match what the component expects
                 const ordersResponse: TransformedOrdersResponse = {
@@ -87,16 +95,27 @@ export class OrderService {
                 return ordersResponse;
             }),
             catchError(error => {
-                this.logger.error('API error:', error);
-                // Return a valid empty response on error
-                return of({
-                    orders: [],
-                    totalOrders: 0,
-                    pagination: {},
-                    currentPage: page,
-                    totalPages: 1
-                });
+                this.logger.error('Error loading orders:', error);
+                throw error;
             })
+        );
+    }
+
+    /**
+     * Load every page of the order collection. The API cannot filter by the
+     * archive flag, so the list pages need the complete set to split active
+     * and archived orders in the browser.
+     */
+    getAllOrders(filters: { isDraft?: boolean } = {}): Observable<Order[]> {
+        const fetchPage = (page: number) => this.getOrders(
+            page, undefined, undefined, {}, { ...filters, itemsPerPage: OrderService.MAX_ITEMS_PER_PAGE }
+        );
+
+        return fetchPage(1).pipe(
+            expand(response => response.pagination.next && response.orders.length > 0
+                ? fetchPage(response.currentPage + 1)
+                : EMPTY),
+            reduce((all, response) => all.concat(response.orders), [] as Order[])
         );
     }
 
@@ -104,14 +123,14 @@ export class OrderService {
      * Get a single order by ID
      */
     getOrder(id: string): Observable<Order> {
-        return this.http.get<Order>(`${this.apiUrl}/${id}`);
+        return this.http.get<Order>(`${this.ordersUrl}/${id}`);
     }
 
     /**
      * Create a new order
      */
     createOrder(orderData: Record<string, unknown>): Observable<Order> {
-        return this.http.post<Order>(this.apiUrl, orderData, this.httpOptions).pipe(
+        return this.http.post<Order>(this.ordersUrl, orderData, this.httpOptions).pipe(
             catchError(error => {
                 this.logger.error('Error creating order:', error);
                 throw error;
@@ -124,7 +143,7 @@ export class OrderService {
      * atomic request (the whole batch is rejected if any group fails).
      */
     checkout(payload: CheckoutPayload): Observable<CheckoutResponse> {
-        return this.http.post<CheckoutResponse>(`${this.apiUrl}/checkout`, payload, this.httpOptions).pipe(
+        return this.http.post<CheckoutResponse>(`${this.ordersUrl}/checkout`, payload, this.httpOptions).pipe(
             catchError(error => {
                 this.logger.error('Error during checkout:', error);
                 throw error;
@@ -136,19 +155,7 @@ export class OrderService {
      * Update an order
      */
     updateOrder(id: string, updateData: Partial<Order>): Observable<Order> {
-
-        const options = {
-            headers: new HttpHeaders({
-                'Content-Type': 'application/merge-patch+json',
-                'Accept': 'application/ld+json'
-            })
-        };
-
-        return this.http.patch<Order>(
-            `${this.apiUrl}/${id}`,
-            updateData,
-            options
-        ).pipe(
+        return this.patchAsMergePatch<Order>(`${this.ordersUrl}/${id}`, updateData).pipe(
             catchError(error => {
                 this.logger.error('Error updating order:', error);
                 throw error;
@@ -163,7 +170,7 @@ export class OrderService {
         sortField?: string,
         sortDirection?: 'asc' | 'desc',
         searchParams: Record<string, string> = {},
-        filters: { status?: string[], isDraft?: boolean } = {}
+        filters: { status?: string[], isDraft?: boolean, isArchived?: boolean } = {}
     ): Observable<Blob> {
         let params = new HttpParams();
 
@@ -187,6 +194,10 @@ export class OrderService {
             params = params.set('isDraft', filters.isDraft.toString());
         }
 
+        if (filters.isArchived !== undefined) {
+            params = params.set('isArchived', filters.isArchived.toString());
+        }
+
         if (filters.status && filters.status.length > 0) {
             filters.status.forEach(status => {
                 params = params.append('status[]', status);
@@ -200,7 +211,7 @@ export class OrderService {
         });
 
         return this.http.get(
-            `${this.apiUrl}/export/excel`,
+            `${this.ordersUrl}/export/excel`,
             {
                 headers: new HttpHeaders({
                     'Accept': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
@@ -242,7 +253,7 @@ export class OrderService {
      * Delete an order
      */
     deleteOrder(id: string): Observable<void> {
-        return this.http.delete<void>(`${this.apiUrl}/${id}`);
+        return this.http.delete<void>(`${this.ordersUrl}/${id}`);
     }
 
     /**
@@ -250,7 +261,7 @@ export class OrderService {
      */
     exportOrderPdf(orderId: string): Observable<Blob> {
         return this.http.get(
-            `${this.apiUrl}/${orderId}/export/pdf`,
+            `${this.ordersUrl}/${orderId}/export/pdf`,
             {
                 headers: new HttpHeaders({
                     'Accept': 'application/pdf'

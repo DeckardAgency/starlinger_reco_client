@@ -29,7 +29,7 @@
 
       <ui-data-table
         [columns]="columns"
-        [data]="orders()"
+        [data]="pagedOrders()"
         [sortColumn]="sortColumn()"
         [sortDirection]="sortDirection()"
         (sort)="onSortChange($event)"
@@ -37,9 +37,13 @@
     </div>
 
     <ui-table-footer
-      [showingFrom]="1"
-      [showingTo]="orders().length"
-      [totalItems]="orders().length"
+      [showingFrom]="showingFrom()"
+      [showingTo]="showingTo()"
+      [totalItems]="totalCount()"
+      [showPagination]="true"
+      [currentPage]="currentPage()"
+      [itemsPerPage]="pageSize"
+      (pageChange)="onPageChange($event)"
     ></ui-table-footer>
   </main>
 </div>

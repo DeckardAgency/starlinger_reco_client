@@ -2,6 +2,7 @@ import { Component, ChangeDetectionStrategy, signal, computed, Output, EventEmit
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterModule } from '@angular/router';
+import { Observable, Subscription } from 'rxjs';
 import { CartService, CartItem } from '@core/services/cart.service';
 import { WishlistService } from '@core/services/wishlist.service';
 import { OrderService } from '@core/services/http/order.service';
@@ -9,12 +10,14 @@ import { AddressService } from '@core/services/http/address.service';
 import { DeliveryCostService } from '@core/services/http/delivery-cost.service';
 import { AuthService } from '@core/auth/auth.service';
 import { USER_ROLES } from '@core/models/auth.model';
+import { CheckoutPayload } from '@core/models/order.model';
 import { IconComponent } from '@app/ui-kit/atoms/icon/icon.component';
 import { ToastComponent } from '@app/ui-kit/molecules/toast/toast.component';
 import { QuantitySelectorComponent } from '@app/ui-kit/molecules/quantity-selector/quantity-selector.component';
 import { FavoriteButtonComponent } from '@app/ui-kit/atoms/favorite-button/favorite-button.component';
 import { LoggerService } from '@services/logger.service';
 import { formatEuro } from '@utils/format-utils';
+import { wishlistEntryFor } from '@core/models/wishlist.model';
 
 @Component({
   selector: 'app-cart',
@@ -80,6 +83,8 @@ export class CartComponent implements OnInit, OnDestroy {
             this.shippingCountryId.set(shipping.country.id);
             this.calculateDeliveryCost(shipping.country.id);
           } else {
+            // No country, no price: showing 0,00 would read as free shipping.
+            this.shippingError.set(true);
             this.isLoadingShipping.set(false);
           }
         } else {
@@ -99,8 +104,11 @@ export class CartComponent implements OnInit, OnDestroy {
 
   private calculateDeliveryCost(countryId: number): void {
     const weight = this.totalWeight();
-    this.deliveryCostService.calculateDeliveryCost(countryId, weight).subscribe(result => {
-      this.shippingCost.set(result.totalShippingCost);
+    // Only the latest request counts: an older response must not overwrite a newer cost.
+    this.deliveryCostRequest?.unsubscribe();
+    this.deliveryCostRequest = this.deliveryCostService.calculateDeliveryCost(countryId, weight).subscribe(result => {
+      this.shippingError.set(result.error === true);
+      this.shippingCost.set(result.error ? 0 : result.totalShippingCost);
       this.isLoadingShipping.set(false);
     });
   }
@@ -114,9 +122,14 @@ export class CartComponent implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     document.body.style.overflow = '';
+    this.deliveryCostRequest?.unsubscribe();
   }
-  internalReference = signal('#0001');
+
+  private deliveryCostRequest?: Subscription;
+  internalReference = signal('');
   shippingCost = signal(0);
+  /** True when the delivery cost could not be determined (failed request or address without a country). */
+  shippingError = signal(false);
   isLoadingShipping = signal(true);
 
   cartItems = this.cartService.cartItems;
@@ -214,15 +227,7 @@ export class CartComponent implements OnInit, OnDestroy {
     this.cartService.toggleFavorite(item.id);
 
     if (!wasInWishlist) {
-      this.wishlistService.addItem({
-        productId: item.product.id,
-        productCode: item.product.code,
-        productName: item.product.name,
-        imageUrl: item.product.image,
-        price: item.product.price,
-        quantity: 1,
-        isFavorite: true
-      });
+      this.wishlistService.addItem(wishlistEntryFor(item.product));
     } else {
       const wishlistItem = this.wishlistService.wishlistItems().find(i => i.productCode === item.product.code);
       if (wishlistItem) {
@@ -249,18 +254,22 @@ export class CartComponent implements OnInit, OnDestroy {
 
     this.isSavingDraft.set(true);
 
-    const orderData: Record<string, unknown> = {
-      notes: this.internalReference(),
-      items: this.cartItems().map(item => ({
-        product: `/api/v1/products/${item.product.id}`,
-        quantity: item.quantity
-      })),
-      isDraft: true,
-      billingAddress: this.billingAddress(),
-      shippingAddress: this.shippingAddress()
-    };
+    const customerReference = this.internalReference().trim() || null;
+    const productIri = (item: CartItem) => `/api/v1/products/${item.product.id}`;
 
-    this.orderService.createOrder(orderData).subscribe({
+    // Agents save one draft per customer through the batch endpoint, like the
+    // checkout page: a plain order would lose who each line is ordered for.
+    const request: Observable<unknown> = this.isAgent
+      ? this.orderService.checkout(this.buildAgentDraftPayload(customerReference, productIri))
+      : this.orderService.createOrder({
+        customerReference,
+        items: this.cartItems().map(item => ({ product: productIri(item), quantity: item.quantity })),
+        isDraft: true,
+        billingAddress: this.billingAddress(),
+        shippingAddress: this.shippingAddress()
+      });
+
+    request.subscribe({
       next: () => {
         this.cartService.clearCart();
         this.isSavingDraft.set(false);
@@ -273,10 +282,31 @@ export class CartComponent implements OnInit, OnDestroy {
         this.logger.error('Failed to save draft:', error);
         this.isSavingDraft.set(false);
         this.toastType.set('error');
-        this.toastMessage.set('Failed to save draft. Please try again.');
+        // The API explains a rejected agent draft (for example a line without a customer).
+        this.toastMessage.set(error?.error?.detail || 'Failed to save draft. Please try again.');
         this.showToast.set(true);
       }
     });
+  }
+
+  /**
+   * One group per customer. Addresses are chosen on the checkout page; a draft
+   * does not need them.
+   */
+  private buildAgentDraftPayload(customerReference: string | null, productIri: (item: CartItem) => string): CheckoutPayload {
+    return {
+      isDraft: true,
+      customerReference,
+      notes: null,
+      paymentType: null,
+      deliveryType: null,
+      groups: this.groupedByClient().map(group => ({
+        onBehalfOfClient: group.clientId === -1 ? null : `/api/v1/clients/${group.clientId}`,
+        shippingAddressId: null,
+        billingAddressId: null,
+        items: group.items.map(item => ({ product: productIri(item), quantity: item.quantity }))
+      }))
+    };
   }
 
   onToastClosed(): void {

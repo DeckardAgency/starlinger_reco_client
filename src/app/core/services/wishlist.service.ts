@@ -4,7 +4,8 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { EMPTY } from 'rxjs';
 import { AuthService } from '@core/auth/auth.service';
 import { WISHLIST_STORAGE_KEY } from '@core/auth/session-storage-keys';
-import { WishlistItem } from '@core/models/wishlist.model';
+import { WishlistItem, productOfWishlistItem } from '@core/models/wishlist.model';
+import type { CartService } from '@core/services/cart.service';
 
 const STORAGE_KEY = WISHLIST_STORAGE_KEY;
 
@@ -55,7 +56,8 @@ export class WishlistService {
       ...items,
       {
         ...item,
-        id: Date.now(),
+        // Two entries added within the same millisecond must not share an id.
+        id: Math.max(Date.now(), ...items.map(existing => existing.id + 1)),
         quantity,
         isFavorite: true
       }
@@ -80,6 +82,22 @@ export class WishlistService {
   removeItem(itemId: number): void {
     this._wishlistItems.update(items => items.filter(item => item.id !== itemId));
     this.saveToStorage();
+  }
+
+  /**
+   * Move the entries to the cart. An entry the cart refuses (for example an agent
+   * without a selected customer) stays in the wishlist.
+   * @returns the number of entries moved
+   */
+  moveToCart(cart: Pick<CartService, 'addItem'>): number {
+    const moved = this._wishlistItems()
+      .filter(item => cart.addItem(productOfWishlistItem(item), item.quantity))
+      .map(item => item.id);
+    if (moved.length > 0) {
+      this._wishlistItems.update(items => items.filter(item => !moved.includes(item.id)));
+      this.saveToStorage();
+    }
+    return moved.length;
   }
 
   clearWishlist(): void {

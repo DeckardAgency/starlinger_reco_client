@@ -67,6 +67,11 @@
                   <div class="checkout__shipping-address-static">{{ view.state.shippingAddressText }}</div>
                 } @else if (view.state.loading) {
                   <div class="checkout__shipping-address-static checkout__shipping-address-static--empty">Loading addresses...</div>
+                } @else if (view.state.addressLoadFailed) {
+                  <div class="checkout__group-warning checkout__address-error" role="alert">
+                    <span>Could not load the addresses of this customer.</span>
+                    <button type="button" class="checkout__retry-btn" (click)="retryAddresses(view.group.clientId)">Try again</button>
+                  </div>
                 } @else {
                   <div class="checkout__group-warning" role="alert">
                     No delivery address is on file for this customer. The order cannot be placed until one is added.
@@ -200,7 +205,6 @@
           maxlength="100"
           placeholder="e.g. your PO number (optional)"
           (input)="onReferenceChange($any($event.target).value)"
-          placeholder="#0001"
         >
       </div>
 
@@ -221,6 +225,13 @@
           } @else {
             <div class="checkout__shipping-address-static">{{ shippingAddress() }}</div>
           }
+        </div>
+      }
+
+      @if (!isAgent && addressLoadFailed()) {
+        <div class="checkout__error checkout__address-error" role="alert">
+          <span>Could not load your addresses.</span>
+          <button type="button" class="checkout__retry-btn" (click)="retryAddresses()">Try again</button>
         </div>
       }
 

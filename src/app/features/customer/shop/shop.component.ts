@@ -3,7 +3,7 @@ import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterModule } from '@angular/router';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
-import { forkJoin, Subject, of } from 'rxjs';
+import { Subject, of } from 'rxjs';
 import { debounceTime, distinctUntilChanged, switchMap, map, catchError, tap } from 'rxjs/operators';
 import { BreadcrumbsComponent, BreadcrumbItem } from '@app/ui-kit/molecules/breadcrumbs/breadcrumbs.component';
 import { ToastComponent } from '@app/ui-kit/molecules/toast/toast.component';
@@ -26,6 +26,7 @@ import { LinkedProducts, Product, ProductGroup, ProductsCollection } from '@core
 import { environment } from '@env/environment';
 import { LoggerService } from '@services/logger.service';
 import { formatEuro } from '@utils/format-utils';
+import { wishlistEntryFor } from '@core/models/wishlist.model';
 
 // Filter group interface for UI
 interface FilterGroup {
@@ -184,7 +185,6 @@ export class ShopComponent implements OnInit, AfterViewInit, OnDestroy {
     if (this.isMobile()) {
       this.viewMode.set('list');
     }
-    this.loadData();
 
     // Server-side search with debounce
     this.searchSubject.pipe(
@@ -243,6 +243,11 @@ export class ShopComponent implements OnInit, AfterViewInit, OnDestroy {
       }
     });
 
+    // The first list goes through the same stream as searches, so a search typed
+    // before it arrives cancels it instead of being overwritten by it.
+    this.reloadProducts();
+    this.loadProductGroups();
+
     // Connected parts of the open panel: one switchMap'd stream, so a fast re-select (or a
     // customer switch) cancels the previous request; cleared up front so stale rows never show.
     this.linkedRequest.pipe(
@@ -285,30 +290,10 @@ export class ShopComponent implements OnInit, AfterViewInit, OnDestroy {
     }
   }
 
-  private loadData(): void {
-    this.isLoading.set(true);
-    const query = this.searchQuery() || undefined;
-
-    // Load products and product groups in parallel
-    forkJoin({
-      products: this.productService.getProducts(1, this.itemsPerPage, query),
-      groups: this.productGroupService.getProductGroups()
-    }).subscribe({
-      next: ({ products, groups }) => {
-        const shopProducts = products.member.map(product => this.mapProductToShopProduct(product));
-        this.products.set(shopProducts);
-        this.totalItems.set(products.totalItems);
-        this.currentPage.set(1);
-
-        const filterGroups = groups.member.map(group => this.mapProductGroupToFilterGroup(group));
-        this.productGroups.set(filterGroups);
-
-        this.isLoading.set(false);
-      },
-      error: (error) => {
-        this.logger.error('Failed to load data:', error);
-        this.isLoading.set(false);
-      }
+  private loadProductGroups(): void {
+    this.productGroupService.getProductGroups().subscribe({
+      next: (groups) => this.productGroups.set(groups.member.map(group => this.mapProductGroupToFilterGroup(group))),
+      error: (error) => this.logger.error('Failed to load product groups:', error)
     });
   }
 
@@ -462,15 +447,7 @@ export class ShopComponent implements OnInit, AfterViewInit, OnDestroy {
     this.products.set(updated);
 
     if (!wasInWishlist) {
-      this.wishlistService.addItem({
-        productId: product.id,
-        productCode: product.code,
-        productName: product.name,
-        imageUrl: product.image,
-        price: product.price,
-        quantity: 1,
-        isFavorite: true
-      });
+      this.wishlistService.addItem(wishlistEntryFor(product));
     } else {
       const wishlistItem = this.wishlistService.wishlistItems().find(i => i.productCode === product.code);
       if (wishlistItem) {
@@ -577,15 +554,7 @@ export class ShopComponent implements OnInit, AfterViewInit, OnDestroy {
   addToWishlist(): void {
     const product = this.selectedProduct();
     if (product) {
-      this.wishlistService.addItem({
-        productId: product.id,
-        productCode: product.code,
-        productName: product.name,
-        imageUrl: product.image,
-        price: product.price,
-        quantity: 1,
-        isFavorite: true
-      });
+      this.wishlistService.addItem(wishlistEntryFor(product));
       // Mark as favorite in the product list too
       const updated = this.products().map(p =>
         p.id === product.id ? { ...p, isFavorite: true } : p

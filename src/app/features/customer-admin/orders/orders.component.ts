@@ -23,6 +23,9 @@ import { LoggerService } from '@services/logger.service';
 /** Shown in a table cell that has no value. */
 const EMPTY_CELL = '-';
 
+/** Rows per page of the list. */
+const PAGE_SIZE = 30;
+
 interface OrderHistoryItem {
   id: number;
   type: 'order';
@@ -185,6 +188,21 @@ export class OrdersComponent implements AfterViewInit, OnInit {
   // Total count
   totalCount = computed(() => this.orders().length);
 
+  // Paging over the filtered list
+  readonly pageSize = PAGE_SIZE;
+  private requestedPage = signal(1);
+  /** The requested page, clamped so removing the last row of a page falls back to the previous one. */
+  currentPage = computed(() => {
+    const lastPage = Math.max(1, Math.ceil(this.totalCount() / PAGE_SIZE));
+    return Math.min(this.requestedPage(), lastPage);
+  });
+  pagedOrders = computed(() => {
+    const start = (this.currentPage() - 1) * PAGE_SIZE;
+    return this.orders().slice(start, start + PAGE_SIZE);
+  });
+  showingFrom = computed(() => (this.currentPage() - 1) * PAGE_SIZE + 1);
+  showingTo = computed(() => this.showingFrom() + this.pagedOrders().length - 1);
+
   // Page title based on route context
   pageTitle = computed(() => {
     const filter = this.routeFilter();
@@ -274,11 +292,18 @@ export class OrdersComponent implements AfterViewInit, OnInit {
   private loadData(): void {
     this.isLoading.set(true);
 
-    this.orderService.getOrders().subscribe({
-      next: (response) => {
+    // Drafts are a server-side filter; the archive flag is not, so the other
+    // pages load the whole collection and split it in the `orders` computed.
+    const filter = this.routeFilter();
+    const filters = filter === 'drafts' ? { isDraft: true }
+      : filter === 'archive' ? {}
+      : { isDraft: false };
+
+    this.orderService.getAllOrders(filters).subscribe({
+      next: (orders) => {
         // Display order (latest first + column sorting) is applied in the
         // `orders` computed, not here.
-        const rows = response.orders.map(order => this.mapOrderToHistoryItem(order));
+        const rows = orders.map(order => this.mapOrderToHistoryItem(order));
         this.allOrders.set(rows);
         // Agent/agency view: only show the on-behalf column when it carries data
         const showOnBehalf = rows.some(r => r.onBehalfOf !== EMPTY_CELL);
@@ -375,15 +400,23 @@ export class OrdersComponent implements AfterViewInit, OnInit {
 
   onTabChange(tabId: string): void {
     this.activeTab.set(tabId);
+    this.requestedPage.set(1);
   }
 
   onSearchChange(query: string): void {
     this.searchQuery.set(query);
+    this.requestedPage.set(1);
   }
 
   onSortChange(event: SortEvent): void {
     this.sortColumn.set(event.column);
     this.sortDirection.set(event.direction);
+    this.requestedPage.set(1);
+  }
+
+  onPageChange(page: number): void {
+    this.requestedPage.set(page);
+    this.closeDropdown();
   }
 
   onExport(): void {

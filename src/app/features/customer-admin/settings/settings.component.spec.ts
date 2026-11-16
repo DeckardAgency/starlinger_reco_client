@@ -176,7 +176,6 @@ describe('SettingsComponent (customer admin)', () => {
     }));
 
     it('sends the profile PATCH as a merge patch, the only PATCH format the API accepts', fakeAsync(() => {
-      pending('Likely defect: UserService sends PATCH with Content-Type application/ld+json (API Platform answers 415)');
       setup();
       click('Edit');
 

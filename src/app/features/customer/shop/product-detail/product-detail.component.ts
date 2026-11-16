@@ -20,6 +20,7 @@ import { LinkedProducts, Product } from '@core/models';
 import { environment } from '@env/environment';
 import { LoggerService } from '@services/logger.service';
 import { formatEuro } from '@utils/format-utils';
+import { wishlistEntryFor } from '@core/models/wishlist.model';
 
 interface ProductDetail extends ShopProduct {
   technicalDescription?: string;
@@ -280,15 +281,7 @@ export class ProductDetailComponent implements OnInit {
   addToWishlist(): void {
     const product = this.product();
     if (product) {
-      this.wishlistService.addItem({
-        productId: product.id,
-        productCode: product.code,
-        productName: product.name,
-        imageUrl: product.image,
-        price: product.price,
-        quantity: 1,
-        isFavorite: true
-      });
+      this.wishlistService.addItem(wishlistEntryFor(product));
     }
   }
 
@@ -307,15 +300,7 @@ export class ProductDetailComponent implements OnInit {
     this.replacementProducts.update(toggle);
 
     if (!wasInWishlist) {
-      this.wishlistService.addItem({
-        productId: product.id,
-        productCode: product.code,
-        productName: product.name,
-        imageUrl: product.image,
-        price: product.price,
-        quantity: 1,
-        isFavorite: true
-      });
+      this.wishlistService.addItem(wishlistEntryFor(product));
     } else {
       const wishlistItem = this.wishlistService.wishlistItems().find(i => i.productCode === product.code);
       if (wishlistItem) {

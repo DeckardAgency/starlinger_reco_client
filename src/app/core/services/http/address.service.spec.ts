@@ -65,15 +65,13 @@ describe('AddressService', () => {
       expect(result).toEqual([]);
     });
 
-    it('logs a failed request and emits an empty list instead of an error', () => {
-      let result: ClientAddress[] | undefined;
-      let failed = false;
+    it('logs a failed request and propagates the error, so a failed load is not mistaken for "no addresses"', () => {
+      let error: HttpErrorResponse | undefined;
 
-      service.getAddressesByClient(7).subscribe({ next: r => (result = r), error: () => (failed = true) });
+      service.getAddressesByClient(7).subscribe({ next: () => fail('expected an error'), error: e => (error = e) });
       httpMock.expectOne(`${api}/clients/7/addresses`).flush(null, { status: 403, statusText: 'Forbidden' });
 
-      expect(failed).toBeFalse();
-      expect(result).toEqual([]);
+      expect(error?.status).toBe(403);
       expect(loggerSpy.error).toHaveBeenCalledWith('Error loading addresses:', jasmine.any(HttpErrorResponse));
     });
   });

@@ -15,6 +15,10 @@ class TestHttpService extends BaseHttpService {
     return this.postWithJsonLd(url, body);
   }
 
+  testPatch(url: string, body: unknown) {
+    return this.patchAsMergePatch(url, body);
+  }
+
   testBuildParams(params: Record<string, string | number | boolean | undefined | null>) {
     return this.buildParams(params);
   }
@@ -61,6 +65,24 @@ describe('BaseHttpService', () => {
 
   afterEach(() => {
     httpMock.verify();
+  });
+
+  describe('patchAsMergePatch', () => {
+    it('sends the body as a JSON merge patch and asks for JSON-LD back', () => {
+      const testUrl = `${apiUrl}/test/1`;
+      let result: unknown;
+
+      service.testPatch(testUrl, { name: 'New' }).subscribe(r => (result = r));
+
+      const req = httpMock.expectOne(testUrl);
+      expect(req.request.method).toBe('PATCH');
+      expect(req.request.headers.get('Content-Type')).toBe('application/merge-patch+json');
+      expect(req.request.headers.get('Accept')).toBe('application/ld+json');
+      expect(req.request.body).toEqual({ name: 'New' });
+      req.flush({ id: 1, name: 'New' });
+
+      expect(result).toEqual({ id: 1, name: 'New' });
+    });
   });
 
   describe('getWithJsonLd', () => {

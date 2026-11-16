@@ -117,6 +117,20 @@ describe('OrdersComponent', () => {
     return Array.from(el.querySelectorAll('th .data-table__header-text')).map(h => h.textContent!.trim());
   }
 
+  function footerInfo(): string {
+    return el.querySelector('.table-footer__info')!.textContent!.trim();
+  }
+
+  function goToPage(label: string): void {
+    const page = Array.from(el.querySelectorAll<HTMLButtonElement>('.ui-pagination__page'))
+      .find(b => b.textContent!.trim() === label);
+    if (!page) {
+      throw new Error(`No pager button for page ${label}`);
+    }
+    page.click();
+    harness.detectChanges();
+  }
+
   function tabLabels(): string[] {
     return Array.from(el.querySelectorAll('.ui-tabs__tab-label')).map(t => t.textContent!.trim());
   }
@@ -186,8 +200,32 @@ describe('OrdersComponent', () => {
       expect(el.querySelector('.data-table__cell--empty')).not.toBeNull();
     }));
 
+    it('asks for the largest page size and, on the orders page, for submitted orders only', fakeAsync(() => {
+      configure();
+      const req = open('/customer/orders');
+
+      expect(req.request.params.get('itemsPerPage')).toBe('100');
+      expect(req.request.params.get('isDraft')).toBe('false');
+      req.flush({ member: [], totalItems: 0 });
+    }));
+
+    it('asks the API for drafts only on the drafts page', fakeAsync(() => {
+      configure();
+      const req = open('/customer/orders/drafts');
+
+      expect(req.request.params.get('isDraft')).toBe('true');
+      req.flush({ member: [], totalItems: 0 });
+    }));
+
+    it('sends no draft filter on the archive page', fakeAsync(() => {
+      configure();
+      const req = open('/customer/orders/archive');
+
+      expect(req.request.params.has('isDraft')).toBeFalse();
+      req.flush({ member: [], totalItems: 0 });
+    }));
+
     it('shows orders beyond the first API page', fakeAsync(() => {
-      pending('Defect: only page 1 (30 orders) is ever requested, the rest of the order history is unreachable');
       configure();
       const firstPage = Array.from({ length: 30 }, (_, i) => order({ id: 100 - i }));
       open('/customer/orders').flush({
@@ -199,7 +237,64 @@ describe('OrdersComponent', () => {
         .flush({ member: [order({ id: 70 })], totalItems: 31 });
       harness.detectChanges();
 
-      expect(rowIds()).toContain('70');
+      // 31 orders: the list shows 30 per page, the oldest one is on the second page.
+      expect(rowIds().length).toBe(30);
+      expect(footerInfo()).toBe('Showing 1 to 30 from 31 results');
+
+      goToPage('2');
+
+      expect(rowIds()).toEqual(['70']);
+      expect(footerInfo()).toBe('Showing 31 to 31 from 31 results');
+    }));
+  });
+
+  describe('paging', () => {
+    const many = (count: number, overrides: Partial<Order> = {}) =>
+      Array.from({ length: count }, (_, i) => order({ id: i + 1, ...overrides }));
+
+    it('shows no pager when the list fits on one page', fakeAsync(() => {
+      configure();
+      openWith('/customer/orders', many(30));
+
+      expect(el.querySelector('ui-pagination')).toBeNull();
+      expect(footerInfo()).toBe('Showing 1 to 30 from 30 results');
+    }));
+
+    it('returns to the first page when the tab changes', fakeAsync(() => {
+      configure();
+      openWith('/customer/orders', [...many(40), ...Array.from({ length: 35 }, (_, i) => order({ id: 100 + i, status: 'delivered' }))]);
+      goToPage('3');
+      expect(footerInfo()).toBe('Showing 61 to 75 from 75 results');
+
+      clickTab('Completed');
+
+      expect(footerInfo()).toBe('Showing 1 to 30 from 35 results');
+      expect(rowIds()[0]).toBe('134');
+    }));
+
+    it('returns to the first page when the search text changes', fakeAsync(() => {
+      configure();
+      openWith('/customer/orders', many(65));
+      goToPage('3');
+
+      search('ord-1');
+
+      // ORD-1 and ORD-10 to ORD-19
+      expect(footerInfo()).toBe('Showing 1 to 11 from 11 results');
+    }));
+
+    it('falls back to the previous page when the last row of the last page is archived', fakeAsync(() => {
+      configure();
+      openWith('/customer/orders', many(31));
+      goToPage('2');
+      expect(rowIds()).toEqual(['1']);
+
+      runAction(1, 'Archive');
+      httpMock.expectOne(`${ORDERS_URL}/1`).flush(order({ id: 1, isArchived: true }));
+      harness.detectChanges();
+
+      expect(rowIds().length).toBe(30);
+      expect(footerInfo()).toBe('Showing 1 to 30 from 30 results');
     }));
   });
 
@@ -594,7 +689,6 @@ describe('OrdersComponent', () => {
     }));
 
     it('limits the export to archived orders on the archive page', fakeAsync(() => {
-      pending('Defect: the archive filter is dropped by OrderService.exportOrdersToExcel, every order is exported');
       configure();
       openWith('/customer/orders/archive');
 

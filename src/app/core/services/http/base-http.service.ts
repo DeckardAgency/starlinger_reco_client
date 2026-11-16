@@ -43,11 +43,13 @@ export abstract class BaseHttpService {
   }
 
   /**
-   * PATCH request with JSON-LD headers
+   * PATCH request as a JSON merge patch: the only PATCH format the API accepts.
    */
-  protected patchWithJsonLd<T>(url: string, body: unknown): Observable<T> {
+  protected patchAsMergePatch<T>(url: string, body: unknown): Observable<T> {
     return this.http.patch<T>(url, body, {
-      headers: this.getJsonLdHeaders()
+      headers: new HttpHeaders()
+        .set('Content-Type', 'application/merge-patch+json')
+        .set('Accept', 'application/ld+json')
     });
   }
 

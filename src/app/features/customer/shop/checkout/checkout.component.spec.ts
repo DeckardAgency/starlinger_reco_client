@@ -35,6 +35,7 @@ const AGENT_NO_ADDRESS_MESSAGE =
   'A customer in your cart has no active delivery address. Please ask your Starlinger contact to add one before placing the order.';
 const SHIPPING_FAILED_MESSAGE =
   'Shipping cost could not be calculated. Please review your delivery address before placing the order.';
+const ADDRESS_LOAD_FAILED_MESSAGE = 'The delivery addresses could not be loaded. Please try again.';
 const NO_METHOD_MESSAGE =
   'No payment or delivery method is available right now. Please try again later or contact support.';
 
@@ -344,7 +345,6 @@ describe('CheckoutComponent', () => {
     });
 
     it('tells the user that the addresses could not be loaded when the address request fails', () => {
-      pending('AddressService.getAddressesByClient swallows HTTP errors, so a failed load is reported as "no delivery address"');
       setup({ cart: [line(P1, 2)] });
       init();
       httpMock.expectOne(addressesUrl(5)).flush('fail', { status: 500, statusText: 'Server Error' });
@@ -353,6 +353,39 @@ describe('CheckoutComponent', () => {
 
       expect(notification.error).toHaveBeenCalledWith('Could not load your addresses. Please try again.');
       expect(notice()).not.toBe(NO_ADDRESS_MESSAGE);
+      expect(notice()).toBe(ADDRESS_LOAD_FAILED_MESSAGE);
+      expect(text('.checkout__address-error')).toBe('Could not load your addresses. Try again');
+      expect(placeOrderButton().disabled).toBeTrue();
+    });
+
+    it('loads the addresses again on "Try again" and unblocks the order once they arrive', () => {
+      setup({ cart: [line(P1, 2), line(P2, 1)] });
+      init();
+      httpMock.expectOne(addressesUrl(5)).flush('fail', { status: 500, statusText: 'Server Error' });
+      flushTypes();
+      fixture.detectChanges();
+
+      (el().querySelector('.checkout__retry-btn') as HTMLButtonElement).click();
+      flushAddresses(5, [BILLING, SHIPPING]);
+      flushDeliveryCost(40, 2.5, 25.5);
+      fixture.detectChanges();
+
+      expect(el().querySelector('.checkout__address-error')).toBeNull();
+      expect(el().querySelector('.checkout__notice')).toBeNull();
+      expect(placeOrderButton().disabled).toBeFalse();
+    });
+
+    it('blocks the order instead of charging 0,00 when the delivery address has no country', () => {
+      setup({ cart: [line(P1, 2), line(P2, 1)] });
+      init();
+      flushAddresses(5, [BILLING, address(12, { country: undefined })]);
+      flushTypes();
+      fixture.detectChanges();
+
+      httpMock.expectNone(r => r.url === DELIVERY_COST_URL);
+      expect(summaryRows()).toContain('Shipping & handling Shipping unavailable');
+      expect(placeOrderButton().disabled).toBeTrue();
+      expect(notice()).toBe(SHIPPING_FAILED_MESSAGE);
     });
   });
 
@@ -792,7 +825,6 @@ describe('CheckoutComponent', () => {
     });
 
     it('keeps the last requested delivery cost when responses arrive out of order', () => {
-      pending('calculateGroupDeliveryCost does not cancel the previous request, so a late older response overwrites the newer cost');
       initWithTwoAddresses();
 
       component.onShippingAddressChange(13);
@@ -800,7 +832,8 @@ describe('CheckoutComponent', () => {
       const forSecond = expectDeliveryCost(41, 2.5);
       const forFirst = expectDeliveryCost(40, 2.5);
       forFirst.flush({ totalShippingCost: 25.5 });
-      forSecond.flush({ totalShippingCost: 40 });
+      // The superseded request is cancelled, so its response can never arrive.
+      expect(forSecond.cancelled).toBeTrue();
 
       expect(component.selectedShippingAddressId()).toBe(12);
       expect(component.shippingCost()).toBe(25.5);
@@ -1081,6 +1114,30 @@ describe('CheckoutComponent', () => {
 
       component.onPlaceOrder();
       httpMock.expectNone(CHECKOUT_URL);
+    });
+
+    it('offers a retry in the section of a customer whose addresses could not be loaded', () => {
+      setup({ cart: [line(P1, 2, CLIENT_7), line(P2, 1, CLIENT_9)], user: user([USER_ROLES.CLIENT_AGENT]) });
+      init();
+      flushAddresses(7, [address(71)]);
+      httpMock.expectOne(addressesUrl(9)).flush('fail', { status: 500, statusText: 'Server Error' });
+      flushTypes();
+      flushDeliveryCost(40, 1, 10);
+      fixture.detectChanges();
+
+      const footers = el().querySelectorAll('.checkout__group-footer');
+      expect(footers[0].querySelector('.checkout__address-error')).toBeNull();
+      expect(textOf(footers[1].querySelector('.checkout__address-error'))).toBe('Could not load the addresses of this customer. Try again');
+      expect(notice()).toBe(ADDRESS_LOAD_FAILED_MESSAGE);
+      expect(placeOrderButton().disabled).toBeTrue();
+
+      (footers[1].querySelector('.checkout__retry-btn') as HTMLButtonElement).click();
+      flushAddresses(9, [address(91, { country: { id: 41, name: 'Switzerland', code: 'CH' } })]);
+      flushDeliveryCost(41, 1.5, 12.5);
+      fixture.detectChanges();
+
+      expect(el().querySelector('.checkout__address-error')).toBeNull();
+      expect(placeOrderButton().disabled).toBeFalse();
     });
 
     it('blocks the order and marks the customer whose shipping cost could not be calculated', () => {

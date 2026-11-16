@@ -193,17 +193,87 @@ describe('OrderService', () => {
       expect(result?.totalPages).toBe(1);
     });
 
-    it('logs a failed request and emits an empty page instead of an error', () => {
+    it('sends the requested page size', () => {
       setup();
-      let result: TransformedOrdersResponse | undefined;
-      let failed = false;
 
-      service.getOrders(4).subscribe({ next: r => (result = r), error: () => (failed = true) });
+      service.getOrders(1, undefined, undefined, {}, { itemsPerPage: 100 }).subscribe();
+
+      const req = httpMock.expectOne(r => r.url === ordersUrl);
+      expect(paramsOf(req)).toEqual({ page: ['1'], itemsPerPage: ['100'] });
+      req.flush({ member: [], totalItems: 0 });
+    });
+
+    it('logs a failed request and propagates the error so the page can tell failure from empty', () => {
+      setup();
+      let error: HttpErrorResponse | undefined;
+
+      service.getOrders(4).subscribe({ next: () => fail('expected an error'), error: e => (error = e) });
       httpMock.expectOne(r => r.url === ordersUrl).flush('boom', { status: 500, statusText: 'Server Error' });
 
-      expect(failed).toBeFalse();
-      expect(result).toEqual({ orders: [], totalOrders: 0, pagination: {}, currentPage: 4, totalPages: 1 });
-      expect(loggerSpy.error).toHaveBeenCalledWith('API error:', jasmine.any(HttpErrorResponse));
+      expect(error?.status).toBe(500);
+      expect(loggerSpy.error).toHaveBeenCalledWith('Error loading orders:', jasmine.any(HttpErrorResponse));
+    });
+  });
+
+  describe('getAllOrders', () => {
+    const nextView = (page: number) => ({
+      '@id': `/api/v1/orders?page=${page}`,
+      '@type': 'PartialCollectionView',
+      next: `/api/v1/orders?page=${page + 1}`,
+    });
+
+    it('follows the next link until the collection is exhausted and joins the pages', () => {
+      setup();
+      let result: Order[] | undefined;
+
+      service.getAllOrders({ isDraft: false }).subscribe(r => (result = r));
+
+      const first = httpMock.expectOne(r => r.url === ordersUrl && r.params.get('page') === '1');
+      expect(paramsOf(first)).toEqual({ page: ['1'], itemsPerPage: ['100'], isDraft: ['false'] });
+      first.flush({ member: [order(1), order(2)], totalItems: 5, view: nextView(1) });
+      httpMock.expectOne(r => r.url === ordersUrl && r.params.get('page') === '2')
+        .flush({ member: [order(3), order(4)], totalItems: 5, view: nextView(2) });
+      expect(result).toBeUndefined();
+      const last = httpMock.expectOne(r => r.url === ordersUrl && r.params.get('page') === '3');
+      expect(last.request.params.get('isDraft')).toBe('false');
+      last.flush({ member: [order(5)], totalItems: 5 });
+
+      expect(result).toEqual([order(1), order(2), order(3), order(4), order(5)]);
+    });
+
+    it('sends no draft filter unless one is given', () => {
+      setup();
+
+      service.getAllOrders().subscribe();
+
+      const req = httpMock.expectOne(r => r.url === ordersUrl);
+      expect(req.request.params.has('isDraft')).toBeFalse();
+      req.flush({ member: [], totalItems: 0 });
+    });
+
+    it('stops on an empty page even when it still advertises a next page', () => {
+      setup();
+      let result: Order[] | undefined;
+
+      service.getAllOrders().subscribe(r => (result = r));
+      httpMock.expectOne(r => r.url === ordersUrl).flush({ member: [], totalItems: 0, view: nextView(1) });
+
+      expect(result).toEqual([]);
+    });
+
+    it('fails as a whole when a later page fails', () => {
+      setup();
+      let error: HttpErrorResponse | undefined;
+      let result: Order[] | undefined;
+
+      service.getAllOrders().subscribe({ next: r => (result = r), error: e => (error = e) });
+      httpMock.expectOne(r => r.url === ordersUrl && r.params.get('page') === '1')
+        .flush({ member: [order(1)], totalItems: 2, view: nextView(1) });
+      httpMock.expectOne(r => r.url === ordersUrl && r.params.get('page') === '2')
+        .flush('boom', { status: 502, statusText: 'Bad Gateway' });
+
+      expect(result).toBeUndefined();
+      expect(error?.status).toBe(502);
     });
   });
 
@@ -476,7 +546,6 @@ describe('OrderService', () => {
     });
 
     it('sends the archive filter when exporting archived orders', () => {
-      pending('exportOrdersToExcel ignores filters.isArchived, so the archive export is not limited to archived orders');
       setup();
       // Same shape as the filters object the orders page builds for its archive tab.
       const filters: { status?: string[]; isDraft?: boolean; isArchived?: boolean } = { isArchived: true };

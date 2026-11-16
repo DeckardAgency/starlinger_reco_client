@@ -1,4 +1,4 @@
-import { Component, ChangeDetectionStrategy, Input, Output, EventEmitter, computed, signal } from '@angular/core';
+import { Component, ChangeDetectionStrategy, Input, Output, EventEmitter, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 
 export type PaginationSize = 'sm' | 'md' | 'lg';
@@ -30,11 +30,12 @@ export class PaginationComponent {
 
   private _currentPage = signal(1);
 
-  protected totalPages = computed(() =>
-    Math.ceil(this.totalItems / this.itemsPerPage)
-  );
+  // Plain methods, not computed(): the inputs they read are not signals.
+  protected totalPages(): number {
+    return Math.ceil(this.totalItems / this.itemsPerPage);
+  }
 
-  protected visiblePages = computed(() => {
+  protected visiblePages(): number[] {
     const total = this.totalPages();
     const current = this._currentPage();
     const max = this.maxVisiblePages;
@@ -58,10 +59,15 @@ export class PaginationComponent {
     }
 
     return Array.from({ length: end - start + 1 }, (_, i) => start + i);
-  });
+  }
 
-  protected isFirstPage = computed(() => this._currentPage() === 1);
-  protected isLastPage = computed(() => this._currentPage() === this.totalPages());
+  protected isFirstPage(): boolean {
+    return this._currentPage() === 1;
+  }
+
+  protected isLastPage(): boolean {
+    return this._currentPage() === this.totalPages();
+  }
 
   goToPage(page: number): void {
     if (page < 1 || page > this.totalPages() || page === this._currentPage()) {

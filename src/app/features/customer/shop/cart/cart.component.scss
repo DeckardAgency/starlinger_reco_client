@@ -65,6 +65,11 @@
 
   &__summary-value {
     @include customer.summary-value;
+
+    &--error {
+      color: #b91c1c;
+      font-weight: 600;
+    }
   }
 
   &__actions {

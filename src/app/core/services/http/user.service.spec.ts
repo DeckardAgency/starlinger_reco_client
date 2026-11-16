@@ -127,8 +127,6 @@ describe('UserService', () => {
     });
 
     it('sends the patch as a merge patch', () => {
-      pending('updateUser sends Content-Type application/ld+json; the API accepts PATCH only as application/merge-patch+json');
-
       service.updateUser('4', { firstName: 'Anna' }).subscribe();
 
       const req = httpMock.expectOne(`${usersUrl}/4`);
@@ -162,8 +160,6 @@ describe('UserService', () => {
     });
 
     it('sends the patch as a merge patch', () => {
-      pending('changeOwnPassword sends Content-Type application/ld+json; the API accepts PATCH only as application/merge-patch+json');
-
       service.changeOwnPassword('4', 'Old-pass1', 'New-pass2').subscribe();
 
       const req = httpMock.expectOne(`${usersUrl}/4`);

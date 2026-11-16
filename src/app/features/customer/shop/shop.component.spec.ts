@@ -388,7 +388,6 @@ describe('ShopComponent', () => {
     }));
 
     it('keeps the results of a search that was started before the initial list arrived', fakeAsync(() => {
-      pending('the initial load is not part of the cancellable request stream, so its late response overwrites newer search results');
       setup();
       fixture.detectChanges();
       const initial = listRequest();

@@ -61,21 +61,10 @@ export class WishlistComponent {
   }
 
   onAddToCart(): void {
-    const items = this.wishlistItems();
-    for (const item of items) {
-      this.cartService.addItem({
-        id: item.productId,
-        code: item.productCode,
-        name: item.productName,
-        price: item.price,
-        image: item.imageUrl,
-        isFavorite: true,
-        group: '',
-        // Wishlist entries carry no stock info; the checkout and the API re-check it.
-        inStock: true
-      }, item.quantity);
+    // Nothing moved: the cart has said why, and the entries are still here.
+    if (this.wishlistService.moveToCart(this.cartService) === 0) {
+      return;
     }
-    this.wishlistService.clearWishlist();
     this.closeWishlist();
     this.cartService.openCart();
   }

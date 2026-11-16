@@ -159,7 +159,6 @@ describe('WishlistComponent', () => {
   }));
 
   it('keeps the wishlist when the cart refuses the products of an agent without a selected customer', fakeAsync(() => {
-    pending('onAddToCart ignores the result of CartService.addItem and clears the wishlist although nothing was added');
     setup([wish(1), wish(2)], true);
 
     component.onAddToCart();

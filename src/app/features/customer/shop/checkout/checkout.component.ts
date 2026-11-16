@@ -1,7 +1,8 @@
-import { Component, ChangeDetectionStrategy, signal, computed, inject, OnInit } from '@angular/core';
+import { Component, ChangeDetectionStrategy, signal, computed, inject, OnInit, OnDestroy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Params, Router, RouterModule } from '@angular/router';
+import { Subscription } from 'rxjs';
 import { BreadcrumbsComponent, BreadcrumbItem } from '@app/ui-kit/molecules/breadcrumbs/breadcrumbs.component';
 import { QuantitySelectorComponent } from '@app/ui-kit/molecules/quantity-selector/quantity-selector.component';
 import { FavoriteButtonComponent } from '@app/ui-kit/atoms/favorite-button/favorite-button.component';
@@ -23,6 +24,7 @@ import { CheckoutPayload } from '@core/models/order.model';
 import { ShopProduct } from '@core/models/shop-product.model';
 import { LoggerService } from '@services/logger.service';
 import { formatEuro } from '@utils/format-utils';
+import { wishlistEntryFor } from '@core/models/wishlist.model';
 
 export interface CheckoutItem {
   id: string;
@@ -62,6 +64,8 @@ export interface GroupCheckoutState {
   loading: boolean;
   /** True when the delivery cost could not be calculated (blocks order placement). */
   error: boolean;
+  /** True when the addresses could not be loaded: not the same as having none on file. */
+  addressLoadFailed: boolean;
 }
 
 /** State of a group whose addresses have not been loaded yet. */
@@ -75,7 +79,8 @@ const PENDING_GROUP_STATE: GroupCheckoutState = {
   taxPercent: 0,
   shippingCost: 0,
   loading: true,
-  error: false
+  error: false,
+  addressLoadFailed: false
 };
 
 @Component({
@@ -95,7 +100,7 @@ const PENDING_GROUP_STATE: GroupCheckoutState = {
   styleUrls: ['./checkout.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush
 })
-export class CheckoutComponent implements OnInit {
+export class CheckoutComponent implements OnInit, OnDestroy {
   private readonly logger = inject(LoggerService).createLogger('CheckoutComponent');
 
   private router = inject(Router);
@@ -124,6 +129,9 @@ export class CheckoutComponent implements OnInit {
    * single -1 entry for the whole cart.
    */
   groupStates = signal<Record<number, GroupCheckoutState>>({});
+
+  /** The delivery-cost request in flight per group, so a newer one can replace it. */
+  private deliveryCostRequests = new Map<number, Subscription>();
 
   breadcrumbItems: BreadcrumbItem[] = [
     { label: 'Cart', route: '/customer/shop/cart' }
@@ -202,6 +210,8 @@ export class CheckoutComponent implements OnInit {
   // True when any group's delivery cost could not be calculated. We must NOT show
   // €0 (it understates the total) and must block order placement until resolved.
   deliveryCostError = computed(() => this.groupViews().some(({ state }) => state.error));
+  /** True when any group's addresses could not be loaded. */
+  addressLoadFailed = computed(() => this.groupViews().some(({ state }) => state.addressLoadFailed));
 
   /** First cart line whose product is out of stock; the API rejects such orders. */
   unavailableItem = computed(() => this.cartItems().find(item => item.product.inStock === false) ?? null);
@@ -237,6 +247,9 @@ export class CheckoutComponent implements OnInit {
     const unavailable = this.unavailableItem();
     if (unavailable) {
       return `${unavailable.product.code} is currently not available. Remove it from the cart to place the order.`;
+    }
+    if (this.addressLoadFailed()) {
+      return 'The delivery addresses could not be loaded. Please try again.';
     }
     if (this.deliveryCostError()) {
       return 'Shipping cost could not be calculated. Please review your delivery address before placing the order.';
@@ -339,15 +352,7 @@ export class CheckoutComponent implements OnInit {
     this.cartService.toggleFavorite(item.id);
 
     if (!wasInWishlist) {
-      this.wishlistService.addItem({
-        productId: item.product.id,
-        productCode: item.product.code,
-        productName: item.product.name,
-        imageUrl: item.product.image,
-        price: item.product.price,
-        quantity: 1,
-        isFavorite: true
-      });
+      this.wishlistService.addItem(wishlistEntryFor(item.product));
     } else {
       const wishlistItem = this.wishlistService.wishlistItems().find(i => i.productCode === item.product.code);
       if (wishlistItem) {
@@ -376,6 +381,11 @@ export class CheckoutComponent implements OnInit {
    * a managed client's addresses to its agent). Defaults the shipping address to
    * the first active delivery address, which also prices the group's delivery.
    */
+  /** Retry of a failed address load, for one group. */
+  retryAddresses(groupId: number = OWN_COMPANY_GROUP): void {
+    this.loadGroupAddresses(groupId);
+  }
+
   private loadGroupAddresses(groupId: number): void {
     const clientId = groupId === OWN_COMPANY_GROUP
       ? this.authService.getCurrentUser()?.client?.id
@@ -385,7 +395,7 @@ export class CheckoutComponent implements OnInit {
       return;
     }
 
-    this.patchGroupState(groupId, { loading: true });
+    this.patchGroupState(groupId, { loading: true, addressLoadFailed: false });
     this.addressService.getAddressesByClient(clientId).subscribe({
       next: (addresses) => {
         const billing = addresses.find(a => a.isBilling && a.isActive);
@@ -406,7 +416,7 @@ export class CheckoutComponent implements OnInit {
       error: (err) => {
         // Without this the spinner ("...") would stick forever on failure.
         this.logger.error('Failed to load shipping addresses:', err);
-        this.patchGroupState(groupId, { loading: false });
+        this.patchGroupState(groupId, { loading: false, addressLoadFailed: true });
         this.notification.error('Could not load your addresses. Please try again.');
       }
     });
@@ -437,7 +447,9 @@ export class CheckoutComponent implements OnInit {
     if (countryId) {
       this.calculateGroupDeliveryCost(groupId);
     } else {
-      this.patchGroupState(groupId, { loading: false });
+      // Delivery is priced per country: without one there is no cost, and 0,00 must not pass for it.
+      this.deliveryCostRequests.get(groupId)?.unsubscribe();
+      this.patchGroupState(groupId, { error: true, shippingCost: 0, loading: false });
     }
   }
 
@@ -482,7 +494,9 @@ export class CheckoutComponent implements OnInit {
 
     const weight = this.weightOf(group.items);
     this.patchGroupState(groupId, { loading: true });
-    this.deliveryCostService.calculateDeliveryCost(countryId, weight).subscribe({
+    // Only the latest request of a group counts: a late older response must not overwrite a newer cost.
+    this.deliveryCostRequests.get(groupId)?.unsubscribe();
+    this.deliveryCostRequests.set(groupId, this.deliveryCostService.calculateDeliveryCost(countryId, weight).subscribe({
       next: (result) => {
         // Do not display the fallback €0: flag the failure so the summary
         // shows "unavailable" and order placement is blocked.
@@ -492,9 +506,13 @@ export class CheckoutComponent implements OnInit {
       },
       error: (err) => {
         this.logger.error('Failed to calculate delivery cost:', err);
-        this.patchGroupState(groupId, { error: true, loading: false });
+        this.patchGroupState(groupId, { error: true, shippingCost: 0, loading: false });
       }
-    });
+    }));
+  }
+
+  ngOnDestroy(): void {
+    this.deliveryCostRequests.forEach(request => request.unsubscribe());
   }
 
   /** Discount badge text; only meaningful for a reduction (callers hide it otherwise). */
