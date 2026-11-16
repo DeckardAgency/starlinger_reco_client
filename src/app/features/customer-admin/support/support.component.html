@@ -100,24 +100,30 @@
       (closed)="onCloseDrawer()"
     >
       <div class="drawer-form">
-        <ui-form-field label="Subject" [required]="true">
+        @if (formErrors().form; as formError) {
+          <div class="form-error" role="alert">{{ formError }}</div>
+        }
+
+        <ui-form-field label="Subject" [required]="true" [error]="formErrors().subject || ''">
           <ui-input
             [(ngModel)]="formData.subject"
+            (ngModelChange)="clearFieldError('subject')"
             placeholder="Brief description of your issue"
           ></ui-input>
         </ui-form-field>
 
-        <ui-form-field label="Urgency">
+        <ui-form-field label="Urgency" [error]="formErrors().urgency || ''">
           <ui-select
             [(ngModel)]="formData.urgency"
             [options]="urgencyOptions"
           ></ui-select>
         </ui-form-field>
 
-        <ui-form-field label="Message" [required]="true">
+        <ui-form-field label="Message" [required]="true" [error]="formErrors().message || ''">
           <textarea
             class="message-textarea"
             [(ngModel)]="formData.message"
+            (ngModelChange)="clearFieldError('message')"
             placeholder="Describe your issue in detail..."
             rows="6"
           ></textarea>
@@ -125,7 +131,7 @@
 
         <div class="drawer-actions">
           <ui-button variant="ghost" (click)="onCloseDrawer()">Cancel</ui-button>
-          <ui-button variant="primary" (click)="onSubmitTicket()">Submit Ticket</ui-button>
+          <ui-button variant="primary" [disabled]="isSubmitting()" (click)="onSubmitTicket()">Submit Ticket</ui-button>
         </div>
       </div>
     </ui-drawer>

@@ -187,7 +187,6 @@ describe('UsersComponent (customer admin)', () => {
     }));
 
     it('shows a user the API reports as inactive with the Inactive status', fakeAsync(() => {
-      pending('Defect: the list ignores isActive from the API, every user is shown as Active after a reload');
       setup([apiUser({ id: 9, firstName: 'Ina', lastName: 'Active', isActive: false })]);
 
       expect(cells('Ina Active')[4]).toBe('Inactive');
@@ -203,7 +202,6 @@ describe('UsersComponent (customer admin)', () => {
     }));
 
     it('filters the list by name or e-mail address as the user types in the search field', fakeAsync(() => {
-      pending('Defect: the filter reads a plain field inside a computed signal, so typing in the search box never changes the list');
       setup();
       const input = el.querySelector<HTMLInputElement>('.search-input__field')!;
 
@@ -213,6 +211,17 @@ describe('UsersComponent (customer admin)', () => {
 
       expect(rows().length).toBe(1);
       expect(rows()[0].cells[0].textContent).toContain('John Smith');
+
+      input.value = 'DOE';
+      input.dispatchEvent(new Event('input'));
+      render();
+      expect(rows().length).toBe(1);
+      expect(rows()[0].cells[0].textContent).toContain('Jane Doe');
+
+      input.value = '';
+      input.dispatchEvent(new Event('input'));
+      render();
+      expect(rows().length).toBe(2);
     }));
 
     it('offers Edit, Deactivate and Delete for a user', fakeAsync(() => {
@@ -224,7 +233,7 @@ describe('UsersComponent (customer admin)', () => {
 
   describe('adding a user', () => {
     it('opens an empty form and states the free active user slots', fakeAsync(() => {
-      setup();
+      setup([JANE, JOHN], admin({ maxActiveUsers: 5 }));
 
       openAddDrawer();
 
@@ -235,12 +244,36 @@ describe('UsersComponent (customer admin)', () => {
     }));
 
     it('derives the free slots from the active user limit of the company', fakeAsync(() => {
-      pending('Defect: the limit is hard-coded to 5 and ignores client.maxActiveUsers');
       setup([JANE, JOHN], admin({ maxActiveUsers: 10 }));
 
       openAddDrawer();
 
       expect(el.querySelector('.ui-drawer__panel .info-banner__text')!.textContent).toContain('8/10 active user slots available');
+    }));
+
+    it('takes the limit from the company in the user list when the profile does not carry it', fakeAsync(() => {
+      const company = { ...admin().client!, maxActiveUsers: 4 };
+      setup([{ ...JANE, client: company }, { ...JOHN, client: company }, apiUser({ id: 8, isActive: false, client: company })]);
+
+      openAddDrawer();
+
+      expect(el.querySelector('.ui-drawer__panel .info-banner__text')!.textContent).toContain('2/4 active user slots available');
+    }));
+
+    it('never shows a negative number of free slots', fakeAsync(() => {
+      setup([JANE, JOHN], admin({ maxActiveUsers: 1 }));
+
+      openAddDrawer();
+
+      expect(el.querySelector('.ui-drawer__panel .info-banner__text')!.textContent).toContain('0/1 active user slots available');
+    }));
+
+    it('shows no slot notice when the company has no active user limit', fakeAsync(() => {
+      setup();
+
+      openAddDrawer();
+
+      expect(el.querySelector('.ui-drawer__panel .info-banner')).toBeNull();
     }));
 
     it('posts the new user with split name, role and the own company', fakeAsync(() => {
@@ -403,7 +436,7 @@ describe('UsersComponent (customer admin)', () => {
     }));
 
     it('frees an active user slot', fakeAsync(() => {
-      setup();
+      setup([JANE, JOHN], admin({ maxActiveUsers: 5 }));
       runAction('John Smith', 'Deactivate');
       httpMock.expectOne(`${USERS_URL}/6`).flush(apiUser({ id: 6, isActive: false }));
       render();

@@ -10,7 +10,12 @@ import { FormFieldComponent } from '@app/ui-kit/molecules';
 import { InputComponent } from '@app/ui-kit/atoms/input/input.component';
 import { SelectComponent } from '@app/ui-kit/atoms/select/select.component';
 import { SupportTicketService } from '@core/services/http/support-ticket.service';
-import { SupportTicket } from '@core/models/support-ticket.model';
+import {
+  SupportTicket,
+  SupportTicketFormErrors,
+  supportTicketErrorsFrom,
+  validateSupportTicket
+} from '@core/models/support-ticket.model';
 import { LoggerService } from '@services/logger.service';
 
 // Display row: API ticket + precomputed labels (avoid per-row method calls in the template)
@@ -51,6 +56,10 @@ export class SupportComponent implements OnInit {
   tickets = signal<SupportTicketRow[]>([]);
   showCreateDrawer = signal(false);
   selectedTicket = signal<SupportTicketRow | null>(null);
+
+  /** Messages shown under the fields of the ticket form. */
+  formErrors = signal<SupportTicketFormErrors>({});
+  isSubmitting = signal(false);
 
   // Form data for new ticket
   formData = {
@@ -113,24 +122,45 @@ export class SupportComponent implements OnInit {
   }
 
   onSubmitTicket(): void {
+    if (this.isSubmitting()) {
+      return;
+    }
+    const errors = validateSupportTicket(this.formData);
+    this.formErrors.set(errors);
+    if (Object.keys(errors).length > 0) {
+      return;
+    }
+
     const ticketData = {
-      subject: this.formData.subject,
-      message: this.formData.message,
+      subject: this.formData.subject.trim(),
+      message: this.formData.message.trim(),
       urgency: this.formData.urgency,
       status: 'open' as const
     };
 
+    this.isSubmitting.set(true);
     this.supportTicketService.createSupportTicket(ticketData).subscribe({
       next: (newTicket) => {
-        // Add new ticket to the list
+        this.isSubmitting.set(false);
         this.tickets.update(tickets => [this.mapTicketToRow(newTicket), ...tickets]);
         this.onCloseDrawer();
         this.cdr.markForCheck();
       },
       error: (error) => {
         this.logger.error('Failed to create support ticket:', error);
+        this.isSubmitting.set(false);
+        // The form stays open with the typed text and says what the API objects to.
+        this.formErrors.set(supportTicketErrorsFrom(error));
+        this.cdr.markForCheck();
       }
     });
+  }
+
+  /** A field message disappears as soon as its field is edited. */
+  clearFieldError(field: 'subject' | 'message'): void {
+    if (this.formErrors()[field]) {
+      this.formErrors.update(errors => ({ ...errors, [field]: undefined }));
+    }
   }
 
   private mapTicketToRow(ticket: SupportTicket): SupportTicketRow {
@@ -145,6 +175,7 @@ export class SupportComponent implements OnInit {
   }
 
   private resetForm(): void {
+    this.formErrors.set({});
     this.formData = {
       subject: '',
       message: '',

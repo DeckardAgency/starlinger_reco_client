@@ -12,7 +12,7 @@
       [count]="totalCount()"
       addButtonLabel="Add user"
       [showSearch]="true"
-      [searchQuery]="searchQuery"
+      [searchQuery]="searchQuery()"
       (searchQueryChange)="onSearchChange($event)"
       (add)="onAddUser()"
     ></ui-list-header>
@@ -79,15 +79,17 @@
 >
   <div class="drawer-content">
     <!-- Info Banner -->
-    <div class="info-banner">
-      <div class="info-banner__icon">
-        <ui-icon name="info" size="md"></ui-icon>
+    @if (maxActiveUsers() !== null) {
+      <div class="info-banner">
+        <div class="info-banner__icon">
+          <ui-icon name="info" size="md"></ui-icon>
+        </div>
+        <div class="info-banner__text">
+          <span>{{ freeUserSlots() }}/{{ maxActiveUsers() }} active user slots available. If you need more active users send request to </span>
+          <a href="mailto:info@starlinger.com">info&#64;starlinger.com</a>
+        </div>
       </div>
-      <div class="info-banner__text">
-        <span>{{ 5 - activeUsersCount() }}/5 active user slots available. If you need more active users send request to </span>
-        <a href="mailto:info@starlinger.com">info&#64;starlinger.com</a>
-      </div>
-    </div>
+    }
 
     <!-- Form Fields -->
     <div class="form-fields">
@@ -146,15 +148,17 @@
 >
   <div class="drawer-content">
     <!-- Info Banner -->
-    <div class="info-banner">
-      <div class="info-banner__icon">
-        <ui-icon name="info" size="md"></ui-icon>
+    @if (maxActiveUsers() !== null) {
+      <div class="info-banner">
+        <div class="info-banner__icon">
+          <ui-icon name="info" size="md"></ui-icon>
+        </div>
+        <div class="info-banner__text">
+          <span>{{ freeUserSlots() }}/{{ maxActiveUsers() }} active user slots available. If you need more active users send request to </span>
+          <a href="mailto:info@starlinger.com">info&#64;starlinger.com</a>
+        </div>
       </div>
-      <div class="info-banner__text">
-        <span>{{ 5 - activeUsersCount() }}/5 active user slots available. If you need more active users send request to </span>
-        <a href="mailto:info@starlinger.com">info&#64;starlinger.com</a>
-      </div>
-    </div>
+    }
 
     <!-- Form Fields -->
     <div class="form-fields">

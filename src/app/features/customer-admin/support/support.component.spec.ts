@@ -104,6 +104,10 @@ describe('SupportComponent (customer admin)', () => {
     return httpMock.expectOne(r => r.url === TICKETS_URL && r.method === 'POST');
   }
 
+  function fieldErrors(): string[] {
+    return Array.from(el.querySelectorAll('.drawer-form .ui-form-field__error')).map(e => e.textContent!.trim());
+  }
+
   function detailRows(): Record<string, string> {
     const rows: Record<string, string> = {};
     el.querySelectorAll('.ticket-detail .detail-row').forEach(row => {
@@ -296,7 +300,6 @@ describe('SupportComponent (customer admin)', () => {
     }));
 
     it('sends nothing while the required subject and message are empty', fakeAsync(() => {
-      pending('Defect: an empty ticket is posted; the API rejection is only logged, the user sees no reaction');
       setup();
       click('New Ticket');
 
@@ -304,6 +307,71 @@ describe('SupportComponent (customer admin)', () => {
 
       httpMock.expectNone(r => r.method === 'POST');
       expect(drawerOpen()).toBeTrue();
+      expect(fieldErrors()).toEqual(['Subject is required', 'Message is required']);
+    }));
+
+    it('names a subject or message that is too short and sends nothing', fakeAsync(() => {
+      setup();
+      click('New Ticket');
+      fillForm('Hi', 'Too short');
+
+      click('Submit Ticket');
+
+      httpMock.expectNone(r => r.method === 'POST');
+      expect(fieldErrors()).toEqual([
+        'Subject must be between 3 and 255 characters long',
+        'Message must be at least 10 characters long'
+      ]);
+    }));
+
+    it('removes the message of a field once it is edited', fakeAsync(() => {
+      setup();
+      click('New Ticket');
+      click('Submit Ticket');
+
+      subjectInput().value = 'Screw worn out';
+      subjectInput().dispatchEvent(new Event('input'));
+      render();
+
+      expect(fieldErrors()).toEqual(['Message is required']);
+    }));
+
+    it('shows the messages of a 422 answer next to their fields and keeps the form open', fakeAsync(() => {
+      spyOn(console, 'error'); // the failure is logged
+      setup();
+
+      submitTicket().flush({
+        detail: 'subject: Subject is too generic\nmachine: Unknown machine',
+        violations: [
+          { propertyPath: 'subject', message: 'Subject is too generic' },
+          { propertyPath: 'machine', message: 'Unknown machine' }
+        ]
+      }, { status: 422, statusText: 'Unprocessable Content' });
+      render();
+
+      expect(drawerOpen()).toBeTrue();
+      expect(fieldErrors()).toEqual(['Subject is too generic']);
+      expect(el.querySelector('.form-error')!.textContent!.trim()).toBe('Unknown machine');
+    }));
+
+    it('tells the user when the ticket cannot be created for another reason', fakeAsync(() => {
+      spyOn(console, 'error'); // the failure is logged
+      setup();
+
+      submitTicket().flush({ detail: 'Server error' }, { status: 500, statusText: 'Server Error' });
+      render();
+
+      expect(el.querySelector('.form-error')!.textContent!.trim()).toBe('The ticket could not be created. Please try again.');
+    }));
+
+    it('sends the ticket once while the request is in flight', fakeAsync(() => {
+      setup();
+      const req = submitTicket();
+
+      click('Submit Ticket');
+
+      expect(httpMock.match(r => r.method === 'POST').length).toBe(0);
+      req.flush(ticket({ id: 9 }));
     }));
 
     it('discards the form on Cancel without sending anything', fakeAsync(() => {

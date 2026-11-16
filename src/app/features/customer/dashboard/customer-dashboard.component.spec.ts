@@ -345,7 +345,6 @@ describe('CustomerDashboardComponent', () => {
     }));
 
     it('offers only the urgencies the API accepts (low, medium, high)', fakeAsync(() => {
-      pending('Defect: the form offers "Critical", which the API rejects with a validation error');
       setup([]);
       openContactForm();
 

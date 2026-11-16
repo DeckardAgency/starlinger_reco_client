@@ -86,7 +86,7 @@ export class UsersComponent implements AfterViewInit, OnInit {
   @ViewChild('actionsTemplate') actionsTemplate!: TemplateRef<any>;
 
   // Search state
-  searchQuery = '';
+  searchQuery = signal('');
 
   // Loading state
   isLoading = signal(true);
@@ -133,7 +133,7 @@ export class UsersComponent implements AfterViewInit, OnInit {
 
   // Filtered users based on search
   users = computed(() => {
-    const query = this.searchQuery.toLowerCase();
+    const query = this.searchQuery().toLowerCase().trim();
     const all = this.allUsers();
 
     if (!query) {
@@ -151,6 +151,19 @@ export class UsersComponent implements AfterViewInit, OnInit {
 
   // Active users count
   activeUsersCount = computed(() => this.allUsers().filter(u => u.status === 'active').length);
+
+  /**
+   * Active-user limit of the company, or null when it has none or none is known
+   * (the slot notice is hidden then). Taken from the profile when it carries the
+   * limit, else from the company embedded in the user list.
+   */
+  maxActiveUsers = signal<number | null>(null);
+
+  /** Free active-user slots, or null without a known limit. */
+  freeUserSlots = computed(() => {
+    const limit = this.maxActiveUsers();
+    return limit === null ? null : Math.max(0, limit - this.activeUsersCount());
+  });
 
   ngOnInit(): void {
     this.loadUsers();
@@ -177,6 +190,9 @@ export class UsersComponent implements AfterViewInit, OnInit {
       next: (response) => {
         const users = response.member.map(user => this.mapUserToDisplay(user));
         this.allUsers.set(users);
+        const company = currentUser?.client;
+        const listed = response.member.find(user => user.client && (!company || user.client.id === company.id))?.client;
+        this.maxActiveUsers.set(company?.maxActiveUsers ?? listed?.maxActiveUsers ?? null);
         this.isLoading.set(false);
         this.cdr.markForCheck();
       },
@@ -192,6 +208,8 @@ export class UsersComponent implements AfterViewInit, OnInit {
     const name = `${user.firstName || ''} ${user.lastName || ''}`.trim() || user.email;
     const initials = this.getInitials(name);
     const role = this.mapRoleToDisplay(user.roles);
+    // Only an explicit false is inactive: older responses carry no flag.
+    const status = user.isActive === false ? 'inactive' : 'active';
 
     return {
       id: user.id,
@@ -200,12 +218,12 @@ export class UsersComponent implements AfterViewInit, OnInit {
       dateCreated: this.formatDate(user.createdAt || ''),
       role,
       email: user.email,
-      status: 'active', // Backend doesn't have isActive for users yet
+      status,
       transactions: user.orders?.length || 0,
       roleLabel: this.getRoleLabel(role),
       roleVariant: this.getRoleVariant(role),
-      statusLabel: this.getStatusLabel('active'),
-      statusVariant: this.getStatusVariant('active')
+      statusLabel: this.getStatusLabel(status),
+      statusVariant: this.getStatusVariant(status)
     };
   }
 
@@ -247,8 +265,7 @@ export class UsersComponent implements AfterViewInit, OnInit {
   }
 
   onSearchChange(query: string): void {
-    this.searchQuery = query;
-    this.cdr.markForCheck();
+    this.searchQuery.set(query);
   }
 
   onSortChange(event: SortEvent): void {
