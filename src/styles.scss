@@ -9,3 +9,21 @@ body {
   background-color: #f4f4f5;
   margin: 0;
 }
+
+// Alignment classes written by the admin's rich text editor. They are global
+// because the markup arrives through innerHTML, outside any component scope.
+.text-align-left {
+  text-align: left;
+}
+
+.text-align-center {
+  text-align: center;
+}
+
+.text-align-right {
+  text-align: right;
+}
+
+.text-align-justify {
+  text-align: justify;
+}
