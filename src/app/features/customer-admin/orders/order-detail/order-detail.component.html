@@ -34,6 +34,13 @@
           <ui-icon name="download" size="sm"></ui-icon>
           Download
         </ui-button>
+        @if (order()?.orderConfirmation; as confirmation) {
+          <ui-button variant="outline" (clicked)="onDownloadOrderConfirmation()">
+            <ui-icon name="file-text" size="sm"></ui-icon>
+            Order confirmation (PDF)
+            <span class="section-header__action-date">{{ confirmation.createdAt | date:'mediumDate' }}</span>
+          </ui-button>
+        }
       </div>
     </div>
 
@@ -230,5 +237,9 @@
     primaryLabel="Download"
     primaryIcon="download"
     (primaryClick)="onDownloadPdf()"
+    [showSecondary]="!!order()?.orderConfirmation"
+    secondaryLabel="Order confirmation"
+    secondaryIcon="file-text"
+    (secondaryClick)="onDownloadOrderConfirmation()"
   ></ui-mobile-footer>
 </div>
