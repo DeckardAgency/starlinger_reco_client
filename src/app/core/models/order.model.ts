@@ -41,6 +41,19 @@ export interface OrderLog {
     createdAt: string;
 }
 
+/** Kinds of documents Starlinger's ERP (abas) attaches to an order. */
+export type OrderDocumentType = 'order_confirmation';
+
+/** A downloadable order document, as listed in `Order.documents` (oldest first). */
+export interface OrderDocument {
+    id: number;
+    type: OrderDocumentType;
+    /** ISO 8601: when the document arrived from the ERP. */
+    createdAt: string;
+    /** API path serving the PDF (`/api/v1/orders/{id}/documents/{documentId}`). */
+    url: string;
+}
+
 /** API order statuses (snake_case as served). `paid` = payment received, no longer an open payment. */
 export type OrderStatus =
     | 'draft' | 'new' | 'in_process' | 'waiting_for_payment' | 'paid'
@@ -95,6 +108,10 @@ export interface Order {
     cancelledBy?: User;
     // Tax fields
     totalTax?: number;
+    /** Delivery cost, once known (e.g. from the ERP); null while not set. */
+    deliveryCost?: number | null;
+    /** Documents from the ERP (order confirmations); empty when none. */
+    documents?: OrderDocument[];
     // Archive flag
     isArchived?: boolean;
 }

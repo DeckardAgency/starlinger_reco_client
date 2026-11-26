@@ -1,7 +1,7 @@
 import { Component, ChangeDetectionStrategy, ChangeDetectorRef, signal, OnInit, OnDestroy, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule, ActivatedRoute, Router } from '@angular/router';
-import { Subject, takeUntil } from 'rxjs';
+import { Observable, Subject, takeUntil } from 'rxjs';
 
 import { BreadcrumbsComponent, BreadcrumbItem } from '@app/ui-kit/molecules/breadcrumbs/breadcrumbs.component';
 import { BadgeComponent, BadgeVariant } from '@app/ui-kit/atoms/badge/badge.component';
@@ -11,7 +11,7 @@ import { MobileFooterComponent } from '@app/ui-kit/molecules/mobile-footer/mobil
 import { OrderService } from '@core/services/http/order.service';
 import { CartService } from '@core/services/cart.service';
 import { AlertService } from '@core/services/alert.service';
-import { Order } from '@core/models/order.model';
+import { Order, OrderDocument } from '@core/models/order.model';
 
 // Display interfaces
 interface OrderDetailProduct {
@@ -71,6 +71,8 @@ interface OrderDetail {
   onBehalfOf?: string | null;
   /** Agent batch checkout: reference shared by the orders placed together */
   checkoutReference?: string | null;
+  /** Newest order confirmation from Starlinger's ERP, null while none has arrived. */
+  orderConfirmation?: OrderDocument | null;
 }
 
 @Component({
@@ -228,6 +230,7 @@ export class OrderDetailComponent implements OnInit, OnDestroy {
       trackingUrl: order.trackingUrl || null,
       dispatchedAt: (order as any).dispatchedAt ? this.formatDate((order as any).dispatchedAt) : null,
       paidAt: order.paidAt ?? null,
+      orderConfirmation: this.latestOrderConfirmation(order),
       trackingEvents: (((order as any).trackingEvents || []) as Array<any>).map(e => ({
         id: e.id,
         status: e.status,
@@ -237,6 +240,13 @@ export class OrderDetailComponent implements OnInit, OnDestroy {
         occurredAt: this.formatDateTime(e.occurredAt),
       })),
     };
+  }
+
+  /** The ERP may send a confirmation again (e.g. after a change): offer the newest. */
+  private latestOrderConfirmation(order: Order): OrderDocument | null {
+    return (order.documents ?? [])
+      .filter(d => d.type === 'order_confirmation')
+      .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt) || b.id - a.id)[0] ?? null;
   }
 
   formatTrackingStatus(status: string): string {
@@ -289,7 +299,22 @@ export class OrderDetailComponent implements OnInit, OnDestroy {
   onDownloadPdf(): void {
     const order = this.order();
     if (!order?.id) return;
-    this.orderService.exportOrderPdf(String(order.id)).subscribe({
+    this.openPdf(this.orderService.exportOrderPdf(String(order.id)), 'Failed to generate PDF.');
+  }
+
+  onDownloadOrderConfirmation(): void {
+    const order = this.order();
+    const confirmation = order?.orderConfirmation;
+    if (!order?.id || !confirmation) return;
+    this.openPdf(
+      this.orderService.getOrderDocument(String(order.id), confirmation.id),
+      'Failed to download the order confirmation.'
+    );
+  }
+
+  /** Opens a PDF response in a new tab (click handlers only, so always in the browser). */
+  private openPdf(pdf$: Observable<Blob>, errorMessage: string): void {
+    pdf$.subscribe({
       next: (blob) => {
         const url = window.URL.createObjectURL(blob);
         window.open(url, '_blank');
@@ -297,7 +322,7 @@ export class OrderDetailComponent implements OnInit, OnDestroy {
       },
       error: (err) => {
         console.error('Download failed:', err);
-        this.alertService.error('Failed to generate PDF.');
+        this.alertService.error(errorMessage);
       }
     });
   }

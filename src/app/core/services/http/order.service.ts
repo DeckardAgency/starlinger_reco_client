@@ -287,4 +287,20 @@ export class OrderService {
             }
         );
     }
+
+    /**
+     * Download a document of an order (abas order confirmation), as listed in
+     * the order's `documents`
+     */
+    getOrderDocument(orderId: string, documentId: number): Observable<Blob> {
+        return this.http.get(
+            `${this.apiUrl}/${orderId}/documents/${documentId}`,
+            {
+                headers: new HttpHeaders({
+                    'Accept': 'application/pdf'
+                }),
+                responseType: 'blob'
+            }
+        );
+    }
 }
