@@ -350,6 +350,13 @@ describe('OrdersComponent', () => {
       expect(text).toContain('Waiting for Payment');
     }));
 
+    it('shows items plus delivery as the order total', fakeAsync(() => {
+      configure();
+      openWith('/customer/orders', [order({ id: 13, totalAmount: 1234.5, deliveryCost: 40 })]);
+
+      expect(rowFor(13).textContent!).toContain('\u20ac1,274.50');
+    }));
+
     it('offers the Latest, Completed and Cancelled tabs', fakeAsync(() => {
       configure();
       openWith('/customer/orders');

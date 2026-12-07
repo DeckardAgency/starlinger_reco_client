@@ -359,6 +359,17 @@
     line-height: 20px;
     color: white;
   }
+
+  // The delivery line above the dark total: same layout, light.
+  &--delivery {
+    background: transparent;
+    border: 1px solid #e4e4e7;
+
+    .total-price-row__label,
+    .total-price-row__value {
+      color: #232323;
+    }
+  }
 }
 
 // Log Section

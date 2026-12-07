@@ -26,4 +26,9 @@ export interface ShopProduct {
   discountedPrice?: number;
   discountPercent?: number;
   hasDiscount?: boolean;
+  /**
+   * The lower price is the company's own price, not a campaign: shown like the
+   * old shop as "Your price" next to the "Regular price", without a percentage.
+   */
+  customerPrice?: boolean;
 }

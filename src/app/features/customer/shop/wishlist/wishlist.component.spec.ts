@@ -10,6 +10,7 @@ import { AgentClientSelectionService } from '@core/services/agent-client-selecti
 import { NotificationService } from '@core/services/notification.service';
 import { USER_ROLES } from '@core/models/auth.model';
 import { WishlistItem } from '@core/models/wishlist.model';
+import { OrderLimitService } from '@core/services/http/order-limit.service';
 
 const PIXEL = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
 
@@ -45,6 +46,7 @@ describe('WishlistComponent', () => {
     TestBed.configureTestingModule({
       imports: [WishlistComponent],
       providers: [
+        { provide: OrderLimitService, useValue: { ordered: () => 0, load: () => undefined, refresh: () => undefined, clear: () => undefined } },
         provideRouter([]),
         { provide: AuthService, useValue: auth },
         { provide: AgentClientSelectionService, useValue: { getSelectedClient: () => null, selectedClient$: of(null) } },

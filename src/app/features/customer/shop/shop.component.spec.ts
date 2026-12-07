@@ -18,6 +18,7 @@ import { LoggerService } from '@core/services/logger.service';
 import { ManagedClientResponse } from '@core/services/http/agent.service';
 import { USER_ROLES } from '@core/models/auth.model';
 import { Product } from '@core/models';
+import { OrderLimitService } from '@core/services/http/order-limit.service';
 
 const API = `${environment.apiBaseUrl}${environment.apiPath}`;
 const PRODUCTS_URL = `${API}/products`;
@@ -114,6 +115,7 @@ describe('ShopComponent', () => {
     TestBed.configureTestingModule({
       imports: [ShopComponent],
       providers: [
+        { provide: OrderLimitService, useValue: { ordered: () => 0, load: () => undefined, refresh: () => undefined, clear: () => undefined } },
         provideHttpClient(),
         provideHttpClientTesting(),
         provideRouter([]),
@@ -244,6 +246,7 @@ describe('ShopComponent', () => {
         hasDiscount: true,
         discountPercent: 10,
         discountedPrice: 108,
+        customerPrice: false,
         imageGallery: [],
         documents: []
       }]);

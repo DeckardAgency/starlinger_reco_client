@@ -196,6 +196,11 @@ export class CartComponent implements OnInit, OnDestroy {
     return sub > 0 ? sub + this.shippingCost() : 0;
   });
 
+  /** Most this line may hold now (order limit minus the company's last 14 days); never below what it holds. */
+  maxQuantity(item: CartItem): number {
+    return Math.max(this.cartService.maxQuantity(item.product, item.clientId), item.quantity);
+  }
+
   onQuantityChange(item: CartItem, quantity: number): void {
     this.cartService.updateQuantity(item.id, quantity);
     this.recalculateDeliveryCost();

@@ -96,7 +96,9 @@
             @if (product()!.discountPercent! > 0) {
               <div class="product-card__price-row">
                 <span class="product-card__price-label product-card__price-label--original">{{ formatPrice(product()!.price) }}</span>
-                <span class="product-card__discount-badge">-{{ product()!.discountPercent }}%</span>
+                @if (!product()!.customerPrice) {
+                  <span class="product-card__discount-badge">-{{ product()!.discountPercent }}%</span>
+                }
               </div>
               <div class="product-card__price-row">
                 <span class="product-card__price-label product-card__price-label--discounted">{{ formatPrice(product()!.discountedPrice!) }}</span>
@@ -111,7 +113,7 @@
                 [value]="quantity()"
                 [min]="product()?.qtyStep || 1"
                 [step]="product()?.qtyStep || 1"
-                [max]="product()?.quoteItemLimit || 999999"
+                [max]="maxQuantity(product())"
                 (quantityChange)="onQuantityChange($event)"
               ></ui-quantity-selector>
               <button

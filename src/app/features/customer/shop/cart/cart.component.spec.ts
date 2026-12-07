@@ -199,14 +199,14 @@ describe('CartComponent', () => {
       setup({ cart: [line(P1, 2), line(P2, 1)] });
       fixture.detectChanges();
 
-      expect(summaryRows()[0]).toBe('Shipping & handling ...');
+      expect(summaryRows()[1]).toBe('Delivery ...');
       flushAddresses([address(9, { isActive: false }), BILLING, SHIPPING]);
       flushDeliveryCost(40, 2.5, 25.5);
       fixture.detectChanges();
 
       expect(component.billingAddress()).toBe('Bill St 1, Vienna, Austria');
       expect(component.shippingAddress()).toBe('Ship St 2, Linz, Austria');
-      expect(summaryRows()).toEqual(['Shipping & handling € 25,50', 'Total € 225,50']);
+      expect(summaryRows()).toEqual(['Total items € 200,00', 'Delivery € 25,50', 'Total value without 20 % VAT € 225,50']);
     });
 
     it('totals the discounted prices plus shipping', () => {
@@ -219,7 +219,7 @@ describe('CartComponent', () => {
     it('shows zero shipping and total for an empty cart and disables checkout', () => {
       initReady([]);
 
-      expect(summaryRows()).toEqual(['Shipping & handling € 0,00', 'Total € 0,00']);
+      expect(summaryRows()).toEqual(['Total items € 0,00', 'Delivery € 0,00', 'Total value without 20 % VAT € 0,00']);
       expect(checkoutButton().disabled).toBeTrue();
       expect(cards().length).toBe(0);
     });
@@ -244,7 +244,7 @@ describe('CartComponent', () => {
       fixture.detectChanges();
 
       httpMock.expectNone(r => r.url === DELIVERY_COST_URL);
-      expect(summaryRows()).toEqual(['Shipping & handling € 0,00', 'Total € 180,00']);
+      expect(summaryRows()).toEqual(['Total items € 180,00', 'Delivery € 0,00', 'Total value without 20 % VAT € 180,00']);
     });
 
     it('prices no delivery when the delivery address has no country', () => {
@@ -255,7 +255,7 @@ describe('CartComponent', () => {
 
       httpMock.expectNone(r => r.url === DELIVERY_COST_URL);
       expect(component.isLoadingShipping()).toBeFalse();
-      expect(summaryRows()[0]).toBe('Shipping & handling Shipping unavailable');
+      expect(summaryRows()[1]).toBe('Delivery Shipping unavailable');
     });
 
     it('requests no addresses for a user without a company', () => {
@@ -263,7 +263,7 @@ describe('CartComponent', () => {
       fixture.detectChanges();
 
       httpMock.expectNone(ADDRESSES_URL);
-      expect(summaryRows()).toEqual(['Shipping & handling € 0,00', 'Total € 180,00']);
+      expect(summaryRows()).toEqual(['Total items € 180,00', 'Delivery € 0,00', 'Total value without 20 % VAT € 180,00']);
     });
 
     it('stops the shipping placeholder and shows an error toast when the address stream fails', () => {
@@ -283,8 +283,8 @@ describe('CartComponent', () => {
       httpMock.expectOne(r => r.url === DELIVERY_COST_URL).flush('fail', { status: 500, statusText: 'Server Error' });
       fixture.detectChanges();
 
-      expect(summaryRows()[0]).not.toBe('Shipping & handling € 0,00');
-      expect(summaryRows()).toEqual(['Shipping & handling Shipping unavailable', 'Total € 200,00']);
+      expect(summaryRows()[1]).not.toBe('Delivery € 0,00');
+      expect(summaryRows()).toEqual(['Total items € 200,00', 'Delivery Shipping unavailable', 'Total value without 20 % VAT € 200,00']);
     });
 
     it('shows the price again once a later calculation succeeds', () => {
@@ -298,7 +298,7 @@ describe('CartComponent', () => {
       flushDeliveryCost(40, 3, 30);
       fixture.detectChanges();
 
-      expect(summaryRows()[0]).toBe('Shipping & handling € 30,00');
+      expect(summaryRows()[1]).toBe('Delivery € 30,00');
     });
 
     it('keeps the cost of the latest quantity when two calculations overlap', () => {
@@ -312,7 +312,7 @@ describe('CartComponent', () => {
       fixture.detectChanges();
 
       expect(older.cancelled).toBeTrue();
-      expect(summaryRows()[0]).toBe('Shipping & handling € 35,00');
+      expect(summaryRows()[1]).toBe('Delivery € 35,00');
     });
   });
 
@@ -327,7 +327,7 @@ describe('CartComponent', () => {
       expect(cart.cartItems()[0].quantity).toBe(3);
       expect(storedCart()[0].quantity).toBe(3);
       expect(Array.from(cards()[0].querySelectorAll('.cart-item__price')).map(textOf)).toEqual(['€ 300,00', '€ 270,00']);
-      expect(summaryRows()).toEqual(['Shipping & handling € 30,00', 'Total € 320,00']);
+      expect(summaryRows()).toEqual(['Total items € 290,00', 'Delivery € 30,00', 'Total value without 20 % VAT € 320,00']);
     });
 
     it('lowers the quantity down to one and no further', () => {
@@ -374,7 +374,7 @@ describe('CartComponent', () => {
 
       expect(cart.cartItems().map(i => i.product.code)).toEqual(['P2']);
       expect(storedCart().length).toBe(1);
-      expect(summaryRows()).toEqual(['Shipping & handling € 15,00', 'Total € 35,00']);
+      expect(summaryRows()).toEqual(['Total items € 20,00', 'Delivery € 15,00', 'Total value without 20 % VAT € 35,00']);
     });
 
     it('disables checkout after the last line is removed', () => {
@@ -385,7 +385,7 @@ describe('CartComponent', () => {
       fixture.detectChanges();
 
       expect(checkoutButton().disabled).toBeTrue();
-      expect(summaryRows()).toEqual(['Shipping & handling € 0,00', 'Total € 0,00']);
+      expect(summaryRows()).toEqual(['Total items € 0,00', 'Delivery € 0,00', 'Total value without 20 % VAT € 0,00']);
     });
 
     it('tells the user when a typed quantity was adjusted to the order step', fakeAsync(() => {
@@ -455,7 +455,7 @@ describe('CartComponent', () => {
       initReady([line(P1, 2, CLIENT_7), line(P2, 1, CLIENT_9)], agent);
 
       expect(textOf(el().querySelector('.cart-sheet__count'))).toBe('3');
-      expect(summaryRows()).toEqual(['Shipping & handling € 25,50', 'Total € 225,50']);
+      expect(summaryRows()).toEqual(['Total items € 200,00', 'Delivery € 25,50', 'Total value without 20 % VAT € 225,50']);
     });
 
     it('renders a flat list without customer sections for a regular customer', () => {
