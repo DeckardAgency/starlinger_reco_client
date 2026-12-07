@@ -424,7 +424,7 @@ describe('CheckoutComponent', () => {
 
       expect(summaryRows()).toEqual([
         'Total weight 2.50 kg',
-        'Total items € 200,00',
+        'Subtotal € 200,00',
         'Delivery € 25,50',
         'Total value without 20 % VAT € 225,50'
       ]);
@@ -791,7 +791,7 @@ describe('CheckoutComponent', () => {
 
       expect(summaryRows()).toEqual([
         'Total weight 2.50 kg',
-        'Total items € 200,00',
+        'Subtotal € 200,00',
         'Delivery € 40,00',
         'Total value without 20 % VAT € 240,00'
       ]);
@@ -846,7 +846,7 @@ describe('CheckoutComponent', () => {
       expect((rowAt(0).querySelector('.checkout__cell--total')?.textContent ?? '').trim()).toBe('€ 270,00');
       expect(summaryRows()).toEqual([
         'Total weight 3.00 kg',
-        'Total items € 290,00',
+        'Subtotal € 290,00',
         'Delivery € 30,00',
         'Total value without 20 % VAT € 320,00'
       ]);
@@ -1009,7 +1009,7 @@ describe('CheckoutComponent', () => {
 
       expect(summaryRows()).toEqual([
         'Total weight 2.50 kg',
-        'Total items € 200,00',
+        'Subtotal € 200,00',
         'Delivery € 22,50',
         'Delivery for Client 7 € 10,00',
         'Delivery for Client 9 € 12,50',
@@ -1192,7 +1192,7 @@ describe('CheckoutComponent', () => {
       expect(texts('.checkout__group-header')).toEqual(['Customer: Client 7 (C7) 1']);
       expect(summaryRows()).toEqual([
         'Total weight 1.00 kg',
-        'Total items € 180,00',
+        'Subtotal € 180,00',
         'Delivery € 10,00',
         'Total value without 20 % VAT € 190,00'
       ]);
