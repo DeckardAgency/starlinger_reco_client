@@ -270,4 +270,20 @@ export class OrderService extends BaseHttpService {
             }
         );
     }
+
+    /**
+     * Download a document of an order (order confirmation from the ERP), as
+     * listed in the order's `documents`
+     */
+    getOrderDocument(orderId: string, documentId: number): Observable<Blob> {
+        return this.http.get(
+            `${this.ordersUrl}/${orderId}/documents/${documentId}`,
+            {
+                headers: new HttpHeaders({
+                    'Accept': 'application/pdf'
+                }),
+                responseType: 'blob'
+            }
+        );
+    }
 }

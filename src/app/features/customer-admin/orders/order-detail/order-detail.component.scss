@@ -51,8 +51,15 @@
 
   &__actions {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 8px;
+  }
+
+  // Arrival date next to the "Order confirmation (PDF)" label
+  &__action-date {
+    font-weight: 400;
+    color: #71717a;
   }
 }
 
