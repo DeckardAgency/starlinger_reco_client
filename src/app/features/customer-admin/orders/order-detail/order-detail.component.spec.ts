@@ -7,7 +7,7 @@ import { environment } from '@env/environment';
 import { AuthService } from '@core/auth/auth.service';
 import { CartService } from '@core/services/cart.service';
 import { AlertService } from '@core/services/alert.service';
-import { Order, OrderItem } from '@core/models/order.model';
+import { Order, OrderDocument, OrderItem } from '@core/models/order.model';
 import { OrderDetailComponent } from './order-detail.component';
 
 const ORDERS_URL = `${environment.apiBaseUrl}/api/v1/orders`;
@@ -61,6 +61,16 @@ function order(overrides: Partial<Order> = {}): Order {
       })
     ],
     logs: [],
+    ...overrides
+  };
+}
+
+function confirmation(overrides: Partial<OrderDocument> & { id: number }): OrderDocument {
+  return {
+    type: 'order_confirmation',
+    // No UTC offset, like the order dates above
+    createdAt: '2026-03-09T12:00:00',
+    url: `/api/v1/orders/42/documents/${overrides.id}`,
     ...overrides
   };
 }
@@ -390,6 +400,125 @@ describe('OrderDetailComponent', () => {
         expect(router.navigate).toHaveBeenCalledWith([`${base}/orders/archive`]);
       }));
     }
+  });
+
+  describe('order confirmation', () => {
+    function confirmationButton(): HTMLButtonElement | undefined {
+      return Array.from(el.querySelectorAll<HTMLButtonElement>('.section-header ui-button button'))
+        .find(b => b.textContent!.trim().startsWith('Order confirmation'));
+    }
+
+    function footerButton(): HTMLButtonElement | null {
+      return el.querySelector<HTMLButtonElement>('ui-mobile-footer .mobile-footer__btn--secondary');
+    }
+
+    it('is not offered while the order has no documents', fakeAsync(() => {
+      openWith(order({ documents: [] }));
+
+      expect(confirmationButton()).toBeUndefined();
+      expect(footerButton()).toBeNull();
+    }));
+
+    it('is not offered when the order comes without a document list', fakeAsync(() => {
+      openWith(order());
+
+      expect(confirmationButton()).toBeUndefined();
+      expect(footerButton()).toBeNull();
+    }));
+
+    it('is not offered for a document of another kind', fakeAsync(() => {
+      openWith(order({ documents: [{ ...confirmation({ id: 7 }), type: 'invoice' as OrderDocument['type'] }] }));
+
+      expect(confirmationButton()).toBeUndefined();
+      expect(footerButton()).toBeNull();
+    }));
+
+    it('is offered with its arrival date in the header and in the mobile footer', fakeAsync(() => {
+      openWith(order({ documents: [confirmation({ id: 7 })] }));
+
+      expect(confirmationButton()!.textContent!.replace(/\s+/g, ' ').trim()).toBe('Order confirmation (PDF) Mar 9, 2026');
+      expect(footerButton()!.textContent!.trim()).toBe('Order confirmation');
+      expect(button('Download')).toBeDefined();
+    }));
+
+    it('downloads the document and opens it in a new tab', fakeAsync(() => {
+      openWith(order({ documents: [confirmation({ id: 7 })] }));
+      spyOn(window.URL, 'createObjectURL').and.returnValue('blob:confirmation-pdf');
+      const revoke = spyOn(window.URL, 'revokeObjectURL');
+      const windowOpen = spyOn(window, 'open');
+
+      confirmationButton()!.click();
+
+      const req = httpMock.expectOne(`${ORDERS_URL}/42/documents/7`);
+      expect(req.request.method).toBe('GET');
+      expect(req.request.responseType).toBe('blob');
+      expect(req.request.headers.get('Accept')).toBe('application/pdf');
+      req.flush(new Blob(['%PDF']));
+
+      expect(windowOpen).toHaveBeenCalledOnceWith('blob:confirmation-pdf', '_blank');
+      expect(revoke).not.toHaveBeenCalled();
+      tick(60000);
+      expect(revoke).toHaveBeenCalledOnceWith('blob:confirmation-pdf');
+    }));
+
+    it('downloads the newest document when the ERP sent the confirmation more than once', fakeAsync(() => {
+      openWith(order({
+        documents: [
+          confirmation({ id: 7, createdAt: '2026-03-09T12:00:00' }),
+          confirmation({ id: 9, createdAt: '2026-03-11T08:30:00' }),
+          confirmation({ id: 8, createdAt: '2026-03-10T12:00:00' })
+        ]
+      }));
+      spyOn(window, 'open');
+
+      expect(confirmationButton()!.textContent).toContain('Mar 11, 2026');
+      confirmationButton()!.click();
+
+      httpMock.expectOne(`${ORDERS_URL}/42/documents/9`).flush(new Blob(['%PDF']));
+      tick(60000);
+    }));
+
+    it('takes the higher id when two documents arrived at the same moment', fakeAsync(() => {
+      openWith(order({ documents: [confirmation({ id: 12 }), confirmation({ id: 11 })] }));
+      spyOn(window, 'open');
+
+      confirmationButton()!.click();
+
+      httpMock.expectOne(`${ORDERS_URL}/42/documents/12`).flush(new Blob(['%PDF']));
+      tick(60000);
+    }));
+
+    it('downloads the document from the mobile footer as well', fakeAsync(() => {
+      openWith(order({ documents: [confirmation({ id: 7 })] }));
+      const windowOpen = spyOn(window, 'open');
+
+      footerButton()!.click();
+
+      httpMock.expectOne(`${ORDERS_URL}/42/documents/7`).flush(new Blob(['%PDF']));
+      expect(windowOpen).toHaveBeenCalledTimes(1);
+      tick(60000);
+    }));
+
+    it('tells the user when the document cannot be downloaded', fakeAsync(() => {
+      spyOn(console, 'error'); // the failure is logged
+      openWith(order({ documents: [confirmation({ id: 7 })] }));
+      const windowOpen = spyOn(window, 'open');
+
+      confirmationButton()!.click();
+      httpMock.expectOne(`${ORDERS_URL}/42/documents/7`).flush(new Blob(['error']), { status: 404, statusText: 'Not Found' });
+
+      expect(alerts.error).toHaveBeenCalledOnceWith('Failed to download the order confirmation.');
+      expect(windowOpen).not.toHaveBeenCalled();
+    }));
+
+    it('requests nothing when asked for a confirmation the order does not have', fakeAsync(() => {
+      openWith(order({ documents: [] }));
+
+      (harness.routeDebugElement!.componentInstance as OrderDetailComponent).onDownloadOrderConfirmation();
+
+      httpMock.expectNone(() => true);
+      expect(alerts.error).not.toHaveBeenCalled();
+    }));
   });
 
   it('reloads when the route switches to another order', fakeAsync(() => {

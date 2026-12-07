@@ -596,4 +596,33 @@ describe('OrderService', () => {
       expect(error?.status).toBe(404);
     });
   });
+
+  describe('getOrderDocument', () => {
+    it('requests one document of an order as a blob', () => {
+      setup();
+      const file = new Blob(['pdf'], { type: 'application/pdf' });
+      let result: Blob | undefined;
+
+      service.getOrderDocument('21', 7).subscribe(r => (result = r));
+
+      const req = httpMock.expectOne(`${ordersUrl}/21/documents/7`);
+      expect(req.request.method).toBe('GET');
+      expect(req.request.responseType).toBe('blob');
+      expect(req.request.headers.get('Accept')).toBe('application/pdf');
+      expect(req.request.params.keys()).toEqual([]);
+      req.flush(file);
+
+      expect(result).toBe(file);
+    });
+
+    it('propagates a failed document download to the caller', () => {
+      setup();
+      let error: HttpErrorResponse | undefined;
+
+      service.getOrderDocument('21', 7).subscribe({ next: () => fail('expected an error'), error: e => (error = e) });
+      httpMock.expectOne(`${ordersUrl}/21/documents/7`).flush(new Blob(['x']), { status: 404, statusText: 'Not Found' });
+
+      expect(error?.status).toBe(404);
+    });
+  });
 });
