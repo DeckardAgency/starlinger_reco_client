@@ -16,7 +16,7 @@ describe('AuthService (cookie auth)', () => {
   let httpMock: HttpTestingController;
   const meUrl = `${environment.apiBaseUrl}/api/me`;
   const loginUrl = `${environment.apiBaseUrl}/api/login_check`;
-  const logoutUrl = `${environment.apiBaseUrl}/api/logout`;
+  const logoutUrl = `${environment.apiBaseUrl}/api/token/refresh/logout`;
   const USER_KEY = 'currentUser';
 
   const meUser = {
@@ -103,7 +103,7 @@ describe('AuthService (cookie auth)', () => {
     expect(errored).toBeTrue();
   }));
 
-  it('logout posts to /api/logout and clears the user', fakeAsync(() => {
+  it('logout posts to /api/token/refresh/logout and clears the user', fakeAsync(() => {
     boot(200, meUser);
     expect(service.isAuthenticated()).toBeTrue();
     service.logout();
@@ -222,7 +222,7 @@ describe('AuthService (session lifecycle)', () => {
   let httpMock: HttpTestingController;
   const meUrl = `${environment.apiBaseUrl}/api/me`;
   const loginUrl = `${environment.apiBaseUrl}/api/login_check`;
-  const logoutUrl = `${environment.apiBaseUrl}/api/logout`;
+  const logoutUrl = `${environment.apiBaseUrl}/api/token/refresh/logout`;
   const forgotUrl = `${environment.apiBaseUrl}/api/auth/forgot-password`;
   const SESSION_KEYS = ['cart_items', 'wishlist_items', 'agentSelectedClient'];
 

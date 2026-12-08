@@ -288,7 +288,7 @@ describe('AuthInterceptor (token refresh against the real refresh endpoint)', ()
   [
     `${environment.apiBaseUrl}/api/login_check`,
     `${environment.apiBaseUrl}/api/token/refresh`,
-    `${environment.apiBaseUrl}/api/logout`
+    `${environment.apiBaseUrl}/api/token/refresh/logout`
   ].forEach(url => {
     it(`a 401 from ${url} is passed through without a refresh, logout or redirect`, () => {
       let status: number | undefined;
