@@ -99,15 +99,10 @@
       </div>
     }
 
+    <p class="drawer-hint">The new user gets an e-mail with a link to choose a password.</p>
+
     <!-- Form Fields -->
     <div class="form-fields">
-      <div class="form-field form-field--toggle">
-        <ui-toggle
-          [checked]="formData.isActive"
-          (toggleChange)="onToggleActive($event)"
-        ></ui-toggle>
-        <label class="toggle-label">Is active</label>
-      </div>
 
       <ui-form-field label="Full name">
         <ui-input

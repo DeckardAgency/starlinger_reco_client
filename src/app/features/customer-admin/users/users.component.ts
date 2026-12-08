@@ -37,7 +37,9 @@ interface CustomerAdminUser {
   initials: string;
   avatar?: string;
   dateCreated: string;
-  role: 'admin' | 'standard' | 'viewer';
+  role: 'admin' | 'standard';
+  /** The roles as stored: the screen manages only the two customer roles and keeps the rest. */
+  roles: string[];
   email: string;
   status: 'active' | 'inactive';
   transactions: number;
@@ -129,8 +131,8 @@ export class UsersComponent implements AfterViewInit, OnInit {
   ];
 
   // Role options for select
+  // Only roles that exist: a client admin grants the customer role or its own.
   roleOptions = [
-    { value: 'viewer', label: 'Viewer' },
     { value: 'standard', label: 'Regular' },
     { value: 'admin', label: 'Admin' }
   ];
@@ -226,6 +228,7 @@ export class UsersComponent implements AfterViewInit, OnInit {
       initials,
       dateCreated: this.formatDate(user.createdAt || ''),
       role,
+      roles: user.roles ?? [],
       email: user.email,
       status,
       transactions: user.orders?.length || 0,
@@ -250,7 +253,7 @@ export class UsersComponent implements AfterViewInit, OnInit {
     return `${day}-${month}-${year}`;
   }
 
-  private mapRoleToDisplay(roles: string[]): 'admin' | 'standard' | 'viewer' {
+  private mapRoleToDisplay(roles: string[]): 'admin' | 'standard' {
     if (!roles || roles.length === 0) return 'standard';
 
     // Check for admin roles
@@ -338,19 +341,32 @@ export class UsersComponent implements AfterViewInit, OnInit {
 
   onSaveUser(): void {
     const editingUser = this.editingUser();
-    const [firstName, ...lastNameParts] = this.formData.fullName.split(' ');
+    const [firstName, ...lastNameParts] = this.formData.fullName.trim().split(' ');
     const lastName = lastNameParts.join(' ');
 
-    const userData = {
-      firstName,
-      lastName,
-      email: this.formData.email,
-      roles: [this.mapRoleToApi(this.formData.role)]
-    };
-
     if (editingUser) {
-      // Update existing user
-      this.userService.updateUser(String(editingUser.id), userData).subscribe({
+      // Only what was changed: an untouched role, name or switch is not sent, so a name
+      // correction never rewrites a colleague's rights.
+      const changes: Partial<User> = {};
+      if (this.formData.fullName.trim() !== editingUser.name) {
+        changes.firstName = firstName;
+        changes.lastName = lastName;
+      }
+      if (this.formData.email !== editingUser.email) {
+        changes.email = this.formData.email;
+      }
+      if (this.formData.role !== editingUser.role) {
+        changes.roles = this.rolesWith(editingUser.roles, this.formData.role);
+      }
+      if (this.formData.isActive !== (editingUser.status === 'active')) {
+        changes.isActive = this.formData.isActive;
+      }
+      if (Object.keys(changes).length === 0) {
+        this.onCloseDrawer();
+        return;
+      }
+
+      this.userService.updateUser(String(editingUser.id), changes).subscribe({
         next: () => {
           this.loadUsers();
           this.onCloseDrawer();
@@ -361,16 +377,18 @@ export class UsersComponent implements AfterViewInit, OnInit {
         }
       });
     } else {
-      // Create new user
-      const currentUser = this.authService.getCurrentUser();
-      const createData = {
-        ...userData,
-        // API accepts client as IRI string, cast to bypass strict typing
-        client: (currentUser?.client?.['@id'] || currentUser?.client?.id) as any
+      // A new colleague is invited: the API attaches the invitation to the own company
+      // and the invitee chooses a password through the mailed link.
+      const invitation = {
+        firstName,
+        lastName,
+        email: this.formData.email,
+        roles: [this.mapRoleToApi(this.formData.role)]
       };
 
-      this.userService.createUser(createData as any).subscribe({
+      this.userService.inviteUser(invitation).subscribe({
         next: () => {
+          this.notification.success(`Invitation sent to ${invitation.email}`);
           this.loadUsers();
           this.onCloseDrawer();
         },
@@ -380,6 +398,12 @@ export class UsersComponent implements AfterViewInit, OnInit {
         }
       });
     }
+  }
+
+  /** Replaces the customer role the screen manages and keeps every other role (agent, finance). */
+  private rolesWith(stored: string[], role: string): string[] {
+    const kept = stored.filter(r => !['ROLE_USER', 'ROLE_CLIENT', 'ROLE_CLIENT_ADMIN'].includes(r));
+    return [...kept, this.mapRoleToApi(role)];
   }
 
   private mapRoleToApi(role: string): string {
@@ -448,7 +472,6 @@ export class UsersComponent implements AfterViewInit, OnInit {
   getRoleLabel(role: string): string {
     switch (role) {
       case 'admin': return 'Admin';
-      case 'viewer': return 'Viewer';
       default: return 'Standard';
     }
   }
@@ -456,7 +479,6 @@ export class UsersComponent implements AfterViewInit, OnInit {
   getRoleVariant(role: string): 'warning' | 'info' | 'secondary' {
     switch (role) {
       case 'admin': return 'warning';
-      case 'viewer': return 'secondary';
       default: return 'info';
     }
   }

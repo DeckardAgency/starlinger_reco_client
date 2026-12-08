@@ -49,6 +49,14 @@ export class UserService extends BaseHttpService {
   }
 
   /**
+   * Invite a colleague: the API attaches the invitation to the signed-in client admin's
+   * company and mails a link with which the invitee chooses a password.
+   */
+  inviteUser(data: { email: string; firstName: string; lastName: string; roles: string[] }): Observable<unknown> {
+    return this.postWithJsonLd<unknown>(this.buildUrl('user_invitations'), data);
+  }
+
+  /**
    * Update an existing user
    * @param id User UUID
    * @param userData Partial user data to update

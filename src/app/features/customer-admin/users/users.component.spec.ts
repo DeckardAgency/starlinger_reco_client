@@ -11,6 +11,7 @@ import { User } from '@core/models';
 import { UsersComponent } from './users.component';
 
 const USERS_URL = `${environment.apiBaseUrl}${environment.apiPath}/users`;
+const INVITATIONS_URL = `${environment.apiBaseUrl}${environment.apiPath}/user_invitations`;
 
 type ApiUser = Partial<User> & { id: number };
 
@@ -53,7 +54,7 @@ describe('UsersComponent (customer admin)', () => {
   /** Creates the page; the list request is left open. Call inside fakeAsync. */
   function create(currentUser: User = admin()): TestRequest {
     alerts = jasmine.createSpyObj<AlertService>('AlertService', ['confirm']);
-    notifications = jasmine.createSpyObj<NotificationService>('NotificationService', ['error']);
+    notifications = jasmine.createSpyObj<NotificationService>('NotificationService', ['error', 'success']);
     const auth = jasmine.createSpyObj<AuthService>('AuthService', ['getCurrentUser']);
     auth.getCurrentUser.and.returnValue(currentUser);
 
@@ -138,7 +139,7 @@ describe('UsersComponent (customer admin)', () => {
     return el.querySelector<HTMLInputElement>(`.ui-drawer__panel input[placeholder="${placeholder}"]`)!.value;
   }
 
-  function chooseRole(role: 'viewer' | 'standard' | 'admin'): void {
+  function chooseRole(role: 'standard' | 'admin'): void {
     const select = el.querySelector<HTMLSelectElement>('.ui-drawer__panel select')!;
     select.value = role;
     select.dispatchEvent(new Event('change'));
@@ -287,7 +288,7 @@ describe('UsersComponent (customer admin)', () => {
       expect(el.querySelector('.ui-drawer__panel .info-banner')).toBeNull();
     }));
 
-    it('posts the new user with split name, role and the own company', fakeAsync(() => {
+    it('invites the new user with split name and role; the API sets the company', fakeAsync(() => {
       setup();
       openAddDrawer();
       type('Type full name of the user', 'Mary Ann Miller');
@@ -296,17 +297,25 @@ describe('UsersComponent (customer admin)', () => {
 
       clickInDrawer('Add user');
 
-      const req = httpMock.expectOne(r => r.url === USERS_URL && r.method === 'POST');
+      const req = httpMock.expectOne(r => r.url === INVITATIONS_URL && r.method === 'POST');
       expect(req.request.body).toEqual({
         firstName: 'Mary',
         lastName: 'Ann Miller',
         email: 'mary@acme.example',
-        roles: ['ROLE_CLIENT_ADMIN'],
-        client: '/api/v1/clients/3'
+        roles: ['ROLE_CLIENT_ADMIN']
       });
       expect(req.request.headers.get('Content-Type')).toBe('application/ld+json');
-      req.flush(apiUser({ id: 7 }));
+      req.flush({ id: 9 });
+      expect(notifications.success).toHaveBeenCalledOnceWith('Invitation sent to mary@acme.example');
       expectList().flush({ member: [JANE, JOHN], totalItems: 2 });
+    }));
+
+    it('offers only the roles that exist', fakeAsync(() => {
+      setup();
+      openAddDrawer();
+
+      const options = Array.from(el.querySelectorAll<HTMLOptionElement>('.ui-drawer__panel select option')).map(o => o.value);
+      expect(options).not.toContain('viewer');
     }));
 
     it('creates a regular user with the customer role', fakeAsync(() => {
@@ -318,9 +327,9 @@ describe('UsersComponent (customer admin)', () => {
 
       clickInDrawer('Add user');
 
-      const req = httpMock.expectOne(r => r.url === USERS_URL && r.method === 'POST');
+      const req = httpMock.expectOne(r => r.url === INVITATIONS_URL && r.method === 'POST');
       expect(req.request.body.roles).toEqual(['ROLE_CLIENT']);
-      req.flush(apiUser({ id: 7 }));
+      req.flush({ id: 9 });
       expectList().flush({ member: [], totalItems: 0 });
     }));
 
@@ -331,7 +340,7 @@ describe('UsersComponent (customer admin)', () => {
       type('Type users email address', 'mary@acme.example');
       clickInDrawer('Add user');
 
-      httpMock.expectOne(r => r.url === USERS_URL && r.method === 'POST').flush(apiUser({ id: 7 }));
+      httpMock.expectOne(r => r.url === INVITATIONS_URL && r.method === 'POST').flush({ id: 9 });
       expectList().flush({
         member: [JANE, JOHN, apiUser({ id: 7, firstName: 'Mary', lastName: 'Miller', email: 'mary@acme.example' })],
         totalItems: 3
@@ -351,7 +360,7 @@ describe('UsersComponent (customer admin)', () => {
       type('Type users email address', 'jane@acme.example');
       clickInDrawer('Add user');
 
-      httpMock.expectOne(r => r.url === USERS_URL && r.method === 'POST').flush(
+      httpMock.expectOne(r => r.url === INVITATIONS_URL && r.method === 'POST').flush(
         { violations: [{ propertyPath: 'email', message: 'This e-mail address is already in use.' }] },
         { status: 422, statusText: 'Unprocessable Entity' }
       );
@@ -402,7 +411,6 @@ describe('UsersComponent (customer admin)', () => {
       expect(req.request.body).toEqual({
         firstName: 'Johnny',
         lastName: 'Smith',
-        email: 'john@acme.example',
         roles: ['ROLE_CLIENT_ADMIN']
       });
       req.flush(apiUser({ id: 6 }));
@@ -414,6 +422,55 @@ describe('UsersComponent (customer admin)', () => {
 
       expect(drawerTitle()).toBeNull();
       expect(cells('Johnny Smith')[2]).toBe('Admin');
+    }));
+
+    it('sends only the name when only the name was corrected, so the roles are not rewritten', fakeAsync(() => {
+      setup([JANE, apiUser({ id: 8, firstName: 'Fin', lastName: 'Ance', email: 'fin@acme.example', roles: ['ROLE_FINANCE'] })]);
+      runAction('Fin Ance', 'Edit');
+      type('Type full name of the user', 'Finn Ance');
+
+      clickInDrawer('Save changes');
+
+      const req = httpMock.expectOne(`${USERS_URL}/8`);
+      expect(req.request.body).toEqual({ firstName: 'Finn', lastName: 'Ance' });
+      req.flush(apiUser({ id: 8 }));
+      expectList().flush({ member: [], totalItems: 0 });
+    }));
+
+    it('keeps the roles it does not manage when the role is changed', fakeAsync(() => {
+      setup([JANE, apiUser({ id: 8, firstName: 'Ag', lastName: 'Ent', email: 'agent@acme.example', roles: ['ROLE_USER_CLIENT_AGENT', 'ROLE_CLIENT'] })]);
+      runAction('Ag Ent', 'Edit');
+      chooseRole('admin');
+
+      clickInDrawer('Save changes');
+
+      const req = httpMock.expectOne(`${USERS_URL}/8`);
+      expect(req.request.body).toEqual({ roles: ['ROLE_USER_CLIENT_AGENT', 'ROLE_CLIENT_ADMIN'] });
+      req.flush(apiUser({ id: 8 }));
+      expectList().flush({ member: [], totalItems: 0 });
+    }));
+
+    it('sends the active switch when it was changed', fakeAsync(() => {
+      setup([JANE, apiUser({ id: 8, firstName: 'Re', lastName: 'Turn', email: 'back@acme.example', isActive: false })]);
+      runAction('Re Turn', 'Edit');
+      fixture.componentInstance.onToggleActive(true);
+
+      clickInDrawer('Save changes');
+
+      const req = httpMock.expectOne(`${USERS_URL}/8`);
+      expect(req.request.body).toEqual({ isActive: true });
+      req.flush(apiUser({ id: 8 }));
+      expectList().flush({ member: [], totalItems: 0 });
+    }));
+
+    it('sends nothing when nothing was changed', fakeAsync(() => {
+      setup();
+      runAction('John Smith', 'Edit');
+
+      clickInDrawer('Save changes');
+
+      httpMock.expectNone(`${USERS_URL}/6`);
+      expect(drawerTitle()).toBeNull();
     }));
 
     it('keeps the form open when the update fails', fakeAsync(() => {
