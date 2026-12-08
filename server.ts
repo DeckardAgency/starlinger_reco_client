@@ -2,8 +2,10 @@ import { APP_BASE_HREF } from '@angular/common';
 import { CommonEngine } from '@angular/ssr/node';
 import express, { NextFunction, Request, Response } from 'express';
 import { fileURLToPath } from 'node:url';
+import { existsSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import bootstrap from './src/main.server';
+import { SSR_RENDERS_PER_ENGINE, SSR_RENDER_TIMEOUT_MS, shouldRenderOnServer } from './src/ssr-policy';
 
 // Content-Security-Policy and companion hardening headers. The app loads no inline
 // executable scripts, so script-src can stay 'self'. Angular hydration is enabled, but
@@ -59,6 +61,10 @@ export function app(): express.Express {
   const serverDistFolder = dirname(fileURLToPath(import.meta.url));
   const browserDistFolder = resolve(serverDistFolder, '../browser');
   const indexHtml = join(serverDistFolder, 'index.server.html');
+  // The client-only shell: what a path that is not rendered on the server gets.
+  const csrIndexHtml = existsSync(join(browserDistFolder, 'index.csr.html'))
+    ? join(browserDistFolder, 'index.csr.html')
+    : join(browserDistFolder, 'index.html');
 
   // CommonEngine rejects render URLs whose hostname isn't allowlisted (falls back
   // to CSR otherwise). Allow local hosts plus the canonical deployment origin.
@@ -71,7 +77,10 @@ export function app(): express.Express {
       console.warn(`[ssr] APP_ORIGIN is not a valid URL: ${appOrigin}`);
     }
   }
-  const commonEngine = new CommonEngine({ allowedHosts });
+  // The engine keeps every rendered path in memory; a fresh one after
+  // SSR_RENDERS_PER_ENGINE renders bounds that (see src/ssr-policy.ts).
+  let commonEngine = new CommonEngine({ allowedHosts });
+  let rendersOnEngine = 0;
 
   server.set('view engine', 'html');
   server.set('views', browserDistFolder);
@@ -102,13 +111,32 @@ export function app(): express.Express {
     },
   }));
 
-  // All regular routes use the Angular engine
+  // The app's own sections use the Angular engine; any other path gets the client
+  // shell with 404 (the app shows its not-found page) and never reaches the engine.
   server.get('**', (req, res, next) => {
+    if (!shouldRenderOnServer(req.path)) {
+      res.status(404).sendFile(csrIndexHtml);
+      return;
+    }
+
     const { protocol, originalUrl, baseUrl, headers } = req;
 
     // Prefer a configured, trusted origin over the client-supplied Host header, which
     // is attacker-controllable and could otherwise poison absolute URLs / caches.
     const origin = process.env['APP_ORIGIN'] ?? `${protocol}://${headers.host}`;
+
+    if (++rendersOnEngine > SSR_RENDERS_PER_ENGINE) {
+      commonEngine = new CommonEngine({ allowedHosts });
+      rendersOnEngine = 1;
+    }
+
+    // A render that hangs must not hold the request: the client shell answers instead.
+    let answered = false;
+    const timer = setTimeout(() => {
+      answered = true;
+      console.warn(`[ssr] Render of ${req.path} took longer than ${SSR_RENDER_TIMEOUT_MS} ms; sent the client shell`);
+      res.sendFile(csrIndexHtml);
+    }, SSR_RENDER_TIMEOUT_MS);
 
     commonEngine
       .render({
@@ -118,8 +146,18 @@ export function app(): express.Express {
         publicPath: browserDistFolder,
         providers: [{ provide: APP_BASE_HREF, useValue: baseUrl }],
       })
-      .then((html) => res.send(html))
-      .catch((err) => next(err));
+      .then((html) => {
+        clearTimeout(timer);
+        if (!answered) {
+          res.send(html);
+        }
+      })
+      .catch((err) => {
+        clearTimeout(timer);
+        if (!answered) {
+          next(err);
+        }
+      });
   });
 
   // Final error handler (must stay last, and keep its four arguments, which is how

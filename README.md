@@ -229,6 +229,13 @@ that response bodies never reach the console. Messages for the user go through
   others) are set in `server.ts`, not in the proxy. The policy allows no inline scripts;
   read the comment at the top of `server.ts` before changing hydration options.
 - Set `APP_ORIGIN`, `API_ORIGIN`, `PORT` and `NODE_ENV=production` for the process.
+- Server rendering is limited in `src/ssr-policy.ts`: only the app's own sections are
+  rendered on the server (other paths get the client shell with 404), a render that
+  takes longer than 10 seconds is answered with the shell, and the render engine is
+  replaced after 5,000 renders, because it keeps every rendered path in memory. The
+  proxy should still limit request rate, URL length and time per request, and the
+  service should run with a memory limit and automatic restart (for example
+  `MemoryMax=` and `Restart=always` in a systemd unit).
 - The build output directory is `dist/starlinger_reco_client`. It was called
   `dist/starlinger_inquiry_tool_client` before: a server set up for the old name must
   have the path in its deploy script and in the service that starts `server.mjs` (for
