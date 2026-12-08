@@ -1,5 +1,5 @@
-import { Component, ChangeDetectionStrategy, OnInit, signal, inject, DestroyRef } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, ChangeDetectionStrategy, OnInit, signal, inject, DestroyRef, PLATFORM_ID } from '@angular/core';
+import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { ActivatedRoute, RouterModule } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { HttpClient } from '@angular/common/http';
@@ -54,6 +54,7 @@ export class ResetPasswordComponent implements OnInit {
   private destroyRef = inject(DestroyRef);
   private http = inject(HttpClient);
   private route = inject(ActivatedRoute);
+  private platformId = inject(PLATFORM_ID);
 
   constructor(private loggerService: LoggerService) {
     this.logger = this.loggerService.createLogger('ResetPasswordComponent');
@@ -66,8 +67,15 @@ export class ResetPasswordComponent implements OnInit {
       return;
     }
 
-    this.http.get<{ valid?: boolean }>(
-      `${environment.apiBaseUrl}/api/auth/validate-reset-token/${encodeURIComponent(this.token)}`
+    // Checked in the browser only, with the token in the body: a server-side check would
+    // put the token into the SSR host's requests and logs, and URLs end up in access logs.
+    if (!isPlatformBrowser(this.platformId)) {
+      return;
+    }
+
+    this.http.post<{ valid?: boolean }>(
+      `${environment.apiBaseUrl}/api/auth/validate-reset-token`,
+      { token: this.token }
     ).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (res) => this.state.set(res?.valid === false ? 'invalid' : 'form'),
       error: () => this.state.set('invalid')

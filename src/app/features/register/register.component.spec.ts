@@ -42,7 +42,7 @@ describe('RegisterComponent', () => {
   /** Opens the page with a valid invitation, ready for the password form. */
   function openForm(invitation: object = INVITATION): void {
     open('/register?token=tok123');
-    httpMock.expectOne(`${VERIFY_URL}/tok123`).flush(invitation);
+    httpMock.expectOne(VERIFY_URL).flush(invitation);
     harness.detectChanges();
     tick();
     harness.detectChanges();
@@ -89,24 +89,27 @@ describe('RegisterComponent', () => {
     it('verifies the token from the link and shows a checking state meanwhile', fakeAsync(() => {
       open('/register?token=tok123');
 
-      const req = httpMock.expectOne(`${VERIFY_URL}/tok123`);
-      expect(req.request.method).toBe('GET');
+      const req = httpMock.expectOne(VERIFY_URL);
+      expect(req.request.method).toBe('POST');
+      expect(req.request.body).toEqual({ token: 'tok123' });
       expect(pageText()).toContain('Checking your invitation...');
       expect(el.querySelector('form')).toBeNull();
       req.flush(INVITATION);
     }));
 
-    it('URL-encodes the token in the verification request', fakeAsync(() => {
+    it('sends the token in the request body, never in the URL', fakeAsync(() => {
       open(`/register?token=${encodeURIComponent('a/b c?d')}`);
 
-      httpMock.expectOne(`${VERIFY_URL}/a%2Fb%20c%3Fd`).flush(INVITATION);
-      expect().nothing();
+      const req = httpMock.expectOne(VERIFY_URL);
+      expect(req.request.url).not.toContain('a%2Fb');
+      expect(req.request.body).toEqual({ token: 'a/b c?d' });
+      req.flush(INVITATION);
     }));
 
     it('reports an invalid link when the API does not know the token or it has expired', fakeAsync(() => {
       open('/register?token=tok123');
 
-      httpMock.expectOne(`${VERIFY_URL}/tok123`).flush(
+      httpMock.expectOne(VERIFY_URL).flush(
         { valid: false, error: 'This invitation link is invalid or has expired.' },
         { status: 404, statusText: 'Not Found' }
       );
@@ -120,7 +123,7 @@ describe('RegisterComponent', () => {
     it('reports an invalid link when the verification cannot be reached', fakeAsync(() => {
       open('/register?token=tok123');
 
-      httpMock.expectOne(`${VERIFY_URL}/tok123`).error(new ProgressEvent('error'));
+      httpMock.expectOne(VERIFY_URL).error(new ProgressEvent('error'));
       harness.detectChanges();
 
       expect(pageText()).toContain('Invitation link invalid');

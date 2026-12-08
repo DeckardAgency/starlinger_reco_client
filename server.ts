@@ -126,7 +126,8 @@ export function app(): express.Express {
   // Express recognises it). The error is logged server-side only; the client always gets
   // the same generic body, never a stack trace, whatever NODE_ENV is.
   server.use((err: unknown, req: Request, res: Response, next: NextFunction) => {
-    console.error(`[ssr] Unhandled error for ${req.method} ${req.originalUrl}:`, err);
+    // The path only: query strings can carry reset and invitation tokens.
+    console.error(`[ssr] Unhandled error for ${req.method} ${req.path}:`, err);
     if (res.headersSent) {
       // Too late for a clean response; let Express abort the connection.
       next(err);

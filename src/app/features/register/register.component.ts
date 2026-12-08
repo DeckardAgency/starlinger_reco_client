@@ -1,5 +1,5 @@
-import { Component, ChangeDetectionStrategy, signal, inject, OnInit, DestroyRef } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, ChangeDetectionStrategy, signal, inject, OnInit, DestroyRef, PLATFORM_ID } from '@angular/core';
+import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
 import { Router, ActivatedRoute, RouterModule } from '@angular/router';
 import { FormsModule } from '@angular/forms';
@@ -65,6 +65,8 @@ export class RegisterComponent implements OnInit {
   isLoading = signal(false);
   errorMessage = signal('');
 
+  private platformId = inject(PLATFORM_ID);
+
   ngOnInit(): void {
     this.token = this.route.snapshot.queryParamMap.get('token') ?? '';
     if (!this.token) {
@@ -72,8 +74,15 @@ export class RegisterComponent implements OnInit {
       return;
     }
 
-    this.http.get<InvitationVerifyResponse>(
-      `${environment.apiBaseUrl}/api/user_invitations/verify/${encodeURIComponent(this.token)}`
+    // Checked in the browser only, with the token in the body: a server-side check would
+    // put the token into the SSR host's requests and logs, and URLs end up in access logs.
+    if (!isPlatformBrowser(this.platformId)) {
+      return;
+    }
+
+    this.http.post<InvitationVerifyResponse>(
+      `${environment.apiBaseUrl}/api/user_invitations/verify`,
+      { token: this.token }
     ).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (res) => {
         this.email.set(res.email ?? '');

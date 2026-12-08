@@ -39,7 +39,7 @@ describe('ResetPasswordComponent', () => {
   /** Opens the page with a valid token, ready for the password form. */
   function openForm(): void {
     open('/reset-password?token=tok123');
-    httpMock.expectOne(`${VALIDATE_URL}/tok123`).flush({ valid: true, expiresAt: '2026-03-05T13:00:00+00:00' });
+    httpMock.expectOne(VALIDATE_URL).flush({ valid: true, expiresAt: '2026-03-05T13:00:00+00:00' });
     harness.detectChanges();
     tick();
     harness.detectChanges();
@@ -85,24 +85,27 @@ describe('ResetPasswordComponent', () => {
     it('validates the token from the link and shows a checking state meanwhile', fakeAsync(() => {
       open('/reset-password?token=tok123');
 
-      const req = httpMock.expectOne(`${VALIDATE_URL}/tok123`);
-      expect(req.request.method).toBe('GET');
+      const req = httpMock.expectOne(VALIDATE_URL);
+      expect(req.request.method).toBe('POST');
+      expect(req.request.body).toEqual({ token: 'tok123' });
       expect(pageText()).toContain('Checking your link...');
       expect(el.querySelector('form')).toBeNull();
       req.flush({ valid: true });
     }));
 
-    it('URL-encodes the token in the validation request', fakeAsync(() => {
+    it('sends the token in the request body, never in the URL', fakeAsync(() => {
       open(`/reset-password?token=${encodeURIComponent('a/b c?d')}`);
 
-      httpMock.expectOne(`${VALIDATE_URL}/a%2Fb%20c%3Fd`).flush({ valid: true });
-      expect().nothing();
+      const req = httpMock.expectOne(VALIDATE_URL);
+      expect(req.request.url).not.toContain('a%2Fb');
+      expect(req.request.body).toEqual({ token: 'a/b c?d' });
+      req.flush({ valid: true });
     }));
 
     it('reports a dead link when the API answers that the token is invalid or expired', fakeAsync(() => {
       open('/reset-password?token=tok123');
 
-      httpMock.expectOne(`${VALIDATE_URL}/tok123`).flush({ valid: false, error: 'Invalid or expired token' });
+      httpMock.expectOne(VALIDATE_URL).flush({ valid: false, error: 'Invalid or expired token' });
       harness.detectChanges();
 
       expect(pageText()).toContain('This link is no longer valid');
@@ -113,7 +116,7 @@ describe('ResetPasswordComponent', () => {
     it('reports a dead link when the validation request fails', fakeAsync(() => {
       open('/reset-password?token=tok123');
 
-      httpMock.expectOne(`${VALIDATE_URL}/tok123`).flush(null, { status: 500, statusText: 'Server Error' });
+      httpMock.expectOne(VALIDATE_URL).flush(null, { status: 500, statusText: 'Server Error' });
       harness.detectChanges();
 
       expect(pageText()).toContain('This link is no longer valid');
