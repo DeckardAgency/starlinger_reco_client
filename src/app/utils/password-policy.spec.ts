@@ -32,7 +32,7 @@ describe('password policy boundaries', () => {
 
   it('accepts special characters and long passwords but does not require them', () => {
     expect(validatePassword('Correct-Horse-Battery-9!')).toBeNull();
-    expect(validatePassword('recouser123!')).toBe('The password must contain an uppercase letter, a lowercase letter and a number.');
+    expect(validatePassword('lowercase-only-9!')).toBe('The password must contain an uppercase letter, a lowercase letter and a number.');
   });
 
   it('does not count non-ASCII letters or symbols as the required classes', () => {

@@ -283,7 +283,7 @@ describe('SettingsComponent (customer admin)', () => {
     it('explains a new password without the required character classes before anything is sent', fakeAsync(() => {
       setup();
       click('Change Password');
-      fillPasswords('OldSecret1', 'recouser123!');
+      fillPasswords('OldSecret1', 'lowercase-only-9!');
 
       click('Update Password');
 

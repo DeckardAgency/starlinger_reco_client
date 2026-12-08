@@ -140,7 +140,7 @@ describe('ResetPasswordComponent', () => {
     it('rejects a password without an uppercase letter', fakeAsync(() => {
       openForm();
 
-      submit('recouser123!');
+      submit('lowercase-only-9!');
 
       expect(errorText()).toBe('The password must contain an uppercase letter, a lowercase letter and a number.');
       httpMock.expectNone(RESET_URL);
