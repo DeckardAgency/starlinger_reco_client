@@ -9,8 +9,9 @@ import { ButtonComponent } from '@app/ui-kit/atoms/button/button.component';
 import { IconComponent } from '@app/ui-kit/atoms/icon/icon.component';
 import { MobileFooterComponent } from '@app/ui-kit/molecules/mobile-footer/mobile-footer.component';
 import { OrderService } from '@core/services/http/order.service';
-import { CartService } from '@core/services/cart.service';
+import { OrderToCartService } from '@core/services/order-to-cart.service';
 import { AlertService } from '@core/services/alert.service';
+import { AuthService } from '@core/auth/auth.service';
 import { Order, OrderDocument } from '@core/models/order.model';
 import { LoggerService } from '@services/logger.service';
 import { formatEuro } from '@utils/format-utils';
@@ -105,8 +106,9 @@ export class OrderDetailComponent implements OnInit, OnDestroy {
   private route = inject(ActivatedRoute);
   private router = inject(Router);
   private orderService = inject(OrderService);
-  private cartService = inject(CartService);
+  private orderToCart = inject(OrderToCartService);
   private alertService = inject(AlertService);
+  private authService = inject(AuthService);
   private destroy$ = new Subject<void>();
 
   // Loading state
@@ -122,7 +124,14 @@ export class OrderDetailComponent implements OnInit, OnDestroy {
   // Order data
   order = signal<OrderDetail | null>(null);
   isDraft = signal(false);
+  /** True while the order's lines are being put into the cart. */
+  isAddingToCart = signal(false);
   private rawOrder: Order | null = null;
+
+  /** "Add to Cart" (draft) and "Repeat order" are for users who can order. */
+  get canShop(): boolean {
+    return this.authService.canShop();
+  }
 
   ngOnInit(): void {
     this.route.paramMap
@@ -365,11 +374,19 @@ export class OrderDetailComponent implements OnInit, OnDestroy {
     });
   }
 
-  onAddToCart(): void {
-    if (!this.rawOrder) return;
-    this.cartService.loadFromDraft(this.rawOrder);
-    this.router.navigate(['/customer/shop/products']);
-    this.cartService.openCart();
+  /**
+   * "Add to Cart" of a draft and "Repeat order" of a placed order: the lines go into
+   * the current cart at today's prices, through the cart's own checks, as in the old
+   * shop; what could not be added is listed, then the cart opens.
+   */
+  async onAddToCart(): Promise<void> {
+    if (!this.rawOrder || this.isAddingToCart()) return;
+    this.isAddingToCart.set(true);
+    try {
+      await this.orderToCart.addToCart(this.rawOrder);
+    } finally {
+      this.isAddingToCart.set(false);
+    }
   }
 
   // Toggle product group expansion

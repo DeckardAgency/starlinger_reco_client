@@ -14,8 +14,9 @@ import {
   TableAction
 } from '@app/ui-kit/molecules';
 import { OrderService } from '@core/services/http/order.service';
-import { CartService } from '@core/services/cart.service';
+import { OrderToCartService } from '@core/services/order-to-cart.service';
 import { AlertService } from '@core/services/alert.service';
+import { AuthService } from '@core/auth/auth.service';
 import { Order } from '@core/models/order.model';
 import { LoggerService } from '@services/logger.service';
 import { ErrorStateComponent } from '@app/ui-kit/molecules/error-state/error-state.component';
@@ -81,8 +82,9 @@ export class OrdersComponent implements AfterViewInit, OnInit {
   private route = inject(ActivatedRoute);
   private cdr = inject(ChangeDetectorRef);
   private orderService = inject(OrderService);
-  private cartService = inject(CartService);
+  private orderToCart = inject(OrderToCartService);
   private alertService = inject(AlertService);
+  private authService = inject(AuthService);
   private notification = inject(NotificationService);
 
   @ViewChild('typeTemplate') typeTemplate!: TemplateRef<any>;
@@ -237,12 +239,15 @@ export class OrdersComponent implements AfterViewInit, OnInit {
     // The shared component is also used at /customer-admin/orders for company admins.
     const isCustomerView = !this.router.url.startsWith('/customer-admin');
 
-    // Configure table actions based on route + role
+    // Configure table actions based on route + role. Putting an order's lines into
+    // the cart ("Add to Cart" of a draft, "Repeat order" of a placed order) is for
+    // users who can order.
+    const canShop = this.authService.canShop();
     if (filter === 'drafts') {
       // Drafts are user-owned: keep View + Delete in both views.
       this.tableActions = [
         { id: 'view', label: 'View', icon: 'eye' },
-        { id: 'add-to-cart', label: 'Add to Cart', icon: 'cart' },
+        ...(canShop ? [{ id: 'add-to-cart', label: 'Add to Cart', icon: 'cart' }] : []),
         { id: 'delete', label: 'Delete', icon: 'trash', variant: 'danger' }
       ];
     } else if (filter === 'archive') {
@@ -252,17 +257,20 @@ export class OrdersComponent implements AfterViewInit, OnInit {
       // only drafts can.
       this.tableActions = [
         { id: 'view', label: 'View', icon: 'eye' },
+        ...(canShop ? [{ id: 'repeat-order', label: 'Repeat order', icon: 'cart' }] : []),
         { id: 'unarchive', label: 'Unarchive', icon: 'archive' }
       ];
     } else if (isCustomerView) {
       // Plain customer: View + Archive (Archive is global; affects company admin's view too).
       this.tableActions = [
         { id: 'view', label: 'View', icon: 'eye' },
+        ...(canShop ? [{ id: 'repeat-order', label: 'Repeat order', icon: 'cart' }] : []),
         { id: 'archive', label: 'Archive', icon: 'archive' }
       ];
     } else {
       this.tableActions = [
         { id: 'view', label: 'View', icon: 'eye' },
+        ...(canShop ? [{ id: 'repeat-order', label: 'Repeat order', icon: 'cart' }] : []),
         { id: 'archive', label: 'Archive', icon: 'archive' }
       ];
     }
@@ -486,6 +494,7 @@ export class OrdersComponent implements AfterViewInit, OnInit {
         this.onView(order);
         break;
       case 'add-to-cart':
+      case 'repeat-order':
         this.onAddToCart(order);
         break;
       case 'archive':
@@ -507,17 +516,18 @@ export class OrdersComponent implements AfterViewInit, OnInit {
     this.closeDropdown();
   }
 
+  /**
+   * "Add to Cart" (draft) and "Repeat order" (placed order): the order's lines go into
+   * the current cart at today's prices, through the cart's own checks; what could not
+   * be added is listed, then the cart opens.
+   */
   onAddToCart(order: OrderHistoryItem): void {
     this.closeDropdown();
     this.orderService.getOrder(String(order.id)).subscribe({
-      next: (fullOrder) => {
-        this.cartService.loadFromDraft(fullOrder);
-        this.router.navigate(['/customer/shop/products']);
-        this.cartService.openCart();
-      },
+      next: (fullOrder) => void this.orderToCart.addToCart(fullOrder),
       error: (error) => {
-        this.logger.error('Error loading draft order:', error);
-        this.notification.error('The draft could not be loaded. Please try again.');
+        this.logger.error('Error loading the order:', error);
+        this.notification.error('The order could not be loaded. Please try again.');
       }
     });
   }

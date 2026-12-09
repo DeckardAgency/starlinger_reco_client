@@ -1,6 +1,7 @@
-import { Component, ChangeDetectionStrategy, signal, computed, inject, OnInit, OnDestroy } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, ChangeDetectionStrategy, signal, computed, inject, OnInit, OnDestroy, PLATFORM_ID } from '@angular/core';
+import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { HttpErrorResponse } from '@angular/common/http';
 import { Params, Router, RouterModule } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { BreadcrumbsComponent, BreadcrumbItem } from '@app/ui-kit/molecules/breadcrumbs/breadcrumbs.component';
@@ -9,6 +10,7 @@ import { FavoriteButtonComponent } from '@app/ui-kit/atoms/favorite-button/favor
 import { IconComponent } from '@app/ui-kit/atoms/icon/icon.component';
 import { ToastComponent } from '@app/ui-kit/molecules/toast/toast.component';
 import { CartService } from '@core/services/cart.service';
+import { CART_CHANGED_MESSAGE, CartRefreshResult, CartRefreshService } from '@core/services/cart-refresh.service';
 import { WishlistService } from '@core/services/wishlist.service';
 import { OrderService } from '@core/services/http/order.service';
 import { NotificationService } from '@core/services/notification.service';
@@ -20,10 +22,12 @@ import { AuthService } from '@core/auth/auth.service';
 import { BudgetService } from '@core/services/budget.service';
 import { USER_ROLES } from '@core/models/auth.model';
 import { ClientAddress } from '@core/models/client.model';
-import { CheckoutPayload } from '@core/models/order.model';
+import { CheckoutChangedGroup, CheckoutPayload, CheckoutResponse, UnavailableProduct } from '@core/models/order.model';
 import { ShopProduct } from '@core/models/shop-product.model';
+import { unitPriceOf } from '@core/models/shop-product.mapper';
 import { LoggerService } from '@services/logger.service';
 import { formatEuro } from '@utils/format-utils';
+import { lineAmount, roundCents, sumCents } from '@utils/money-utils';
 import { wishlistEntryFor } from '@core/models/wishlist.model';
 
 export interface CheckoutItem {
@@ -103,6 +107,8 @@ export class CheckoutComponent implements OnInit, OnDestroy {
 
   private router = inject(Router);
   private cartService = inject(CartService);
+  private cartRefresh = inject(CartRefreshService);
+  private readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
   private wishlistService = inject(WishlistService);
   private orderService = inject(OrderService);
   private notification = inject(NotificationService);
@@ -278,7 +284,7 @@ export class CheckoutComponent implements OnInit, OnDestroy {
    */
   total = computed(() => {
     const sub = this.subtotal();
-    return sub > 0 ? sub + this.shippingCost() : 0;
+    return sub > 0 ? roundCents(sub + this.shippingCost()) : 0;
   });
 
   /** Most this line may hold now (order limit minus the company's last 14 days); never below what it holds. */
@@ -291,11 +297,12 @@ export class CheckoutComponent implements OnInit, OnDestroy {
   }
 
   getDiscountedPrice(item: CheckoutItem): number {
-    return item.product.discountedPrice ?? (item.product.price * (1 - item.discount / 100));
+    return unitPriceOf(item.product, item.discount);
   }
 
+  /** Unit price x quantity, rounded to cents per line as the API charges it. */
   getItemTotal(item: CheckoutItem): number {
-    return this.getDiscountedPrice(item) * item.quantity;
+    return lineAmount(this.getDiscountedPrice(item), item.quantity);
   }
 
   /** Shipping weight (kg) of a set of lines; the delivery cost is priced per group. */
@@ -307,7 +314,12 @@ export class CheckoutComponent implements OnInit, OnDestroy {
   }
 
   private subtotalOf(items: CheckoutItem[]): number {
-    return items.reduce((sum, item) => sum + this.getItemTotal(item), 0);
+    return sumCents(items.map(item => this.getItemTotal(item)));
+  }
+
+  /** What the checkout shows for one order: its net lines plus its net delivery charge. */
+  private groupTotal(items: CheckoutItem[], state: GroupCheckoutState): number {
+    return roundCents(this.subtotalOf(items) + state.shippingCost);
   }
 
   onQuantityChange(item: CheckoutItem, quantity: number): void {
@@ -357,11 +369,34 @@ export class CheckoutComponent implements OnInit, OnDestroy {
   readonly formatPrice = formatEuro;
 
   ngOnInit(): void {
+    // The cart holds the prices of the moment each product was added: take today's.
+    if (this.isBrowser) {
+      this.cartRefresh.refresh().subscribe(result => void this.showCartChanges(result));
+    }
     for (const group of this.checkoutGroups()) {
       this.loadGroupAddresses(group.clientId);
     }
     this.loadPaymentTypes();
     this.loadDeliveryTypes();
+  }
+
+  /**
+   * Shows what reloading the cart changed. Delivery is priced again when a weight
+   * changed or lines were removed (unless the API just said what it costs).
+   */
+  private async showCartChanges(result: CartRefreshResult | null, reason?: string, deliveryKnown = false): Promise<void> {
+    if (result?.weightChanged && !deliveryKnown) {
+      this.recalculateAllDeliveryCosts();
+    }
+    if (await this.cartRefresh.review(result, reason)) {
+      this.recalculateAllDeliveryCosts();
+    }
+  }
+
+  private recalculateAllDeliveryCosts(): void {
+    for (const group of this.checkoutGroups()) {
+      this.calculateGroupDeliveryCost(group.clientId);
+    }
   }
 
   /**
@@ -525,33 +560,88 @@ export class CheckoutComponent implements OnInit, OnDestroy {
     this.isPlacingOrder.set(true);
     this.orderError.set(null);
 
-    const onSuccess = (queryParams: Params) => {
-      this.cartService.clearCart();
-      // The new order counts against the 14-day order limits now.
-      this.cartService.refreshOrderLimits();
-      this.isPlacingOrder.set(false);
-      // The new order is an open payment now: update the budget strip.
-      this.budgetService.refresh();
-      this.router.navigate(['/customer/shop/order-success'], { queryParams });
-    };
-    const onError = (error: unknown) => this.handleOrderError(error, 'Failed to place order. Please try again.');
+    // Today's prices once more right before placing: a change is shown, not placed.
+    this.cartRefresh.refresh().subscribe(result => {
+      if (this.cartRefresh.hasChanges(result)) {
+        this.isPlacingOrder.set(false);
+        void this.showCartChanges(result);
+        return;
+      }
+      this.placeOrder();
+    });
+  }
 
-    if (this.isAgent) {
-      // One order per client group, created atomically by the batch endpoint.
-      this.orderService.checkout(this.buildCheckoutPayload(false)).subscribe({
-        next: ({ orders, checkoutReference }) => onSuccess({
-          orderNumbers: orders.map(o => o.orderNumber || o.id).join(','),
-          orderIds: orders.map(o => o.id).join(','),
-          checkoutReference
-        }),
-        error: onError
+  /**
+   * One order per group (agents: per customer; everyone else: one), created atomically
+   * by the checkout endpoint with the cart's key and the totals shown.
+   */
+  private placeOrder(): void {
+    const payload = this.buildCheckoutPayload(false);
+    const sentGroups = this.groupViews().map(({ group }) => group.clientId);
+
+    this.orderService.checkout(payload).subscribe({
+      next: response => this.onOrderPlaced(response),
+      error: error => this.onPlaceOrderFailed(error, sentGroups)
+    });
+  }
+
+  private onOrderPlaced({ orders, checkoutReference }: CheckoutResponse): void {
+    this.cartService.clearCart();
+    // The new order counts against the 14-day order limits now.
+    this.cartService.refreshOrderLimits();
+    this.isPlacingOrder.set(false);
+    // The new order is an open payment now: update the budget strip.
+    this.budgetService.refresh();
+    const queryParams: Params = this.isAgent
+      ? {
+        orderNumbers: orders.map(o => o.orderNumber || o.id).join(','),
+        orderIds: orders.map(o => o.id).join(','),
+        checkoutReference
+      }
+      : { orderNumber: orders[0]?.orderNumber || orders[0]?.id, orderId: orders[0]?.id };
+    this.router.navigate(['/customer/shop/order-success'], { queryParams });
+  }
+
+  /**
+   * 409 with `groups`: an order costs something else now. Its delivery charge is taken
+   * from the API (that is what it will be placed with), the products are reloaded and
+   * the changes shown; the customer places again. 422 with `unavailableProducts`: those
+   * lines are offered for removal. Anything else: the API's reason.
+   *
+   * @param sentGroups the group (client) id of each group in the request, by index
+   */
+  private onPlaceOrderFailed(error: unknown, sentGroups: number[]): void {
+    const body = error instanceof HttpErrorResponse ? error.error : null;
+
+    const changed = body?.groups as CheckoutChangedGroup[] | undefined;
+    if ((error as HttpErrorResponse)?.status === 409 && Array.isArray(changed)) {
+      for (const group of changed) {
+        const groupId = sentGroups[group.index];
+        if (groupId !== undefined && typeof group.deliveryCost === 'number') {
+          this.deliveryCostRequests.get(groupId)?.unsubscribe();
+          this.patchGroupState(groupId, { shippingCost: group.deliveryCost, error: false, loading: false });
+        }
+      }
+      this.orderError.set(CART_CHANGED_MESSAGE);
+      this.cartRefresh.refresh().subscribe(result => {
+        this.isPlacingOrder.set(false);
+        void this.showCartChanges(result, CART_CHANGED_MESSAGE, true);
       });
-    } else {
-      this.orderService.createOrder(this.buildOrderData(false)).subscribe({
-        next: (order) => onSuccess({ orderNumber: order.orderNumber || order.id, orderId: order.id }),
-        error: onError
-      });
+      return;
     }
+
+    const unavailable = body?.unavailableProducts as UnavailableProduct[] | undefined;
+    if ((error as HttpErrorResponse)?.status === 422 && Array.isArray(unavailable) && unavailable.length > 0) {
+      this.isPlacingOrder.set(false);
+      void this.cartRefresh.reviewUnavailable(unavailable.map(product => product.productId)).then(removed => {
+        if (removed) {
+          this.recalculateAllDeliveryCosts();
+        }
+      });
+      return;
+    }
+
+    this.handleOrderError(error, 'Failed to place order. Please try again.');
   }
 
   /** Surfaces the backend's reason (e.g. purchase limit exceeded) when present. */
@@ -565,7 +655,7 @@ export class CheckoutComponent implements OnInit, OnDestroy {
     this.isPlacingOrder.set(false);
   }
 
-  /** Single-order payload (non-agents) for POST /api/v1/orders. */
+  /** A regular customer's draft for POST /api/v1/orders (orders go through the checkout endpoint). */
   private buildOrderData(isDraft: boolean): Record<string, unknown> {
     return {
       customerReference: this.internalReference().trim() || null,
@@ -581,9 +671,11 @@ export class CheckoutComponent implements OnInit, OnDestroy {
   }
 
   /**
-   * Agent batch payload for POST /api/v1/orders/checkout: one group per managed
-   * client (own-company lines under onBehalfOfClient: null), each with the
-   * shipping/billing address picked for it.
+   * Payload for POST /api/v1/orders/checkout: one group per managed client (agents;
+   * own-company lines under onBehalfOfClient: null) or the whole cart (everyone else),
+   * each with the shipping/billing address picked for it. An order also carries the
+   * cart's key (one order per cart) and, per group, the total shown (net lines +
+   * delivery), which the API holds the order to.
    */
   private buildCheckoutPayload(isDraft: boolean): CheckoutPayload {
     return {
@@ -592,6 +684,7 @@ export class CheckoutComponent implements OnInit, OnDestroy {
       notes: null,
       paymentType: this.paymentTypeIri(),
       deliveryType: this.deliveryTypeIri(),
+      ...(isDraft ? {} : { cartKey: this.cartService.cartKey() }),
       groups: this.groupViews().map(({ group, state }) => ({
         onBehalfOfClient: group.clientId === OWN_COMPANY_GROUP ? null : `/api/v1/clients/${group.clientId}`,
         shippingAddressId: state.selectedShippingAddressId,
@@ -599,7 +692,8 @@ export class CheckoutComponent implements OnInit, OnDestroy {
         items: group.items.map(item => ({
           product: `/api/v1/products/${item.product.id}`,
           quantity: item.quantity
-        }))
+        })),
+        ...(isDraft ? {} : { expectedTotal: this.groupTotal(group.items, state) })
       }))
     };
   }

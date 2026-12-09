@@ -106,6 +106,8 @@ $transition-duration: 0.2s;
         color: $color-text-secondary;
         margin: 0 0 1.5rem;
         line-height: 1.5;
+        // Lists such as the products that could not be added come one per line.
+        white-space: pre-line;
     }
 
     &__input-wrapper {

@@ -1,5 +1,6 @@
 import { Injectable, inject, signal } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
+import { Observable, catchError, map, of } from 'rxjs';
 import { environment } from '@env/environment';
 import { LoggerService } from '@core/services/logger.service';
 
@@ -34,17 +35,33 @@ export class OrderLimitService {
 
   /** Load (or reload) a company's quantities. Failures leave the cap at the plain limit. */
   load(clientId?: number): void {
+    this.fetch(clientId).subscribe();
+  }
+
+  /**
+   * Completes once the company's quantities are known: right away when they were loaded
+   * before, else after loading them (also when that fails: the cap is then the plain
+   * limit, the API still refuses an order over it).
+   */
+  ensureLoaded(clientId?: number): Observable<void> {
+    return this.key(clientId) in this.orderedByCompany() ? of(undefined) : this.fetch(clientId);
+  }
+
+  private fetch(clientId?: number): Observable<void> {
     const params = clientId ? new HttpParams().set('clientId', String(clientId)) : undefined;
-    this.http.get<OrderLimitsResponse>(this.apiUrl, { params }).subscribe({
-      next: response => {
+    return this.http.get<OrderLimitsResponse>(this.apiUrl, { params }).pipe(
+      map(response => {
         const ordered: Record<number, number> = {};
         for (const [productId, quantity] of Object.entries(response.ordered ?? {})) {
           ordered[Number(productId)] = Number(quantity) || 0;
         }
         this.orderedByCompany.update(all => ({ ...all, [this.key(clientId)]: ordered }));
-      },
-      error: err => this.logger.error('Could not load the order limits:', err),
-    });
+      }),
+      catchError(err => {
+        this.logger.error('Could not load the order limits:', err);
+        return of(undefined);
+      })
+    );
   }
 
   /** Reload every company loaded so far, e.g. after an order was placed. */

@@ -92,10 +92,10 @@
               </button>
             </div>
             @if (item.product.discountPercent! > 0) {
-              <span class="cart-item__price cart-item__price--original">{{ formatPrice(item.product.price * item.quantity) }}</span>
-              <span class="cart-item__price">{{ formatPrice(item.product.discountedPrice! * item.quantity) }}</span>
+              <span class="cart-item__price cart-item__price--original">{{ formatPrice(listTotal(item)) }}</span>
+              <span class="cart-item__price">{{ formatPrice(lineTotal(item)) }}</span>
             } @else {
-              <span class="cart-item__price">{{ formatPrice(item.product.price * item.quantity) }}</span>
+              <span class="cart-item__price">{{ formatPrice(lineTotal(item)) }}</span>
             }
           </div>
         </div>

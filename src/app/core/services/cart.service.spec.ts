@@ -9,7 +9,6 @@ import { OrderLimitService } from '@core/services/http/order-limit.service';
 import { USER_ROLES } from '@core/models/auth.model';
 import { ManagedClientResponse } from '@core/services/http/agent.service';
 import { ShopProduct } from '@core/models/shop-product.model';
-import { Order } from '@core/models/order.model';
 
 function product(id: number, qtyStep: number | null = 1, inStock = true): ShopProduct {
   return {
@@ -179,7 +178,12 @@ describe('CartService (quantities, persistence, drafts)', () => {
   }
 
   function stored(): { id: string; quantity: number }[] {
-    return JSON.parse(localStorage.getItem('cart_items') ?? 'null');
+    const parsed = JSON.parse(localStorage.getItem('cart_items') ?? 'null');
+    return Array.isArray(parsed) ? parsed : parsed?.items;
+  }
+
+  function storedKey(): string | null {
+    return JSON.parse(localStorage.getItem('cart_items') ?? 'null')?.key ?? null;
   }
 
   function quantities(): number[] {
@@ -381,53 +385,140 @@ describe('CartService (quantities, persistence, drafts)', () => {
     });
   });
 
-  describe('loading a draft order', () => {
-    const draft = {
-      id: 77,
-      items: [
-        { product: { id: 1, partNo: 'A-1', name: 'Valve', price: 12, qtyStep: 5 }, quantity: 10, unitPrice: 9.5 },
-        { product: { id: 2, name: 'Seal', price: 3 }, quantity: 1, unitPrice: 0 },
-        {
-          product: { id: 1, partNo: 'A-1', name: 'Valve', price: 12 }, quantity: 2, unitPrice: 12,
-          onBehalfOfClient: { id: 21, name: 'Customer 21', code: 'C21' }
-        }
-      ]
-    } as unknown as Order;
+  describe('the cart key (one order per cart)', () => {
+    const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 
-    it('replaces the cart with the draft lines, using the order price over the list price', () => {
+    it('has no key while the cart is empty and a UUID once it holds something', () => {
       setup();
-      service.addItem(product(99), 4);
+      expect(service.cartKey()).toBeNull();
 
-      service.loadFromDraft(draft);
+      service.addItem(product(1));
 
-      const items = service.cartItems();
-      expect(items.map(item => item.id)).toEqual(['cart-1-self', 'cart-2-self', 'cart-1-21']);
-      expect(items.map(item => item.quantity)).toEqual([10, 1, 2]);
-      expect(items.map(item => item.product.price)).toEqual([9.5, 3, 12]);
-      expect(items.map(item => item.product.code)).toEqual(['A-1', '', 'A-1']);
-      expect(items[0].product.qtyStep).toBe(5);
-      expect(items.every(item => item.product.inStock)).toBeTrue();
-      expect(stored().map(item => item.id)).toEqual(['cart-1-self', 'cart-2-self', 'cart-1-21']);
+      expect(service.cartKey()).toMatch(UUID);
+      expect(storedKey()).toBe(service.cartKey());
     });
 
-    it('keeps the customer an agent ordered a line for', () => {
+    it('gets a new key whenever a line is added, changed or removed', () => {
       setup();
-      service.loadFromDraft(draft);
+      service.addItem(product(1));
+      service.addItem(product(2));
+      const keys = [service.cartKey()];
 
-      const [own, , delegated] = service.cartItems();
-      expect(own.clientId).toBeUndefined();
-      expect(delegated.clientId).toBe(21);
-      expect(delegated.clientName).toBe('Customer 21');
-      expect(delegated.clientCode).toBe('C21');
+      service.addItem(product(1));
+      keys.push(service.cartKey());
+      service.updateQuantity('cart-1-self', 5);
+      keys.push(service.cartKey());
+      service.removeItem('cart-2-self');
+      keys.push(service.cartKey());
+
+      expect(new Set(keys).size).toBe(4);
     });
 
-    it('empties the cart for a draft without lines', () => {
+    it('keeps the key when nothing about the lines changes', () => {
+      setup();
+      service.addItem(product(1), 2);
+      const key = service.cartKey();
+
+      service.toggleFavorite('cart-1-self');
+      service.updateQuantity('cart-1-self', 2);
+      service.replaceProducts(new Map([['cart-1-self', { ...product(1), price: 12 }]]));
+      service.markUnavailable([1]);
+
+      expect(service.cartKey()).toBe(key);
+    });
+
+    it('drops the key with the last line and after an order (clearCart)', () => {
+      setup();
+      service.addItem(product(1));
+      service.removeItem('cart-1-self');
+      expect(service.cartKey()).toBeNull();
+
+      service.addItem(product(1));
+      service.clearCart();
+      expect(service.cartKey()).toBeNull();
+      expect(storedKey()).toBeNull();
+    });
+
+    it('keeps its key over a page load, and gives a cart stored without one a key', () => {
+      setup();
+      service.addItem(product(1));
+      const key = service.cartKey();
+
+      TestBed.resetTestingModule();
+      setup();
+      expect(service.cartKey()).toBe(key);
+
+      TestBed.resetTestingModule();
+      localStorage.setItem('cart_items', JSON.stringify([{ id: 'cart-2-self', quantity: 1, product: product(2) }]));
+      setup();
+      expect(service.cartKey()).toMatch(UUID);
+      expect(service.cartItems().map(item => item.id)).toEqual(['cart-2-self']);
+      expect(storedKey()).toBe(service.cartKey());
+    });
+  });
+
+  describe('several tabs', () => {
+    it("takes over the cart another tab stored, key included", () => {
       setup();
       service.addItem(product(1));
 
-      service.loadFromDraft({ id: 78 } as unknown as Order);
+      // Another tab placed the order: it emptied the shared cart.
+      localStorage.setItem('cart_items', JSON.stringify({ key: null, items: [] }));
+      window.dispatchEvent(new StorageEvent('storage', { key: 'cart_items' }));
 
       expect(service.cartItems()).toEqual([]);
+      expect(service.cartKey()).toBeNull();
+
+      localStorage.setItem('cart_items', JSON.stringify({
+        key: '11111111-2222-4333-8444-555555555555',
+        items: [{ id: 'cart-3-self', quantity: 4, product: product(3), isFavorite: false, discountPercent: 0 }]
+      }));
+      window.dispatchEvent(new StorageEvent('storage', { key: 'cart_items' }));
+
+      expect(service.cartItems().map(item => [item.id, item.quantity])).toEqual([['cart-3-self', 4]]);
+      expect(service.cartKey()).toBe('11111111-2222-4333-8444-555555555555');
+    });
+
+    it('ignores changes to other storage entries', () => {
+      setup();
+      service.addItem(product(1));
+      localStorage.setItem('cart_items', JSON.stringify({ key: null, items: [] }));
+
+      window.dispatchEvent(new StorageEvent('storage', { key: 'wishlist_items' }));
+
+      expect(service.cartItems().length).toBe(1);
+    });
+  });
+
+  describe('fresh products', () => {
+    it('replaces the stored copies, keeping quantity, customer and favourite', () => {
+      setup();
+      service.addItem(product(1), 3);
+      service.toggleFavorite('cart-1-self');
+
+      service.replaceProducts(new Map([['cart-1-self', { ...product(1), price: 12, discountPercent: 5, discountedPrice: 11.4 }]]));
+
+      const [line] = service.cartItems();
+      expect(line.quantity).toBe(3);
+      expect(line.isFavorite).toBeTrue();
+      expect(line.product.price).toBe(12);
+      expect(line.product.discountedPrice).toBe(11.4);
+      expect(line.discountPercent).toBe(5);
+      expect(stored()[0].quantity).toBe(3);
+    });
+
+    it('marks the lines of products that are no longer available and removes several lines at once', () => {
+      setup();
+      service.addItem(product(1));
+      service.addItem(product(2));
+      service.addItem(product(3));
+
+      const marked = service.markUnavailable([1, 3]);
+      expect(marked.map(item => item.id)).toEqual(['cart-1-self', 'cart-3-self']);
+      expect(service.cartItems().map(item => item.product.inStock)).toEqual([false, true, false]);
+
+      service.removeItems(['cart-1-self', 'cart-3-self']);
+      expect(service.cartItems().map(item => item.id)).toEqual(['cart-2-self']);
     });
   });
 });
@@ -505,5 +596,37 @@ describe('CartService (order limit over 14 days, as the old shop)', () => {
     setup();
 
     expect(service.maxQuantity(product(1))).toBe(999999);
+  });
+
+  describe('adding without messages (addLine)', () => {
+    it('reports what was added, in full or in part, and why nothing was', () => {
+      ordered = { self: { 2: 1, 3: 2 } };
+      setup();
+
+      expect(service.addLine(limited(1, 10), 4)).toEqual({ requested: 4, added: 4, maxQuantity: 10 });
+      expect(service.addLine(limited(2, 3), 5)).toEqual({ requested: 5, added: 2, maxQuantity: 2 });
+      expect(service.addLine(limited(2, 3), 1)).toEqual({ requested: 1, added: 0, maxQuantity: 2 });
+      expect(service.addLine(limited(3, 2), 1)).toEqual({ refused: 'limit-used-up', requested: 1, added: 0, maxQuantity: 0 });
+      expect(service.addLine(product(4, 1, false), 1)).toEqual({ refused: 'out-of-stock', requested: 1, added: 0, maxQuantity: 0 });
+      expect(service.cartItems().map(item => [item.id, item.quantity])).toEqual([['cart-1-self', 4], ['cart-2-self', 2]]);
+      expect(notificationSpy.warning).not.toHaveBeenCalled();
+    });
+
+    it("puts an agent's line on the customer it is given, whoever is selected", () => {
+      ordered = { '7': { 1: 1 } };
+      setup(true, managedClient(9));
+
+      const result = service.addLine(limited(1, 3), 3, { id: 7, name: 'Client 7', code: 'C7' });
+
+      expect(result.added).toBe(2);
+      expect(service.cartItems()[0]).toEqual(jasmine.objectContaining({ id: 'cart-1-7', clientId: 7, clientName: 'Client 7', clientCode: 'C7' }));
+    });
+
+    it('refuses an agent line without a customer', () => {
+      setup(true, null);
+
+      expect(service.addLine(product(1), 1).refused).toBe('no-customer');
+      expect(service.cartItems()).toEqual([]);
+    });
   });
 });

@@ -5,7 +5,7 @@ import { Router, provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { environment } from '@env/environment';
 import { AuthService } from '@core/auth/auth.service';
-import { CartService } from '@core/services/cart.service';
+import { OrderToCartService } from '@core/services/order-to-cart.service';
 import { AlertService } from '@core/services/alert.service';
 import { NotificationService } from '@core/services/notification.service';
 import { Order } from '@core/models/order.model';
@@ -51,17 +51,19 @@ describe('OrdersComponent', () => {
   let httpMock: HttpTestingController;
   let router: Router;
   let harness: RouterTestingHarness;
-  let cart: jasmine.SpyObj<CartService>;
+  let orderToCart: jasmine.SpyObj<OrderToCartService>;
   let alerts: jasmine.SpyObj<AlertService>;
   let notifications: jasmine.SpyObj<NotificationService>;
   let el: HTMLElement;
 
-  function configure(clientInfo: { name: string; code: string } | null = { name: 'Acme', code: 'ACME' }): void {
-    cart = jasmine.createSpyObj<CartService>('CartService', ['loadFromDraft', 'openCart']);
+  function configure(clientInfo: { name: string; code: string } | null = { name: 'Acme', code: 'ACME' }, canShop = true): void {
+    orderToCart = jasmine.createSpyObj<OrderToCartService>('OrderToCartService', ['addToCart']);
+    orderToCart.addToCart.and.resolveTo({ added: 1, failed: [] });
     alerts = jasmine.createSpyObj<AlertService>('AlertService', ['confirm', 'error']);
     notifications = jasmine.createSpyObj<NotificationService>('NotificationService', ['error']);
-    const auth = jasmine.createSpyObj<AuthService>('AuthService', ['getClientInfo']);
+    const auth = jasmine.createSpyObj<AuthService>('AuthService', ['getClientInfo', 'canShop']);
     auth.getClientInfo.and.returnValue(clientInfo);
+    auth.canShop.and.returnValue(canShop);
 
     TestBed.configureTestingModule({
       providers: [
@@ -76,7 +78,7 @@ describe('OrdersComponent', () => {
           { path: 'customer-admin/orders/archive', component: OrdersComponent, data: { filter: 'archive' } }
         ]),
         { provide: AuthService, useValue: auth },
-        { provide: CartService, useValue: cart },
+        { provide: OrderToCartService, useValue: orderToCart },
         { provide: AlertService, useValue: alerts },
         { provide: NotificationService, useValue: notifications }
       ]
@@ -448,18 +450,39 @@ describe('OrdersComponent', () => {
       expect(rowIds()).toEqual(['21']);
     }));
 
-    it('offers View and Archive, but no Delete, for a submitted order in the customer view', fakeAsync(() => {
+    it('offers View, Repeat order and Archive, but no Delete, for a submitted order in the customer view', fakeAsync(() => {
       configure();
+      openWith('/customer/orders');
+
+      expect(actionLabels(1)).toEqual(['View', 'Repeat order', 'Archive']);
+    }));
+
+    it('offers View, Repeat order and Archive, but no Delete, for a submitted order in the company admin view', fakeAsync(() => {
+      configure();
+      openWith('/customer-admin/orders');
+
+      expect(actionLabels(1)).toEqual(['View', 'Repeat order', 'Archive']);
+    }));
+
+    it('offers no Repeat order to a user who cannot order', fakeAsync(() => {
+      configure(undefined, false);
       openWith('/customer/orders');
 
       expect(actionLabels(1)).toEqual(['View', 'Archive']);
     }));
 
-    it('offers View and Archive, but no Delete, for a submitted order in the company admin view', fakeAsync(() => {
+    it('repeats an order: loads it in full and puts its lines into the cart', fakeAsync(() => {
       configure();
-      openWith('/customer-admin/orders');
+      openWith('/customer/orders');
+      const full = order({ id: 3, status: 'delivered', items: [] });
 
-      expect(actionLabels(1)).toEqual(['View', 'Archive']);
+      runAction(3, 'Repeat order');
+      const req = httpMock.expectOne(`${ORDERS_URL}/3`);
+      expect(req.request.method).toBe('GET');
+      req.flush(full);
+      tick();
+
+      expect(orderToCart.addToCart).toHaveBeenCalledOnceWith(full);
     }));
 
     it('opens the order under /customer/orders from the customer view', fakeAsync(() => {
@@ -578,7 +601,7 @@ describe('OrdersComponent', () => {
       expect(notifications.error).toHaveBeenCalledOnceWith('Not allowed');
     }));
 
-    it('loads the full draft into the cart, goes to the shop and opens the cart', fakeAsync(() => {
+    it('loads the full draft and puts its lines into the cart', fakeAsync(() => {
       configure();
       openWith('/customer/orders/drafts');
       const fullDraft = order({ id: 6, status: 'draft', isDraft: true, items: [] });
@@ -587,10 +610,9 @@ describe('OrdersComponent', () => {
       const req = httpMock.expectOne(`${ORDERS_URL}/6`);
       expect(req.request.method).toBe('GET');
       req.flush(fullDraft);
+      tick();
 
-      expect(cart.loadFromDraft).toHaveBeenCalledOnceWith(fullDraft);
-      expect(router.navigate).toHaveBeenCalledWith(['/customer/shop/products']);
-      expect(cart.openCart).toHaveBeenCalled();
+      expect(orderToCart.addToCart).toHaveBeenCalledOnceWith(fullDraft);
     }));
 
     it('leaves the cart alone when the draft cannot be loaded', fakeAsync(() => {
@@ -601,9 +623,8 @@ describe('OrdersComponent', () => {
       runAction(6, 'Add to Cart');
       httpMock.expectOne(`${ORDERS_URL}/6`).flush(null, { status: 404, statusText: 'Not Found' });
 
-      expect(cart.loadFromDraft).not.toHaveBeenCalled();
-      expect(notifications.error).toHaveBeenCalledOnceWith('The draft could not be loaded. Please try again.');
-      expect(cart.openCart).not.toHaveBeenCalled();
+      expect(orderToCart.addToCart).not.toHaveBeenCalled();
+      expect(notifications.error).toHaveBeenCalledOnceWith('The order could not be loaded. Please try again.');
       expect(router.navigate).not.toHaveBeenCalled();
     }));
   });
@@ -625,11 +646,11 @@ describe('OrdersComponent', () => {
     }));
 
     for (const base of ['/customer', '/customer-admin']) {
-      it(`offers View and Unarchive, but no Delete, for an archived order under ${base}`, fakeAsync(() => {
+      it(`offers View, Repeat order and Unarchive, but no Delete, for an archived order under ${base}`, fakeAsync(() => {
         configure();
         openWith(`${base}/orders/archive`);
 
-        expect(actionLabels(7)).toEqual(['View', 'Unarchive']);
+        expect(actionLabels(7)).toEqual(['View', 'Repeat order', 'Unarchive']);
       }));
     }
 

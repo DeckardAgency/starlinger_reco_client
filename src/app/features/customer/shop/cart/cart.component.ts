@@ -1,9 +1,10 @@
-import { Component, ChangeDetectionStrategy, signal, computed, Output, EventEmitter, inject, OnInit, OnDestroy } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, ChangeDetectionStrategy, signal, computed, Output, EventEmitter, inject, OnInit, OnDestroy, PLATFORM_ID } from '@angular/core';
+import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterModule } from '@angular/router';
 import { Observable, Subscription } from 'rxjs';
 import { CartService, CartItem } from '@core/services/cart.service';
+import { CartRefreshService } from '@core/services/cart-refresh.service';
 import { WishlistService } from '@core/services/wishlist.service';
 import { OrderService } from '@core/services/http/order.service';
 import { AddressService } from '@core/services/http/address.service';
@@ -17,6 +18,8 @@ import { QuantitySelectorComponent } from '@app/ui-kit/molecules/quantity-select
 import { FavoriteButtonComponent } from '@app/ui-kit/atoms/favorite-button/favorite-button.component';
 import { LoggerService } from '@services/logger.service';
 import { formatEuro } from '@utils/format-utils';
+import { lineAmount, roundCents, sumCents } from '@utils/money-utils';
+import { unitPriceOf } from '@core/models/shop-product.mapper';
 import { wishlistEntryFor } from '@core/models/wishlist.model';
 
 @Component({
@@ -41,6 +44,8 @@ export class CartComponent implements OnInit, OnDestroy {
   @Output() close = new EventEmitter<void>();
 
   private cartService = inject(CartService);
+  private cartRefresh = inject(CartRefreshService);
+  private readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
   private wishlistService = inject(WishlistService);
   private orderService = inject(OrderService);
   private addressService = inject(AddressService);
@@ -60,6 +65,17 @@ export class CartComponent implements OnInit, OnDestroy {
   ngOnInit(): void {
     document.body.style.overflow = 'hidden';
     this.loadClientAddresses();
+    // The cart holds the prices of the moment each product was added: take today's.
+    if (this.isBrowser) {
+      this.cartRefresh.refresh().subscribe(async result => {
+        if (result?.weightChanged) {
+          this.recalculateDeliveryCost();
+        }
+        if (await this.cartRefresh.review(result)) {
+          this.recalculateDeliveryCost();
+        }
+      });
+    }
   }
 
   private loadClientAddresses(): void {
@@ -184,17 +200,28 @@ export class CartComponent implements OnInit, OnDestroy {
     }, 0)
   );
 
+  /** Net lines, each unit price x quantity rounded to cents as the API charges it. */
   subtotal = computed(() =>
-    this.cartItems().reduce((sum, item) => {
-      const price = item.product.discountedPrice ?? item.product.price;
-      return sum + (price * item.quantity);
-    }, 0)
+    sumCents(this.cartItems().map(item => this.lineTotal(item)))
   );
 
   total = computed(() => {
     const sub = this.subtotal();
-    return sub > 0 ? sub + this.shippingCost() : 0;
+    return sub > 0 ? roundCents(sub + this.shippingCost()) : 0;
   });
+
+  unitPrice(item: CartItem): number {
+    return unitPriceOf(item.product, item.discountPercent);
+  }
+
+  lineTotal(item: CartItem): number {
+    return lineAmount(this.unitPrice(item), item.quantity);
+  }
+
+  /** The line at the list price, shown struck through next to a discounted line. */
+  listTotal(item: CartItem): number {
+    return lineAmount(item.product.price, item.quantity);
+  }
 
   /** Most this line may hold now (order limit minus the company's last 14 days); never below what it holds. */
   maxQuantity(item: CartItem): number {

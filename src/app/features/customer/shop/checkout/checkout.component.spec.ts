@@ -4,11 +4,12 @@ import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, TestRequest, provideHttpClientTesting } from '@angular/common/http/testing';
 import { Router, provideRouter } from '@angular/router';
-import { EMPTY, of, throwError } from 'rxjs';
+import { EMPTY, Subject, of, throwError } from 'rxjs';
 import { environment } from '@env/environment';
 import { CheckoutComponent } from './checkout.component';
 import { AuthService } from '@core/auth/auth.service';
 import { CartItem, CartService } from '@core/services/cart.service';
+import { CART_CHANGED_MESSAGE, CartRefreshResult, CartRefreshService } from '@core/services/cart-refresh.service';
 import { WishlistService } from '@core/services/wishlist.service';
 import { AgentClientSelectionService } from '@core/services/agent-client-selection.service';
 import { BudgetService } from '@core/services/budget.service';
@@ -101,6 +102,8 @@ const CLIENT_9 = { id: 9, name: 'Client 9', code: 'C9' };
 const BILLING = address(11, { street: 'Bill St 1', isBilling: true, isDelivery: false });
 const SHIPPING = address(12, { street: 'Ship St 2', city: 'Linz' });
 
+const UNCHANGED: CartRefreshResult = { priceChanges: [], unavailable: [], weightChanged: false };
+
 describe('CheckoutComponent', () => {
   let fixture: ComponentFixture<CheckoutComponent>;
   let component: CheckoutComponent;
@@ -110,6 +113,7 @@ describe('CheckoutComponent', () => {
   let notification: jasmine.SpyObj<NotificationService>;
   let budget: jasmine.SpyObj<BudgetService>;
   let navigate: jasmine.Spy;
+  let refresh: jasmine.SpyObj<CartRefreshService>;
 
   function setup(options: { cart: CartItem[]; user?: User | null }): void {
     const currentUser = options.user === undefined ? user([USER_ROLES.CLIENT]) : options.user;
@@ -127,6 +131,12 @@ describe('CheckoutComponent', () => {
     logger.createLogger.and.returnValue(quietLogger);
     notification = jasmine.createSpyObj('NotificationService', ['success', 'error', 'info', 'warning']);
     budget = jasmine.createSpyObj('BudgetService', ['refresh']);
+    // Reloading the products is CartRefreshService's own spec; here: what the checkout does with the result.
+    refresh = jasmine.createSpyObj<CartRefreshService>('CartRefreshService', ['refresh', 'review', 'hasChanges', 'reviewUnavailable']);
+    refresh.refresh.and.returnValue(of(UNCHANGED));
+    refresh.review.and.resolveTo(false);
+    refresh.reviewUnavailable.and.resolveTo(false);
+    refresh.hasChanges.and.callFake(result => !!result && (result.priceChanges.length > 0 || result.unavailable.length > 0));
 
     TestBed.configureTestingModule({
       imports: [CheckoutComponent],
@@ -139,7 +149,8 @@ describe('CheckoutComponent', () => {
         { provide: AgentClientSelectionService, useValue: { getSelectedClient: () => null, selectedClient$: of(null) } },
         { provide: NotificationService, useValue: notification },
         { provide: BudgetService, useValue: budget },
-        { provide: LoggerService, useValue: logger }
+        { provide: LoggerService, useValue: logger },
+        { provide: CartRefreshService, useValue: refresh }
       ]
     });
 
@@ -241,7 +252,11 @@ describe('CheckoutComponent', () => {
   const saveDraftButton = (): HTMLButtonElement => el().querySelector('.checkout__btn--outline') as HTMLButtonElement;
   const notice = (): string => text('.checkout__notice');
   const summaryRows = (): string[] => texts('.checkout__summary-row');
-  const storedCart = (): CartItem[] => JSON.parse(localStorage.getItem('cart_items') ?? '[]');
+  /** The stored lines; a cart stored before it had a key is a plain array. */
+  const storedCart = (): CartItem[] => {
+    const stored = JSON.parse(localStorage.getItem('cart_items') ?? '[]');
+    return Array.isArray(stored) ? stored : stored.items;
+  };
 
   function typeReference(value: string): void {
     const input = el().querySelector('input.checkout__reference-input') as HTMLInputElement;
@@ -458,7 +473,7 @@ describe('CheckoutComponent', () => {
 
       component.onPlaceOrder();
       component.onSaveDraft();
-      httpMock.expectNone(ORDERS_URL);
+      httpMock.expectNone(r => r.url.startsWith(ORDERS_URL));
     });
   });
 
@@ -494,7 +509,7 @@ describe('CheckoutComponent', () => {
       component.onPlaceOrder();
       fixture.detectChanges();
 
-      httpMock.expectNone(ORDERS_URL);
+      httpMock.expectNone(r => r.url.startsWith(ORDERS_URL));
       expect(notification.error).toHaveBeenCalledWith(NO_ADDRESS_MESSAGE);
       expect(text('.checkout__error')).toBe(NO_ADDRESS_MESSAGE);
       expect(component.isPlacingOrder()).toBeFalse();
@@ -508,7 +523,7 @@ describe('CheckoutComponent', () => {
       expect(notice()).toBe('P2 is currently not available. Remove it from the cart to place the order.');
 
       component.onPlaceOrder();
-      httpMock.expectNone(ORDERS_URL);
+      httpMock.expectNone(r => r.url.startsWith(ORDERS_URL));
     });
 
     it('allows the order again once the unavailable line is removed', () => {
@@ -581,31 +596,40 @@ describe('CheckoutComponent', () => {
   });
 
   describe('placing an order as a regular customer', () => {
-    it('posts the order with items, addresses, payment and delivery type', () => {
+    const placed = (order: { id: number; orderNumber: string }) => ({ checkoutReference: 'CHK-77', orders: [order] });
+
+    it('posts the cart as one order for the own company, with the cart key and the total shown', () => {
       initReadyCustomer();
       typeReference('  PO-4711  ');
 
       placeOrderButton().click();
 
-      const req = httpMock.expectOne(ORDERS_URL);
+      httpMock.expectNone(ORDERS_URL);
+      const req = httpMock.expectOne(CHECKOUT_URL);
       expect(req.request.method).toBe('POST');
       expect(req.request.headers.get('Content-Type')).toBe('application/ld+json');
       expect(req.request.headers.get('Accept')).toBe('application/ld+json');
       expect(req.request.body).toEqual({
-        customerReference: 'PO-4711',
-        items: [
-          { product: '/api/v1/products/1', quantity: 2 },
-          { product: '/api/v1/products/2', quantity: 1 }
-        ],
         isDraft: false,
-        billingAddress: 'Bill St 1, Vienna, Austria',
-        shippingAddress: 'Ship St 2, Linz, Austria',
-        shippingAddressId: 12,
+        customerReference: 'PO-4711',
+        notes: null,
         paymentType: '/api/v1/payment_types/3',
         deliveryType: '/api/v1/delivery_types/4',
-        onBehalfOfClient: null
+        cartKey: cart.cartKey(),
+        groups: [{
+          onBehalfOfClient: null,
+          shippingAddressId: 12,
+          billingAddressId: 11,
+          items: [
+            { product: '/api/v1/products/1', quantity: 2 },
+            { product: '/api/v1/products/2', quantity: 1 }
+          ],
+          // 2 x 90,00 + 1 x 20,00 + 25,50 delivery, net
+          expectedTotal: 225.5
+        }]
       });
-      req.flush({ id: 77, orderNumber: 'ORD-77' });
+      expect(req.request.body.cartKey).toMatch(/^[0-9a-f-]{36}$/);
+      req.flush(placed({ id: 77, orderNumber: 'ORD-77' }));
     });
 
     it('sends a null customer reference when the field is left empty', () => {
@@ -614,18 +638,19 @@ describe('CheckoutComponent', () => {
 
       placeOrderButton().click();
 
-      const req = httpMock.expectOne(ORDERS_URL);
+      const req = httpMock.expectOne(CHECKOUT_URL);
       expect(req.request.body.customerReference).toBeNull();
-      req.flush({ id: 77, orderNumber: 'ORD-77' });
+      req.flush(placed({ id: 77, orderNumber: 'ORD-77' }));
     });
 
     it('clears the cart, refreshes the budget and opens the success page with the created order', () => {
       initReadyCustomer();
 
       placeOrderButton().click();
-      httpMock.expectOne(ORDERS_URL).flush({ id: 77, orderNumber: 'ORD-77' });
+      httpMock.expectOne(CHECKOUT_URL).flush(placed({ id: 77, orderNumber: 'ORD-77' }));
 
       expect(cart.cartItems()).toEqual([]);
+      expect(cart.cartKey()).toBeNull();
       expect(storedCart()).toEqual([]);
       expect(budget.refresh).toHaveBeenCalledTimes(1);
       expect(navigate).toHaveBeenCalledOnceWith(
@@ -639,7 +664,7 @@ describe('CheckoutComponent', () => {
       initReadyCustomer();
 
       placeOrderButton().click();
-      httpMock.expectOne(ORDERS_URL).flush({ id: 78, orderNumber: '' });
+      httpMock.expectOne(CHECKOUT_URL).flush(placed({ id: 78, orderNumber: '' }));
 
       expect(navigate).toHaveBeenCalledOnceWith(
         ['/customer/shop/order-success'],
@@ -656,16 +681,37 @@ describe('CheckoutComponent', () => {
       component.onPlaceOrder();
       component.onSaveDraft();
 
-      const requests = httpMock.match(ORDERS_URL);
+      httpMock.expectNone(ORDERS_URL);
+      const requests = httpMock.match(CHECKOUT_URL);
       expect(requests.length).toBe(1);
-      requests[0].flush({ id: 77, orderNumber: 'ORD-77' });
+      requests[0].flush(placed({ id: 77, orderNumber: 'ORD-77' }));
+    });
+
+    it('sends the same cart key again after a lost response, so the API places the cart once', () => {
+      initReadyCustomer();
+
+      placeOrderButton().click();
+      const first = httpMock.expectOne(CHECKOUT_URL);
+      const key = first.request.body.cartKey;
+      first.flush(null, { status: 504, statusText: 'Gateway Timeout' });
+      fixture.detectChanges();
+
+      placeOrderButton().click();
+      const second = httpMock.expectOne(CHECKOUT_URL);
+      expect(second.request.body.cartKey).toBe(key);
+      second.flush(placed({ id: 77, orderNumber: 'ORD-77' }), { status: 200, statusText: 'OK' });
+
+      expect(navigate).toHaveBeenCalledOnceWith(
+        ['/customer/shop/order-success'],
+        { queryParams: { orderNumber: 'ORD-77', orderId: 77 } }
+      );
     });
 
     it('shows the reason sent by the API, keeps the cart and re-enables the button when the order is rejected', () => {
       initReadyCustomer();
 
       placeOrderButton().click();
-      httpMock.expectOne(ORDERS_URL).flush(
+      httpMock.expectOne(CHECKOUT_URL).flush(
         { detail: 'Purchase limit exceeded.' },
         { status: 422, statusText: 'Unprocessable Entity' }
       );
@@ -684,7 +730,7 @@ describe('CheckoutComponent', () => {
       initReadyCustomer();
 
       placeOrderButton().click();
-      httpMock.expectOne(ORDERS_URL).flush({ message: 'Product P1 is out of stock.' }, { status: 400, statusText: 'Bad Request' });
+      httpMock.expectOne(CHECKOUT_URL).flush({ message: 'Product P1 is out of stock.' }, { status: 400, statusText: 'Bad Request' });
       fixture.detectChanges();
 
       expect(text('.checkout__error')).toBe('Product P1 is out of stock.');
@@ -694,7 +740,7 @@ describe('CheckoutComponent', () => {
       initReadyCustomer();
 
       placeOrderButton().click();
-      httpMock.expectOne(ORDERS_URL).flush(null, { status: 500, statusText: 'Server Error' });
+      httpMock.expectOne(CHECKOUT_URL).flush(null, { status: 500, statusText: 'Server Error' });
       fixture.detectChanges();
 
       expect(text('.checkout__error')).toBe('Failed to place order. Please try again.');
@@ -705,44 +751,181 @@ describe('CheckoutComponent', () => {
     it('clears the previous error and succeeds on a retry', () => {
       initReadyCustomer();
       placeOrderButton().click();
-      httpMock.expectOne(ORDERS_URL).flush(null, { status: 500, statusText: 'Server Error' });
+      httpMock.expectOne(CHECKOUT_URL).flush(null, { status: 500, statusText: 'Server Error' });
       fixture.detectChanges();
 
       placeOrderButton().click();
       fixture.detectChanges();
       expect(el().querySelector('.checkout__error')).toBeNull();
-      httpMock.expectOne(ORDERS_URL).flush({ id: 80, orderNumber: 'ORD-80' });
+      httpMock.expectOne(CHECKOUT_URL).flush(placed({ id: 80, orderNumber: 'ORD-80' }));
 
       expect(navigate).toHaveBeenCalledTimes(1);
       expect(cart.cartItems()).toEqual([]);
     });
 
-    it('stamps the managed client on the order when every line belongs to the same client', () => {
-      initReadyCustomer([line(P1, 2, CLIENT_7), line(P2, 1, CLIENT_7)]);
-
-      placeOrderButton().click();
-
-      const req = httpMock.expectOne(ORDERS_URL);
-      expect(req.request.body.onBehalfOfClient).toBe('/api/v1/clients/7');
-      expect(req.request.body.items).toEqual([
-        { product: '/api/v1/products/1', quantity: 2, onBehalfOfClient: '/api/v1/clients/7' },
-        { product: '/api/v1/products/2', quantity: 1, onBehalfOfClient: '/api/v1/clients/7' }
-      ]);
-      req.flush({ id: 77, orderNumber: 'ORD-77' });
-    });
-
-    it('carries the client per line only when the lines belong to different clients', () => {
+    it('orders every line for the own company, whatever customer a line names', () => {
       initReadyCustomer([line(P1, 2, CLIENT_7), line(P2, 1, CLIENT_9)]);
 
       placeOrderButton().click();
 
-      const req = httpMock.expectOne(ORDERS_URL);
-      expect(req.request.body.onBehalfOfClient).toBeNull();
-      expect(req.request.body.items).toEqual([
-        { product: '/api/v1/products/1', quantity: 2, onBehalfOfClient: '/api/v1/clients/7' },
-        { product: '/api/v1/products/2', quantity: 1, onBehalfOfClient: '/api/v1/clients/9' }
+      const req = httpMock.expectOne(CHECKOUT_URL);
+      expect(req.request.body.groups.length).toBe(1);
+      expect(req.request.body.groups[0].onBehalfOfClient).toBeNull();
+      expect(req.request.body.groups[0].items).toEqual([
+        { product: '/api/v1/products/1', quantity: 2 },
+        { product: '/api/v1/products/2', quantity: 1 }
       ]);
-      req.flush({ id: 77, orderNumber: 'ORD-77' });
+      req.flush(placed({ id: 77, orderNumber: 'ORD-77' }));
+    });
+
+    it('shows and sends line totals rounded to cents, like the order is charged', () => {
+      const cheap = (id: number) => product(id, { price: 0.335, weight: '0' });
+      setup({ cart: [line(cheap(1), 3), line(cheap(2), 3), line(cheap(3), 3)] });
+      init();
+      flushAddresses(5, [BILLING, SHIPPING]);
+      flushTypes();
+      flushDeliveryCost(40, 0, 7);
+      fixture.detectChanges();
+
+      expect(component.getItemTotal(component.cartItems()[0])).toBe(1.01);
+      expect(component.subtotal()).toBe(3.03);
+      expect(component.total()).toBe(10.03);
+
+      placeOrderButton().click();
+      const req = httpMock.expectOne(CHECKOUT_URL);
+      expect(req.request.body.groups[0].expectedTotal).toBe(10.03);
+      req.flush(placed({ id: 77, orderNumber: 'ORD-77' }));
+    });
+  });
+
+  describe("today's prices", () => {
+    it('reloads the products when the checkout opens and shows what changed', fakeAsync(() => {
+      initReadyCustomer();
+      tick();
+
+      expect(refresh.refresh).toHaveBeenCalledTimes(1);
+      expect(refresh.review).toHaveBeenCalledOnceWith(UNCHANGED, undefined);
+    }));
+
+    it('reloads them once more right before placing and places when nothing changed', () => {
+      initReadyCustomer();
+      refresh.refresh.calls.reset();
+
+      placeOrderButton().click();
+
+      expect(refresh.refresh).toHaveBeenCalledTimes(1);
+      httpMock.expectOne(CHECKOUT_URL).flush({ checkoutReference: 'CHK-1', orders: [{ id: 1, orderNumber: 'ORD-1' }] });
+    });
+
+    it('shows a change found right before placing instead of placing', fakeAsync(() => {
+      initReadyCustomer();
+      const changed = { ...UNCHANGED, priceChanges: ['Price of P2 changed from € 20,00 to € 21,00'] };
+      refresh.refresh.and.returnValue(of(changed));
+      refresh.review.calls.reset();
+
+      placeOrderButton().click();
+      tick();
+      fixture.detectChanges();
+
+      httpMock.expectNone(CHECKOUT_URL);
+      expect(refresh.review).toHaveBeenCalledOnceWith(changed, undefined);
+      expect(placeOrderButton().disabled).toBeFalse();
+    }));
+
+    it('places anyway when the products cannot be reloaded: the API still checks the total', () => {
+      initReadyCustomer();
+      refresh.refresh.and.returnValue(of(null));
+
+      placeOrderButton().click();
+
+      httpMock.expectOne(CHECKOUT_URL).flush({ checkoutReference: 'CHK-1', orders: [{ id: 1, orderNumber: 'ORD-1' }] });
+      expect(navigate).toHaveBeenCalledTimes(1);
+    });
+
+    it('prices delivery again when the reloaded products weigh something else', () => {
+      setup({ cart: [line(P1, 2), line(P2, 1)] });
+      const reloaded = new Subject<CartRefreshResult | null>();
+      refresh.refresh.and.returnValue(reloaded);
+      init();
+      flushAddresses(5, [BILLING, SHIPPING]);
+      flushTypes();
+      flushDeliveryCost(40, 2.5, 25.5);
+
+      reloaded.next({ ...UNCHANGED, weightChanged: true });
+
+      flushDeliveryCost(40, 2.5, 30);
+      expect(component.shippingCost()).toBe(30);
+    });
+
+    it('prices delivery again once unavailable lines were removed', fakeAsync(() => {
+      setup({ cart: [line(P1, 2), line(P2, 1)] });
+      let removed!: (value: boolean) => void;
+      refresh.review.and.returnValue(new Promise(resolve => (removed = resolve)));
+      init();
+      flushAddresses(5, [BILLING, SHIPPING]);
+      flushTypes();
+      flushDeliveryCost(40, 2.5, 25.5);
+
+      cart.removeItem('cart-2-self');
+      removed(true);
+      tick();
+
+      flushDeliveryCost(40, 1, 12);
+      expect(component.total()).toBe(192);
+    }));
+
+    it('on a changed total (409) takes the delivery the order would cost, reloads and shows the changes', fakeAsync(() => {
+      initReadyCustomer();
+      refresh.review.calls.reset();
+      const reloaded = { ...UNCHANGED, priceChanges: ['Price of P2 changed from € 20,00 to € 21,00'] };
+
+      placeOrderButton().click();
+      refresh.refresh.and.returnValue(of(reloaded));
+      httpMock.expectOne(CHECKOUT_URL).flush({
+        detail: CART_CHANGED_MESSAGE,
+        groups: [{ index: 0, expectedTotal: 225.5, itemsTotal: 201, deliveryCost: 27, total: 228, items: [] }]
+      }, { status: 409, statusText: 'Conflict' });
+      tick();
+      fixture.detectChanges();
+
+      expect(component.shippingCost()).toBe(27);
+      expect(refresh.review).toHaveBeenCalledOnceWith(reloaded, CART_CHANGED_MESSAGE);
+      expect(text('.checkout__error')).toBe(CART_CHANGED_MESSAGE);
+      expect(notification.error).not.toHaveBeenCalled();
+      expect(cart.cartItems().length).toBe(2);
+      expect(navigate).not.toHaveBeenCalled();
+      expect(placeOrderButton().disabled).toBeFalse();
+    }));
+
+    it('on unavailable products (422) offers to remove exactly those lines', fakeAsync(() => {
+      initReadyCustomer();
+
+      placeOrderButton().click();
+      httpMock.expectOne(CHECKOUT_URL).flush({
+        detail: 'These products are no longer available: P2.',
+        unavailableProducts: [{ productId: 2, partNo: 'P2', name: 'Product 2' }]
+      }, { status: 422, statusText: 'Unprocessable Entity' });
+      tick();
+      fixture.detectChanges();
+
+      expect(refresh.reviewUnavailable).toHaveBeenCalledOnceWith([2]);
+      expect(notification.error).not.toHaveBeenCalled();
+      expect(placeOrderButton().disabled).toBeFalse();
+      expect(navigate).not.toHaveBeenCalled();
+    }));
+
+    it('shows the reason when the same cart is still being placed elsewhere (409 without changes)', () => {
+      initReadyCustomer();
+
+      placeOrderButton().click();
+      httpMock.expectOne(CHECKOUT_URL).flush(
+        { detail: 'This order is already being placed. Please check your orders before you try again.' },
+        { status: 409, statusText: 'Conflict' }
+      );
+      fixture.detectChanges();
+
+      expect(text('.checkout__error')).toBe('This order is already being placed. Please check your orders before you try again.');
+      expect(refresh.review).toHaveBeenCalledTimes(1);
     });
   });
 
@@ -797,10 +980,10 @@ describe('CheckoutComponent', () => {
       ]);
 
       placeOrderButton().click();
-      const req = httpMock.expectOne(ORDERS_URL);
-      expect(req.request.body.shippingAddressId).toBe(13);
-      expect(req.request.body.shippingAddress).toBe('Zweite 3, Bern, Switzerland');
-      req.flush({ id: 77, orderNumber: 'ORD-77' });
+      const req = httpMock.expectOne(CHECKOUT_URL);
+      expect(req.request.body.groups[0].shippingAddressId).toBe(13);
+      expect(req.request.body.groups[0].expectedTotal).toBe(240);
+      req.flush({ checkoutReference: 'CHK-77', orders: [{ id: 77, orderNumber: 'ORD-77' }] });
     });
 
     it('ignores an address id that is not one of the delivery addresses', () => {
@@ -1033,18 +1216,23 @@ describe('CheckoutComponent', () => {
         notes: null,
         paymentType: '/api/v1/payment_types/3',
         deliveryType: '/api/v1/delivery_types/4',
+        cartKey: cart.cartKey(),
         groups: [
           {
             onBehalfOfClient: '/api/v1/clients/7',
             shippingAddressId: 71,
             billingAddressId: 70,
-            items: [{ product: '/api/v1/products/1', quantity: 2 }]
+            items: [{ product: '/api/v1/products/1', quantity: 2 }],
+            // 2 x 90,00 + 10,00 delivery
+            expectedTotal: 190
           },
           {
             onBehalfOfClient: '/api/v1/clients/9',
             shippingAddressId: 91,
             billingAddressId: null,
-            items: [{ product: '/api/v1/products/2', quantity: 1 }]
+            items: [{ product: '/api/v1/products/2', quantity: 1 }],
+            // 20,00 + 12,50 delivery
+            expectedTotal: 32.5
           }
         ]
       });
@@ -1214,8 +1402,8 @@ describe('CheckoutComponent', () => {
       placeOrderButton().click();
       const req = httpMock.expectOne(CHECKOUT_URL);
       expect(req.request.body.groups).toEqual([
-        { onBehalfOfClient: null, shippingAddressId: 12, billingAddressId: 11, items: [{ product: '/api/v1/products/1', quantity: 2 }] },
-        { onBehalfOfClient: '/api/v1/clients/9', shippingAddressId: 91, billingAddressId: null, items: [{ product: '/api/v1/products/2', quantity: 1 }] }
+        { onBehalfOfClient: null, shippingAddressId: 12, billingAddressId: 11, items: [{ product: '/api/v1/products/1', quantity: 2 }], expectedTotal: 190 },
+        { onBehalfOfClient: '/api/v1/clients/9', shippingAddressId: 91, billingAddressId: null, items: [{ product: '/api/v1/products/2', quantity: 1 }], expectedTotal: 32.5 }
       ]);
       req.flush({ checkoutReference: 'CHK-2', orders: [{ id: 1, orderNumber: 'A' }, { id: 2, orderNumber: 'B' }] });
     });
@@ -1227,6 +1415,9 @@ describe('CheckoutComponent', () => {
 
       const req = httpMock.expectOne(CHECKOUT_URL);
       expect(req.request.body.isDraft).toBeTrue();
+      // A draft charges nothing: no cart key, no totals to hold it to.
+      expect(req.request.body.cartKey).toBeUndefined();
+      expect(req.request.body.groups.every((g: object) => !('expectedTotal' in g))).toBeTrue();
       expect(req.request.body.groups.map((g: { onBehalfOfClient: string }) => g.onBehalfOfClient)).toEqual([
         '/api/v1/clients/7',
         '/api/v1/clients/9'

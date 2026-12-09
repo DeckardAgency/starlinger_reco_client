@@ -139,5 +139,13 @@ describe('ProductService', () => {
 
       expect(result).toEqual(collection(4, 9, 15));
     });
+
+    it('prices the batch for the managed client it is asked for', () => {
+      service.getProductsByIds([4], 21).subscribe();
+
+      const req = httpMock.expectOne(r => r.url === productsUrl);
+      expect(paramsOf(req)).toEqual({ 'id[]': ['4'], itemsPerPage: ['100'], forClient: ['21'] });
+      req.flush(collection(4));
+    });
   });
 });
