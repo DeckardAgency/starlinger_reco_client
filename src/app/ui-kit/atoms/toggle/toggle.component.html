@@ -1,7 +1,9 @@
 <label [ngClass]="containerClasses">
-  <span *ngIf="label && labelPosition === 'left'" class="ui-toggle__label">
-    {{ label }}
-  </span>
+  @if (label && labelPosition === 'left') {
+    <span class="ui-toggle__label">
+      {{ label }}
+    </span>
+  }
 
   <button
     type="button"
@@ -11,13 +13,15 @@
     [disabled]="disabled"
     [name]="name"
     (click)="onToggle()"
-  >
+    >
     <span class="ui-toggle__thumb"></span>
   </button>
 
-  <span *ngIf="label && labelPosition === 'right'" class="ui-toggle__label">
-    {{ label }}
-  </span>
+  @if (label && labelPosition === 'right') {
+    <span class="ui-toggle__label">
+      {{ label }}
+    </span>
+  }
 
   <ng-content></ng-content>
 </label>

@@ -14,7 +14,7 @@ import {
   inject,
   DestroyRef
 } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { FormsModule } from '@angular/forms';
 import { Subject, debounceTime, distinctUntilChanged } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -39,7 +39,7 @@ export interface RecentSearchItem {
 @Component({
   selector: 'ui-search',
   standalone: true,
-  imports: [CommonModule, FormsModule, IconComponent, SpinnerComponent, ShimmerComponent],
+  imports: [FormsModule, IconComponent, SpinnerComponent, ShimmerComponent],
   templateUrl: './search.component.html',
   styleUrls: ['./search.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush

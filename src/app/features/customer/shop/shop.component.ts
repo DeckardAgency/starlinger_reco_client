@@ -1,5 +1,5 @@
 import { Component, ChangeDetectionStrategy, signal, computed, inject, OnInit, OnDestroy, AfterViewInit, ViewChild, ElementRef, PLATFORM_ID, DestroyRef } from '@angular/core';
-import { CommonModule, isPlatformBrowser } from '@angular/common';
+import { isPlatformBrowser } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterModule } from '@angular/router';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
@@ -50,7 +50,6 @@ const NO_LINKED_PRODUCTS: LinkedProducts<ShopProduct> = { alternative: [], repla
   standalone: true,
   imports: [
     ErrorStateComponent,
-    CommonModule,
     FormsModule,
     RouterModule,
     BreadcrumbsComponent,
@@ -61,7 +60,7 @@ const NO_LINKED_PRODUCTS: LinkedProducts<ShopProduct> = { alternative: [], repla
     FavoriteButtonComponent,
     IconComponent,
     AgentClientSelectComponent
-  ],
+],
   templateUrl: './shop.component.html',
   styleUrls: ['./shop.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush

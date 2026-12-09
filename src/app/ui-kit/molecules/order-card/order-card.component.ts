@@ -1,5 +1,5 @@
 import { Component, ChangeDetectionStrategy, Input } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { RouterModule } from '@angular/router';
 import { BadgeComponent, ButtonComponent, BadgeVariant } from '@app/ui-kit/atoms';
 import { CardComponent } from '../card/card.component';
@@ -30,7 +30,7 @@ export interface OrderCardData {
 @Component({
   selector: 'ui-order-card',
   standalone: true,
-  imports: [CommonModule, RouterModule, BadgeComponent, ButtonComponent, CardComponent],
+  imports: [RouterModule, BadgeComponent, ButtonComponent, CardComponent],
   templateUrl: './order-card.component.html',
   styleUrls: ['./order-card.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush

@@ -1,5 +1,5 @@
 import { Component, ChangeDetectionStrategy, ChangeDetectorRef, signal, computed, ViewChild, TemplateRef, AfterViewInit, OnInit, inject } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { FormsModule } from '@angular/forms';
 import { RouterModule } from '@angular/router';
 
@@ -55,7 +55,6 @@ interface CustomerAdminUser {
   standalone: true,
   imports: [
     ErrorStateComponent,
-    CommonModule,
     FormsModule,
     RouterModule,
     DataTableComponent,
@@ -73,7 +72,7 @@ interface CustomerAdminUser {
     SelectComponent,
     FormFieldComponent,
     MobileFooterComponent
-  ],
+],
   templateUrl: './users.component.html',
   styleUrls: ['./users.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush

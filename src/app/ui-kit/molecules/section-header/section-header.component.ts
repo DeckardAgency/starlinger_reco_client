@@ -1,5 +1,5 @@
 import { Component, ChangeDetectionStrategy, Input } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { RouterModule } from '@angular/router';
 import { IconComponent } from '../../atoms/icon/icon.component';
 import { ICON_REGISTRY } from '../../atoms/icon/icon-registry';
@@ -7,7 +7,7 @@ import { ICON_REGISTRY } from '../../atoms/icon/icon-registry';
 @Component({
   selector: 'ui-section-header',
   standalone: true,
-  imports: [CommonModule, RouterModule, IconComponent],
+  imports: [RouterModule, IconComponent],
   templateUrl: './section-header.component.html',
   styleUrls: ['./section-header.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush

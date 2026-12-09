@@ -1,11 +1,11 @@
 import { Component, ChangeDetectionStrategy, Input, Output, EventEmitter } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { IconComponent } from '@app/ui-kit/atoms/icon/icon.component';
 
 @Component({
   selector: 'ui-mobile-footer',
   standalone: true,
-  imports: [CommonModule, IconComponent],
+  imports: [IconComponent],
   templateUrl: './mobile-footer.component.html',
   styleUrls: ['./mobile-footer.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush

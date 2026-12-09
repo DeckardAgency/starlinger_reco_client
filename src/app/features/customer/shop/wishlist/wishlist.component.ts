@@ -1,5 +1,5 @@
 import { Component, ChangeDetectionStrategy, signal, computed, Output, EventEmitter, inject } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { Router, RouterModule } from '@angular/router';
 import { WishlistService } from '@core/services/wishlist.service';
 import { CartService } from '@core/services/cart.service';
@@ -13,12 +13,11 @@ import { formatEuro } from '@utils/format-utils';
   selector: 'app-wishlist',
   standalone: true,
   imports: [
-    CommonModule,
     RouterModule,
     IconComponent,
     QuantitySelectorComponent,
     FavoriteButtonComponent
-  ],
+],
   templateUrl: './wishlist.component.html',
   styleUrls: ['./wishlist.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush

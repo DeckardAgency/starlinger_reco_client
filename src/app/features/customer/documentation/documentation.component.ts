@@ -1,5 +1,5 @@
 import { Component, ChangeDetectionStrategy, ChangeDetectorRef, OnInit, signal, inject } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { FormsModule } from '@angular/forms';
 import { BreadcrumbsComponent } from '@app/ui-kit/molecules/breadcrumbs/breadcrumbs.component';
 import { BadgeComponent } from '@app/ui-kit/atoms/badge/badge.component';
@@ -17,14 +17,13 @@ import { NotificationService } from '@core/services/notification.service';
   standalone: true,
   imports: [
     ErrorStateComponent,
-    CommonModule,
     FormsModule,
     BreadcrumbsComponent,
     BadgeComponent,
     ButtonComponent,
     IconComponent,
     InputComponent
-  ],
+],
   templateUrl: './documentation.component.html',
   styleUrls: ['./documentation.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush

@@ -3,7 +3,7 @@ import { RouterOutlet, Router, NavigationEnd } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { SidebarComponent } from './layout/sidebar/sidebar.component';
 import { TopBarComponent } from './layout/topbar/top-bar.component';
-import { NgIf, isPlatformBrowser } from '@angular/common';
+import { isPlatformBrowser } from '@angular/common';
 import { EMPTY } from 'rxjs';
 import { filter, startWith, exhaustMap, catchError } from 'rxjs/operators';
 import { SidebarService } from '@services/sidebar.service';
@@ -25,19 +25,18 @@ import { LoggerService, ScopedLogger } from '@services/logger.service';
 @Component({
     selector: 'app-root',
     imports: [
-      RouterOutlet,
-      SidebarComponent,
-      TopBarComponent,
-      NgIf,
-      LoginModalComponent,
-      MobileMenuComponent,
-      CartComponent,
-      WishlistComponent,
-      AlertComponent,
-      NotificationComponent,
-      AccountNoticeBannerComponent,
-      BudgetBarComponent
-    ],
+    RouterOutlet,
+    SidebarComponent,
+    TopBarComponent,
+    LoginModalComponent,
+    MobileMenuComponent,
+    CartComponent,
+    WishlistComponent,
+    AlertComponent,
+    NotificationComponent,
+    AccountNoticeBannerComponent,
+    BudgetBarComponent
+],
     templateUrl: './app.component.html',
     styleUrls: ['./app.component.scss'],
     changeDetection: ChangeDetectionStrategy.OnPush

@@ -1,5 +1,5 @@
 import {Component, Input, Output, EventEmitter, OnInit, booleanAttribute, inject, DestroyRef, ChangeDetectionStrategy, ChangeDetectorRef} from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { FormsModule } from '@angular/forms';
 import { animate, style, transition, trigger } from '@angular/animations';
 import {AuthService} from '@core/auth/auth.service';
@@ -9,7 +9,7 @@ import { resolveLoginError } from '@core/auth/login-error';
 
 @Component({
     selector: 'app-login-modal',
-    imports: [CommonModule, FormsModule],
+    imports: [FormsModule],
     templateUrl: './login-modal.component.html',
     styleUrls: ['./login-modal.component.scss'],
     animations: [

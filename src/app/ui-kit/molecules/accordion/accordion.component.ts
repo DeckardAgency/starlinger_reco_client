@@ -12,14 +12,14 @@ import {
   signal
 } from '@angular/core';
 import { Subscription } from 'rxjs';
-import { CommonModule } from '@angular/common';
+
 import { animate, style, transition, trigger, state } from '@angular/animations';
 import { IconComponent } from '../../atoms/icon/icon.component';
 
 @Component({
   selector: 'ui-accordion-item',
   standalone: true,
-  imports: [CommonModule, IconComponent],
+  imports: [IconComponent],
   template: `
     <div class="ui-accordion-item" [class.ui-accordion-item--expanded]="expanded()">
       <button
@@ -147,7 +147,7 @@ export class AccordionItemComponent {
 @Component({
   selector: 'ui-accordion',
   standalone: true,
-  imports: [CommonModule],
+  imports: [],
   template: `
     <div class="ui-accordion" [class.ui-accordion--bordered]="bordered">
       <ng-content></ng-content>

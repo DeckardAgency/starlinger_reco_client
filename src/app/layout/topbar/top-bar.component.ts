@@ -1,5 +1,5 @@
 import { Component, ChangeDetectionStrategy, inject } from '@angular/core';
-import { CommonModule, NgOptimizedImage } from '@angular/common';
+import { NgOptimizedImage } from '@angular/common';
 import { RouterModule } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { IconComponent } from '@app/ui-kit/atoms/icon/icon.component';
@@ -12,7 +12,7 @@ import { AgentClientSelectionService } from '@core/services/agent-client-selecti
 @Component({
     selector: 'app-top-bar',
     standalone: true,
-    imports: [CommonModule, NgOptimizedImage, RouterModule, IconComponent],
+    imports: [NgOptimizedImage, RouterModule, IconComponent],
     templateUrl: './top-bar.component.html',
     styleUrls: ['./top-bar.component.scss'],
     changeDetection: ChangeDetectionStrategy.OnPush

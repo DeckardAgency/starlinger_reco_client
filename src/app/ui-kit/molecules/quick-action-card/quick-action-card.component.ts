@@ -1,5 +1,5 @@
 import { Component, ChangeDetectionStrategy, Input, Output, EventEmitter } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { RouterModule } from '@angular/router';
 import { ButtonComponent } from '@app/ui-kit/atoms';
 import { CardComponent } from '../card/card.component';
@@ -17,7 +17,7 @@ export interface QuickActionCardData {
 @Component({
   selector: 'ui-quick-action-card',
   standalone: true,
-  imports: [CommonModule, RouterModule, ButtonComponent, CardComponent],
+  imports: [RouterModule, ButtonComponent, CardComponent],
   templateUrl: './quick-action-card.component.html',
   styleUrls: ['./quick-action-card.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush

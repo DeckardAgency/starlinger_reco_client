@@ -6,11 +6,12 @@
       [icon]="quickActionsIcon"
     ></ui-section-header>
     <div class="quick-actions__cards">
-      <ui-quick-action-card
-        *ngFor="let action of quickActions"
-        [data]="action"
-        (buttonClick)="onQuickActionClick($event)"
-      ></ui-quick-action-card>
+      @for (action of quickActions; track action) {
+        <ui-quick-action-card
+          [data]="action"
+          (buttonClick)="onQuickActionClick($event)"
+        ></ui-quick-action-card>
+      }
     </div>
   </section>
 
@@ -83,7 +84,7 @@
       size="sm"
       [iconOnly]="true"
       (click)="toggleMenu(row.id)"
-    >
+      >
       <ui-icon name="more-vertical" size="sm"></ui-icon>
     </ui-button>
     <ui-dropdown-menu
@@ -119,7 +120,7 @@
               class="form-field__input"
               [(ngModel)]="contactFormData.subject"
               placeholder="Enter a brief summary."
-            >
+              >
           </div>
 
           <!-- Message -->
@@ -141,7 +142,7 @@
               class="form-field__input"
               [(ngModel)]="contactFormData.orderId"
               placeholder="Enter your order ID."
-            >
+              >
           </div>
 
           <!-- Product -->
@@ -152,7 +153,7 @@
               class="form-field__input"
               [(ngModel)]="contactFormData.product"
               placeholder="Enter a brief summary."
-            >
+              >
           </div>
 
           <!-- Attachment -->

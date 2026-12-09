@@ -1,6 +1,6 @@
 import { Component, ChangeDetectionStrategy, signal } from '@angular/core';
 import { Router, RouterModule } from '@angular/router';
-import { CommonModule } from '@angular/common';
+
 import { FormsModule } from '@angular/forms';
 import { AuthService } from '@core/auth/auth.service';
 import { animate, style, transition, trigger } from '@angular/animations';
@@ -13,14 +13,13 @@ import { InputComponent, ButtonComponent, CheckboxComponent, LinkComponent } fro
   selector: 'app-login',
   standalone: true,
   imports: [
-    CommonModule,
     FormsModule,
     RouterModule,
     InputComponent,
     ButtonComponent,
     CheckboxComponent,
     LinkComponent
-  ],
+],
   templateUrl: './login.component.html',
   styleUrls: ['./login.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,

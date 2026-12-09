@@ -8,7 +8,7 @@ import {
   ElementRef,
   HostListener,
 } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { AgentService, ManagedClientResponse } from '@core/services/http/agent.service';
 import { AgentClientSelectionService } from '@core/services/agent-client-selection.service';
 import { LoggerService } from '@services/logger.service';
@@ -26,7 +26,7 @@ import { LoggerService } from '@services/logger.service';
 @Component({
   selector: 'app-agent-client-select',
   standalone: true,
-  imports: [CommonModule],
+  imports: [],
   templateUrl: './agent-client-select.component.html',
   styleUrls: ['./agent-client-select.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,

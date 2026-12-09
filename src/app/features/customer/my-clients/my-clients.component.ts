@@ -1,5 +1,5 @@
 import { Component, ChangeDetectionStrategy, OnInit, inject, signal } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { Router, RouterModule } from '@angular/router';
 import { ButtonComponent, BadgeComponent, SpinnerComponent, IconComponent } from '@app/ui-kit/atoms';
 import { EmptyStateComponent } from '@app/ui-kit/molecules';
@@ -18,7 +18,6 @@ import { ErrorStateComponent } from '@app/ui-kit/molecules/error-state/error-sta
   standalone: true,
   imports: [
     ErrorStateComponent,
-    CommonModule,
     RouterModule,
     ButtonComponent,
     BadgeComponent,
@@ -26,7 +25,7 @@ import { ErrorStateComponent } from '@app/ui-kit/molecules/error-state/error-sta
     IconComponent,
     EmptyStateComponent,
     BreadcrumbsComponent
-  ],
+],
   templateUrl: './my-clients.component.html',
   styleUrls: ['./my-clients.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush

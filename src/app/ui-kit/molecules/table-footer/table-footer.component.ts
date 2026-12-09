@@ -1,11 +1,11 @@
 import { Component, ChangeDetectionStrategy, Input, Output, EventEmitter } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { PaginationComponent } from '../pagination/pagination.component';
 
 @Component({
   selector: 'ui-table-footer',
   standalone: true,
-  imports: [CommonModule, PaginationComponent],
+  imports: [PaginationComponent],
   templateUrl: './table-footer.component.html',
   styleUrls: ['./table-footer.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush

@@ -1,61 +1,70 @@
 <div class="app" [class.app--auth-page]="isAuthPage" [class.app--404-page]="is404Page">
   <!-- Chrome only when we KNOW the user is signed in: rendering it while the
-       session check is still in flight flashes the dashboard frame before a
-       logged-out visitor is redirected to /login. -->
-  <ng-container *ngIf="!isAuthPage && isAuthenticated">
+  session check is still in flight flashes the dashboard frame before a
+  logged-out visitor is redirected to /login. -->
+  @if (!isAuthPage && isAuthenticated) {
     <app-top-bar></app-top-bar>
     <app-sidebar></app-sidebar>
     <app-mobile-menu></app-mobile-menu>
-  </ng-container>
+  }
 
   <!-- Neutral splash while the auth state is still unknown on a protected URL -->
-  <div class="app__splash" *ngIf="!isAuthPage && !isAuthenticated && !sessionResolved()">
-    <div class="app__splash-spinner"></div>
-  </div>
+  @if (!isAuthPage && !isAuthenticated && !sessionResolved()) {
+    <div class="app__splash">
+      <div class="app__splash-spinner"></div>
+    </div>
+  }
 
   <main
     class="app__main"
     [class.app__main--collapsed]="sidebarService.isCollapsed()"
     [class.app__main--full]="isAuthPage || !isAuthenticated">
     <!-- Account cannot order (no role / company without delivery address): say so on every page -->
-    <app-account-notice-banner *ngIf="!isAuthPage && isAuthenticated"></app-account-notice-banner>
+    @if (!isAuthPage && isAuthenticated) {
+      <app-account-notice-banner></app-account-notice-banner>
+    }
     <!-- Purchase limit / open payments strip (ordering roles only; hidden when there is no limit) -->
-    <app-budget-bar *ngIf="!isAuthPage && isAuthenticated && isCustomer"></app-budget-bar>
+    @if (!isAuthPage && isAuthenticated && isCustomer) {
+      <app-budget-bar></app-budget-bar>
+    }
     <router-outlet></router-outlet>
   </main>
 
   <!-- Login modal (deferred: the chunk loads on first open; after that the inner
-       *ngIf/[isOpen] bindings control visibility) -->
+  @if/[isOpen] bindings control visibility) -->
   @defer (when loginModalOpen && !isAuthenticated && !isAuthPage) {
+  @if (!isAuthPage) {
     <app-login-modal
-      *ngIf="!isAuthPage"
       [isOpen]="loginModalOpen && !isAuthenticated"
       [allowClose]="false"
       (isOpenChange)="onLoginModalOpenChange($event)"
       (loginSuccess)="onLoginSuccess()">
     </app-login-modal>
   }
+}
 
-  <!-- Cart popup (customer only, deferred: the chunk loads on first open; the inner *ngIf
-       mounts and unmounts it on toggle) -->
-  @defer (when isCustomer && cartService.isCartOpen()) {
-    <app-cart
-      *ngIf="isCustomer && cartService.isCartOpen()"
-      (close)="cartService.closeCart()">
-    </app-cart>
-  }
+<!-- Cart popup (customer only, deferred: the chunk loads on first open; the inner @if
+mounts and unmounts it on toggle) -->
+@defer (when isCustomer && cartService.isCartOpen()) {
+@if (isCustomer && cartService.isCartOpen()) {
+  <app-cart
+    (close)="cartService.closeCart()">
+  </app-cart>
+}
+}
 
-  <!-- Wishlist Popup (Customer only, deferred: chunk loads on first open) -->
-  @defer (when isCustomer && wishlistService.isWishlistOpen()) {
-    <app-wishlist
-      *ngIf="isCustomer && wishlistService.isWishlistOpen()"
-      (close)="wishlistService.closeWishlist()">
-    </app-wishlist>
-  }
+<!-- Wishlist Popup (Customer only, deferred: chunk loads on first open) -->
+@defer (when isCustomer && wishlistService.isWishlistOpen()) {
+@if (isCustomer && wishlistService.isWishlistOpen()) {
+  <app-wishlist
+    (close)="wishlistService.closeWishlist()">
+  </app-wishlist>
+}
+}
 
-  <!-- Global Alert/Confirmation Modal -->
-  <app-alert></app-alert>
+<!-- Global Alert/Confirmation Modal -->
+<app-alert></app-alert>
 
-  <!-- Toasts raised through NotificationService -->
-  <app-notification></app-notification>
+<!-- Toasts raised through NotificationService -->
+<app-notification></app-notification>
 </div>

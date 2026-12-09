@@ -1,5 +1,5 @@
 import { Component, ChangeDetectionStrategy, ChangeDetectorRef, OnInit, HostListener, signal, inject } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { FormsModule } from '@angular/forms';
 import { BreadcrumbsComponent } from '@app/ui-kit/molecules/breadcrumbs/breadcrumbs.component';
 import { BadgeComponent } from '@app/ui-kit/atoms/badge/badge.component';
@@ -33,7 +33,6 @@ interface SupportTicketRow extends SupportTicket {
   standalone: true,
   imports: [
     ErrorStateComponent,
-    CommonModule,
     FormsModule,
     BreadcrumbsComponent,
     BadgeComponent,
@@ -43,7 +42,7 @@ interface SupportTicketRow extends SupportTicket {
     FormFieldComponent,
     InputComponent,
     SelectComponent
-  ],
+],
   templateUrl: './support.component.html',
   styleUrls: ['./support.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush

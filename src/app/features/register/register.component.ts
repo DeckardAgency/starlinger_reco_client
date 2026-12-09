@@ -1,5 +1,5 @@
 import { Component, ChangeDetectionStrategy, signal, inject, OnInit, DestroyRef, PLATFORM_ID } from '@angular/core';
-import { CommonModule, isPlatformBrowser } from '@angular/common';
+import { isPlatformBrowser } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
 import { Router, ActivatedRoute, RouterModule } from '@angular/router';
 import { FormsModule } from '@angular/forms';
@@ -26,13 +26,12 @@ interface InvitationVerifyResponse {
   selector: 'app-register',
   standalone: true,
   imports: [
-    CommonModule,
     FormsModule,
     RouterModule,
     InputComponent,
     ButtonComponent,
     LinkComponent
-  ],
+],
   templateUrl: './register.component.html',
   styleUrls: ['./register.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,

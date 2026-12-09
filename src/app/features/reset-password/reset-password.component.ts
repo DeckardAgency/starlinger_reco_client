@@ -1,5 +1,5 @@
 import { Component, ChangeDetectionStrategy, OnInit, signal, inject, DestroyRef, PLATFORM_ID } from '@angular/core';
-import { CommonModule, isPlatformBrowser } from '@angular/common';
+import { isPlatformBrowser } from '@angular/common';
 import { ActivatedRoute, RouterModule } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { HttpClient } from '@angular/common/http';
@@ -21,13 +21,12 @@ type ResetState = 'validating' | 'invalid' | 'form' | 'done';
   selector: 'app-reset-password',
   standalone: true,
   imports: [
-    CommonModule,
     FormsModule,
     RouterModule,
     InputComponent,
     ButtonComponent,
     LinkComponent
-  ],
+],
   templateUrl: './reset-password.component.html',
   styleUrls: ['./reset-password.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,

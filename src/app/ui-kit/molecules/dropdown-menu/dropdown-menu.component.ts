@@ -1,5 +1,5 @@
 import { Component, ChangeDetectionStrategy, Input, Output, EventEmitter, HostListener, ElementRef } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { IconComponent } from '../../atoms/icon/icon.component';
 
 export interface DropdownMenuItem {
@@ -13,7 +13,7 @@ export interface DropdownMenuItem {
 @Component({
   selector: 'ui-dropdown-menu',
   standalone: true,
-  imports: [CommonModule, IconComponent],
+  imports: [IconComponent],
   templateUrl: './dropdown-menu.component.html',
   styleUrls: ['./dropdown-menu.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush

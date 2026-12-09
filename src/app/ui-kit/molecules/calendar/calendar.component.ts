@@ -14,7 +14,7 @@ import {
   inject,
   forwardRef
 } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 import { IconComponent } from '../../atoms/icon/icon.component';
 
@@ -38,7 +38,7 @@ export interface DateRange {
 @Component({
   selector: 'ui-calendar',
   standalone: true,
-  imports: [CommonModule, IconComponent],
+  imports: [IconComponent],
   templateUrl: './calendar.component.html',
   styleUrls: ['./calendar.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,

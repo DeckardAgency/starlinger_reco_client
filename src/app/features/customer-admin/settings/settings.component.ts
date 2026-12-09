@@ -1,5 +1,5 @@
 import { Component, ChangeDetectionStrategy, ChangeDetectorRef, OnInit, signal, inject } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { FormsModule } from '@angular/forms';
 import { BreadcrumbsComponent } from '@app/ui-kit/molecules/breadcrumbs/breadcrumbs.component';
 import { ButtonComponent } from '@app/ui-kit/atoms/button/button.component';
@@ -16,14 +16,13 @@ import { LoggerService } from '@services/logger.service';
   selector: 'app-customer-admin-settings',
   standalone: true,
   imports: [
-    CommonModule,
     FormsModule,
     BreadcrumbsComponent,
     ButtonComponent,
     InputComponent,
     IconComponent,
     FormFieldComponent
-  ],
+],
   templateUrl: './settings.component.html',
   styleUrls: ['./settings.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush

@@ -11,23 +11,28 @@ export type AvatarShape = 'circle' | 'square';
   template: `
     <div class="ui-avatar" [ngClass]="avatarClasses" [ngStyle]="avatarStyles">
       <!-- Image -->
-      <img
-        *ngIf="src && !imageError"
-        [src]="src"
-        [alt]="alt"
-        class="ui-avatar__image"
-        (error)="onImageError()"
-      />
-
+      @if (src && !imageError) {
+        <img
+          [src]="src"
+          [alt]="alt"
+          class="ui-avatar__image"
+          (error)="onImageError()"
+          />
+      }
+    
       <!-- Initials fallback -->
-      <span *ngIf="!src || imageError" class="ui-avatar__initials">
-        {{ initials }}
-      </span>
-
+      @if (!src || imageError) {
+        <span class="ui-avatar__initials">
+          {{ initials }}
+        </span>
+      }
+    
       <!-- Status indicator -->
-      <span *ngIf="status" class="ui-avatar__status" [ngClass]="'ui-avatar__status--' + status"></span>
+      @if (status) {
+        <span class="ui-avatar__status" [ngClass]="'ui-avatar__status--' + status"></span>
+      }
     </div>
-  `,
+    `,
   styleUrls: ['./avatar.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush
 })

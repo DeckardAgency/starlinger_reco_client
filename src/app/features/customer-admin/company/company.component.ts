@@ -1,5 +1,5 @@
 import { Component, ChangeDetectionStrategy, ChangeDetectorRef, OnInit, signal, inject } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { FormsModule } from '@angular/forms';
 import { BreadcrumbsComponent } from '@app/ui-kit/molecules/breadcrumbs/breadcrumbs.component';
 import { ButtonComponent } from '@app/ui-kit/atoms/button/button.component';
@@ -17,14 +17,13 @@ import { apiErrorMessage } from '@utils/api-error';
   selector: 'app-customer-admin-company',
   standalone: true,
   imports: [
-    CommonModule,
     FormsModule,
     BreadcrumbsComponent,
     ButtonComponent,
     InputComponent,
     IconComponent,
     FormFieldComponent
-  ],
+],
   templateUrl: './company.component.html',
   styleUrls: ['./company.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush

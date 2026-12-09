@@ -10,11 +10,13 @@ export type DividerVariant = 'solid' | 'dashed' | 'dotted';
   imports: [CommonModule],
   template: `
     <div class="ui-divider" [ngClass]="dividerClasses">
-      <span *ngIf="label && orientation === 'horizontal'" class="ui-divider__label">
-        {{ label }}
-      </span>
+      @if (label && orientation === 'horizontal') {
+        <span class="ui-divider__label">
+          {{ label }}
+        </span>
+      }
     </div>
-  `,
+    `,
   styles: [`
     .ui-divider {
       display: flex;

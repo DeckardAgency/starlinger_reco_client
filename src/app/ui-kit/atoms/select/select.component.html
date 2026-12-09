@@ -1,9 +1,13 @@
 <div class="ui-select" [class.ui-select--disabled]="disabled">
   <!-- Label -->
-  <label *ngIf="label" class="ui-select__label" [attr.for]="name">
-    {{ label }}
-    <span *ngIf="required" class="ui-select__required">*</span>
-  </label>
+  @if (label) {
+    <label class="ui-select__label" [attr.for]="name">
+      {{ label }}
+      @if (required) {
+        <span class="ui-select__required">*</span>
+      }
+    </label>
+  }
 
   <!-- Select wrapper -->
   <div class="ui-select__wrapper">
@@ -17,16 +21,17 @@
       (change)="onSelectChange($event)"
       (focus)="onFocus()"
       (blur)="onBlur()"
-    >
-      <option value="" disabled [selected]="!value()">{{ placeholder }}</option>
-      <option
-        *ngFor="let option of options"
-        [value]="option.value"
-        [selected]="isSelected(option)"
-        [disabled]="option.disabled"
       >
-        {{ option.label }}
-      </option>
+      <option value="" disabled [selected]="!value()">{{ placeholder }}</option>
+      @for (option of options; track option) {
+        <option
+          [value]="option.value"
+          [selected]="isSelected(option)"
+          [disabled]="option.disabled"
+          >
+          {{ option.label }}
+        </option>
+      }
     </select>
 
     <!-- Chevron icon -->
@@ -38,8 +43,12 @@
   </div>
 
   <!-- Hint text -->
-  <span *ngIf="hint && !error" class="ui-select__hint">{{ hint }}</span>
+  @if (hint && !error) {
+    <span class="ui-select__hint">{{ hint }}</span>
+  }
 
   <!-- Error text -->
-  <span *ngIf="error" class="ui-select__error">{{ error }}</span>
+  @if (error) {
+    <span class="ui-select__error">{{ error }}</span>
+  }
 </div>

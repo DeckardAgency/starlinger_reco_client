@@ -1,5 +1,5 @@
 import { Component, ChangeDetectionStrategy, signal, computed, inject, OnInit, DestroyRef } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { Router, RouterModule, ActivatedRoute } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Observable, forkJoin } from 'rxjs';
@@ -38,7 +38,6 @@ interface LinkedSection {
   standalone: true,
   imports: [
     ErrorStateComponent,
-    CommonModule,
     RouterModule,
     BreadcrumbsComponent,
     ToastComponent,
@@ -46,7 +45,7 @@ interface LinkedSection {
     CarouselComponent,
     FavoriteButtonComponent,
     IconComponent
-  ],
+],
   templateUrl: './product-detail.component.html',
   styleUrls: ['./product-detail.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush

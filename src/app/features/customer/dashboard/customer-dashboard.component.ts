@@ -1,5 +1,5 @@
 import { Component, ChangeDetectionStrategy, ViewChild, TemplateRef, signal, AfterViewInit, OnInit, inject } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { FormsModule } from '@angular/forms';
 import { Router, RouterModule } from '@angular/router';
 import {
@@ -61,7 +61,6 @@ interface ContactFormData {
     selector: 'app-customer-dashboard',
     standalone: true,
   imports: [
-    CommonModule,
     FormsModule,
     RouterModule,
     SectionHeaderComponent,
@@ -73,7 +72,7 @@ interface ContactFormData {
     ButtonComponent,
     DropdownMenuComponent,
     IconComponent
-  ],
+],
   templateUrl: './customer-dashboard.component.html',
   styleUrls: ['./customer-dashboard.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush

@@ -1,5 +1,5 @@
 import { Component, ChangeDetectionStrategy, signal } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { Router, RouterModule } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { animate, style, transition, trigger } from '@angular/animations';
@@ -11,13 +11,12 @@ import { LoggerService, ScopedLogger } from '@services/logger.service';
   selector: 'app-forgot-password',
   standalone: true,
   imports: [
-    CommonModule,
     FormsModule,
     RouterModule,
     InputComponent,
     ButtonComponent,
     LinkComponent
-  ],
+],
   templateUrl: './forgot-password.component.html',
   styleUrls: ['./forgot-password.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,

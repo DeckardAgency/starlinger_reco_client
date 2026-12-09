@@ -11,33 +11,37 @@ export type LinkSize = 'sm' | 'md' | 'lg';
   imports: [CommonModule, RouterModule],
   template: `
     <!-- External link -->
-    <a
-      *ngIf="href && !routerLink"
-      [href]="href"
-      [target]="external ? '_blank' : '_self'"
-      [rel]="external ? 'noopener noreferrer' : null"
-      [ngClass]="linkClasses"
-    >
-      <ng-container *ngTemplateOutlet="content"></ng-container>
-    </a>
-
+    @if (href && !routerLink) {
+      <a
+        [href]="href"
+        [target]="external ? '_blank' : '_self'"
+        [rel]="external ? 'noopener noreferrer' : null"
+        [ngClass]="linkClasses"
+        >
+        <ng-container *ngTemplateOutlet="content"></ng-container>
+      </a>
+    }
+    
     <!-- Router link -->
-    <a
-      *ngIf="routerLink"
-      [routerLink]="routerLink"
-      [ngClass]="linkClasses"
-    >
-      <ng-container *ngTemplateOutlet="content"></ng-container>
-    </a>
-
+    @if (routerLink) {
+      <a
+        [routerLink]="routerLink"
+        [ngClass]="linkClasses"
+        >
+        <ng-container *ngTemplateOutlet="content"></ng-container>
+      </a>
+    }
+    
     <!-- Content template -->
     <ng-template #content>
       <ng-content></ng-content>
-      <svg *ngIf="external && showExternalIcon" class="ui-link__external-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="none">
-        <path d="M12 8.667v4A1.333 1.333 0 0110.667 14H3.333A1.333 1.333 0 012 12.667V5.333A1.333 1.333 0 013.333 4h4M10 2h4v4M6.667 9.333L14 2" stroke="currentColor" stroke-width="1.33" stroke-linecap="round" stroke-linejoin="round"/>
-      </svg>
+      @if (external && showExternalIcon) {
+        <svg class="ui-link__external-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="none">
+          <path d="M12 8.667v4A1.333 1.333 0 0110.667 14H3.333A1.333 1.333 0 012 12.667V5.333A1.333 1.333 0 013.333 4h4M10 2h4v4M6.667 9.333L14 2" stroke="currentColor" stroke-width="1.33" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      }
     </ng-template>
-  `,
+    `,
   styles: [`
     .ui-link {
       display: inline-flex;

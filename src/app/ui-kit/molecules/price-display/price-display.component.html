@@ -1,24 +1,38 @@
 <div [ngClass]="containerClasses">
-  <span *ngIf="label" class="ui-price-display__label">{{ label }}</span>
+  @if (label) {
+    <span class="ui-price-display__label">{{ label }}</span>
+  }
 
   <div class="ui-price-display__values">
     <!-- Original price (crossed out) -->
-    <span *ngIf="hasDiscount" class="ui-price-display__original">
-      <ng-container *ngIf="currencyPosition === 'before'">{{ currency }} </ng-container>
-      {{ formattedOriginalValue }}
-      <ng-container *ngIf="currencyPosition === 'after'"> {{ currency }}</ng-container>
-    </span>
+    @if (hasDiscount) {
+      <span class="ui-price-display__original">
+        @if (currencyPosition === 'before') {
+          {{ currency }}
+        }
+        {{ formattedOriginalValue }}
+        @if (currencyPosition === 'after') {
+          {{ currency }}
+        }
+      </span>
+    }
 
     <!-- Current price -->
     <span class="ui-price-display__current">
-      <ng-container *ngIf="currencyPosition === 'before'">{{ currency }} </ng-container>
+      @if (currencyPosition === 'before') {
+        {{ currency }}
+      }
       {{ formattedValue }}
-      <ng-container *ngIf="currencyPosition === 'after'"> {{ currency }}</ng-container>
+      @if (currencyPosition === 'after') {
+        {{ currency }}
+      }
     </span>
 
     <!-- Discount badge -->
-    <span *ngIf="hasDiscount" class="ui-price-display__discount">
-      -{{ discountPercentage }}%
-    </span>
+    @if (hasDiscount) {
+      <span class="ui-price-display__discount">
+        -{{ discountPercentage }}%
+      </span>
+    }
   </div>
 </div>

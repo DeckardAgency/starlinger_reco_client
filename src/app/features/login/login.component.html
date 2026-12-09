@@ -59,9 +59,11 @@
         </ui-input>
 
         <!-- Error Message -->
-        <div *ngIf="errorMessage()" class="login-card__error">
-          {{ errorMessage() }}
-        </div>
+        @if (errorMessage()) {
+          <div class="login-card__error">
+            {{ errorMessage() }}
+          </div>
+        }
 
         <!-- Options Row -->
         <div class="login-card__options">

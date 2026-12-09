@@ -1,5 +1,5 @@
 import { Component, ChangeDetectionStrategy, OnInit, inject, signal } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { ButtonComponent, BadgeComponent, SpinnerComponent } from '@app/ui-kit/atoms';
 import { EmptyStateComponent } from '@app/ui-kit/molecules';
@@ -16,14 +16,13 @@ import { LoggerService } from '@services/logger.service';
   selector: 'app-client-detail',
   standalone: true,
   imports: [
-    CommonModule,
     RouterModule,
     ButtonComponent,
     BadgeComponent,
     SpinnerComponent,
     EmptyStateComponent,
     BreadcrumbsComponent
-  ],
+],
   templateUrl: './client-detail.component.html',
   styleUrls: ['./client-detail.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush

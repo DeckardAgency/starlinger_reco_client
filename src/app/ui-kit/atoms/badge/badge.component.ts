@@ -10,10 +10,12 @@ export type BadgeSize = 'sm' | 'md' | 'lg';
   imports: [CommonModule],
   template: `
     <span [ngClass]="badgeClasses">
-      <span *ngIf="dot" class="ui-badge__dot"></span>
+      @if (dot) {
+        <span class="ui-badge__dot"></span>
+      }
       <ng-content></ng-content>
     </span>
-  `,
+    `,
   styleUrls: ['./badge.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush
 })
