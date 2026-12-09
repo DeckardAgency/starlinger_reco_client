@@ -79,7 +79,7 @@
                 }
               </div>
               <div class="checkout__group-field checkout__group-field--cost">
-                <span class="checkout__field-label">Shipping & handling</span>
+                <span class="checkout__field-label">Delivery</span>
                 <div class="checkout__group-cost">
                   @if (view.state.error) {
                     <span class="checkout__summary-value checkout__summary-value--error">Shipping unavailable</span>
@@ -135,7 +135,7 @@
                       [value]="item.quantity"
                       [min]="item.product.qtyStep || 1"
                       [step]="item.product.qtyStep || 1"
-                      [max]="item.product.quoteItemLimit || 999999"
+                      [max]="maxQuantity(item)"
                       [showInput]="true"
                       (quantityChange)="onQuantityChange(item, $event)"
                       (quantityAdjusted)="onQuantityAdjusted($event)"
@@ -172,7 +172,7 @@
                 [value]="item.quantity"
                 [min]="item.product.qtyStep || 1"
                 [step]="item.product.qtyStep || 1"
-                [max]="item.product.quoteItemLimit || 999999"
+                [max]="maxQuantity(item)"
                 [showInput]="true"
                 (quantityChange)="onQuantityChange(item, $event)"
                 (quantityAdjusted)="onQuantityAdjusted($event)"
@@ -246,10 +246,18 @@
             <span class="checkout__summary-value">{{ totalWeight() | number:'1.2-2' }} kg</span>
           </div>
         }
+        <!-- Net totals with the old shop's labels: VAT is never added in the webshop -->
+        <div class="checkout__summary-row">
+          <div class="checkout__summary-label">
+            <ui-icon name="package" size="md"></ui-icon>
+            <span>Subtotal</span>
+          </div>
+          <span class="checkout__summary-value">{{ formatPrice(subtotal()) }}</span>
+        </div>
         <div class="checkout__summary-row">
           <div class="checkout__summary-label">
             <ui-icon name="truck" size="md"></ui-icon>
-            <span>Shipping & handling</span>
+            <span>Delivery</span>
           </div>
           @if (deliveryCostError()) {
             <span class="checkout__summary-value checkout__summary-value--error">Shipping unavailable</span>
@@ -261,7 +269,7 @@
           <!-- Per-client shipping breakdown; the row above is their sum -->
           @for (view of groupViews(); track view.group.clientId) {
             <div class="checkout__summary-row checkout__summary-row--sub">
-              <span class="checkout__summary-sublabel">Shipping for {{ view.group.clientName }}</span>
+              <span class="checkout__summary-sublabel">Delivery for {{ view.group.clientName }}</span>
               @if (view.state.error) {
                 <span class="checkout__summary-subvalue checkout__summary-value--error">unavailable</span>
               } @else {
@@ -275,19 +283,10 @@
             <span class="checkout__error" role="alert">Shipping cost could not be calculated. Please check your delivery address or try again.</span>
           </div>
         }
-        @if (estimatedTax() > 0) {
-          <div class="checkout__summary-row">
-            <div class="checkout__summary-label">
-              <ui-icon name="receipt" size="md"></ui-icon>
-              <span>{{ taxLabel() }}</span>
-            </div>
-            <span class="checkout__summary-value">{{ formatPrice(estimatedTax()) }}</span>
-          </div>
-        }
         <div class="checkout__summary-row">
           <div class="checkout__summary-label">
             <ui-icon name="package" size="md"></ui-icon>
-            <span>Total</span>
+            <span>Total value without 20 % VAT</span>
           </div>
           <span class="checkout__summary-value checkout__summary-value--total">{{ formatPrice(total()) }}</span>
         </div>

@@ -204,6 +204,7 @@ export class ProductDetailComponent implements OnInit {
       hasDiscount: product.hasDiscount ?? false,
       discountPercent: product.campaignDiscountPercent ?? 0,
       discountedPrice: product.discountedPrice ?? product.price,
+      customerPrice: product.discountSource === 'customer_price',
       imageGallery: (product.imageGallery || []).map(img => ({
         id: img.id,
         filePath: img.filePath,
@@ -235,6 +236,7 @@ export class ProductDetailComponent implements OnInit {
       hasDiscount: product.hasDiscount ?? false,
       discountPercent: product.campaignDiscountPercent ?? 0,
       discountedPrice: product.discountedPrice ?? product.price,
+      customerPrice: product.discountSource === 'customer_price',
       imageGallery: (product.imageGallery || []).map(img => ({
         id: img.id,
         filePath: img.filePath,
@@ -273,6 +275,11 @@ export class ProductDetailComponent implements OnInit {
 
   onQuantityChange(value: number): void {
     this.quantity.set(value);
+  }
+
+  /** Most that can be added now (order limit minus the company's last 14 days); at least 1, the cart explains a refusal. */
+  maxQuantity(product: ShopProduct | null | undefined): number {
+    return product ? Math.max(1, this.cartService.maxQuantity(product)) : 999999;
   }
 
   incrementQuantity(): void {

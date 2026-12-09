@@ -60,7 +60,10 @@ interface OrderDetail {
   partsOrdered?: number;
   status: string;
   productGroups?: OrderDetailProductGroup[];
+  /** Items + delivery, net: the old shop's order amount. */
   totalPrice?: number;
+  /** Net delivery charge fixed when the order was placed; null when not known (yet). */
+  deliveryCost?: number | null;
   amountPaid?: number;
   logMessages: OrderDetailLogMessage[];
   trackingNumber?: string | null;
@@ -241,7 +244,8 @@ export class OrderDetailComponent implements OnInit, OnDestroy {
       onBehalfOf: (order.onBehalfOfClientNames ?? []).join(', ') || null,
       checkoutReference: order.checkoutReference ?? null,
       productGroups,
-      totalPrice: order.totalAmount,
+      totalPrice: (order.totalAmount ?? 0) + (order.deliveryCost ?? 0),
+      deliveryCost: order.deliveryCost ?? null,
       logMessages,
       trackingNumber: order.trackingNumber || null,
       trackingCarrier: order.trackingCarrier || null,

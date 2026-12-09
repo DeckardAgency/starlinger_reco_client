@@ -37,6 +37,8 @@ export interface Product {
   campaignDiscountPercent?: number;
   discountedPrice?: number | null;
   discountSource?: string | null;
+  /** The company has its own price for this product (shown as "Your price"). */
+  hasCustomerPrice?: boolean;
   /** False = out of stock: shown as "Currently not available", cannot be added to the cart or ordered. */
   inStock?: boolean;
   /** Inactive products are no longer listed to customers by the API. */

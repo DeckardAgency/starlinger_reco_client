@@ -348,7 +348,8 @@ export class OrdersComponent implements AfterViewInit, OnInit {
         initials
       },
       partsOrdered: order.totalQuantity ?? 0,
-      total: order.totalAmount ?? 0,
+      // Items + delivery, net: the old shop's order amount.
+      total: (order.totalAmount ?? 0) + (order.deliveryCost ?? 0),
       onBehalfOf: (order.onBehalfOfClientNames ?? []).join(', ') || EMPTY_CELL,
       checkoutReference: order.checkoutReference ?? null,
       status,

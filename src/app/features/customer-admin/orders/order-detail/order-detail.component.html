@@ -184,6 +184,13 @@
             </div>
           }
         </div>
+        <!-- Delivery (net), part of the total as in the old shop -->
+        @if (order()?.deliveryCost != null) {
+          <div class="total-price-row total-price-row--delivery">
+            <span class="total-price-row__label">Delivery</span>
+            <span class="total-price-row__value">{{ formatCurrency(order()!.deliveryCost!) }}</span>
+          </div>
+        }
         <!-- Total Price -->
         <div class="total-price-row">
           <span class="total-price-row__label">Total price</span>

@@ -350,6 +350,7 @@ export class ShopComponent implements OnInit, AfterViewInit, OnDestroy {
       hasDiscount,
       discountPercent,
       discountedPrice,
+      customerPrice: product.discountSource === 'customer_price',
       imageGallery: (product.imageGallery || []).map(img => ({
         id: img.id,
         filePath: img.filePath,
@@ -542,6 +543,11 @@ export class ShopComponent implements OnInit, AfterViewInit, OnDestroy {
 
   onQuantityChange(value: number): void {
     this.quantity.set(value);
+  }
+
+  /** Most that can be added now (order limit minus the company's last 14 days); at least 1, the cart explains a refusal. */
+  maxQuantity(product: ShopProduct | null | undefined): number {
+    return product ? Math.max(1, this.cartService.maxQuantity(product)) : 999999;
   }
 
   addToCart(): void {

@@ -58,7 +58,6 @@ export interface GroupCheckoutState {
   billingAddressId: number | null;
   billingAddressText: string;
   countryId: number | null;
-  taxPercent: number;
   shippingCost: number;
   /** True while the addresses are being fetched or the delivery cost is being calculated. */
   loading: boolean;
@@ -76,7 +75,6 @@ const PENDING_GROUP_STATE: GroupCheckoutState = {
   billingAddressId: null,
   billingAddressText: '',
   countryId: null,
-  taxPercent: 0,
   shippingCost: 0,
   loading: true,
   error: false,
@@ -275,27 +273,18 @@ export class CheckoutComponent implements OnInit, OnDestroy {
   subtotal = computed(() => this.subtotalOf(this.cartItems()));
 
   /**
-   * Tax is charged at the rate of each group's shipping country on that group's
-   * subtotal (rounded to cents per group).
+   * Net total: items + delivery, as the old shop shows it ("Total value without
+   * 20 % VAT"). VAT is never added in the webshop (product decision, 7 Dec 2026).
    */
-  estimatedTax = computed(() => {
-    const tax = this.groupViews().reduce((sum, { group, state }) => {
-      if (state.taxPercent <= 0) return sum;
-      return sum + Math.round(this.subtotalOf(group.items) * state.taxPercent / 100 * 100) / 100;
-    }, 0);
-    return Math.round(tax * 100) / 100;
-  });
-
-  /** Shows the rate when every taxed group shares it; mixed rates fall back to plain "Tax". */
-  taxLabel = computed(() => {
-    const rates = new Set(this.groupViews().map(({ state }) => state.taxPercent).filter(rate => rate > 0));
-    return rates.size === 1 ? `Tax (${[...rates][0]}%)` : 'Tax';
-  });
-
   total = computed(() => {
     const sub = this.subtotal();
-    return sub > 0 ? sub + this.shippingCost() + this.estimatedTax() : 0;
+    return sub > 0 ? sub + this.shippingCost() : 0;
   });
+
+  /** Most this line may hold now (order limit minus the company's last 14 days); never below what it holds. */
+  maxQuantity(item: {product: ShopProduct; quantity: number; clientId?: number}): number {
+    return Math.max(this.cartService.maxQuantity(item.product, item.clientId), item.quantity);
+  }
 
   getOriginalPrice(item: CheckoutItem): number {
     return item.product.price;
@@ -436,12 +425,10 @@ export class CheckoutComponent implements OnInit, OnDestroy {
   }
 
   private applyShippingAddress(groupId: number, address: ClientAddress): void {
-    const taxPercent = address.country?.taxType?.percent;
     const countryId = address.country?.id ?? null;
     this.patchGroupState(groupId, {
       selectedShippingAddressId: address.id,
       shippingAddressText: this.addressService.formatAddress(address),
-      taxPercent: taxPercent ? parseFloat(taxPercent) : 0,
       countryId
     });
     if (countryId) {
@@ -540,6 +527,8 @@ export class CheckoutComponent implements OnInit, OnDestroy {
 
     const onSuccess = (queryParams: Params) => {
       this.cartService.clearCart();
+      // The new order counts against the 14-day order limits now.
+      this.cartService.refreshOrderLimits();
       this.isPlacingOrder.set(false);
       // The new order is an open payment now: update the budget strip.
       this.budgetService.refresh();

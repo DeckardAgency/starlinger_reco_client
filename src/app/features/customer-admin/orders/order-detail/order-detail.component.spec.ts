@@ -172,6 +172,16 @@ describe('OrderDetailComponent', () => {
     expect(rows[0][4]).toContain('50');
     expect(rows[1][6]).toMatch(/1[.,\s]?250/);
     expect(text('.total-price-row__value')).toMatch(/1[.,\s]?350/);
+    expect(el.querySelector('.total-price-row--delivery')).toBeNull();
+  }));
+
+  it('adds the delivery charge to the total, like the order amount of the old shop', fakeAsync(() => {
+    openWith(order({ deliveryCost: 25 }));
+
+    expect(text('.total-price-row--delivery .total-price-row__label')).toBe('Delivery');
+    expect(text('.total-price-row--delivery .total-price-row__value')).toContain('25');
+    // 1350.50 items + 25.00 delivery
+    expect(text('.total-price-row:not(.total-price-row--delivery) .total-price-row__value')).toMatch(/1[.,\s]?375[.,]50/);
   }));
 
   it('collapses and expands a product group', fakeAsync(() => {

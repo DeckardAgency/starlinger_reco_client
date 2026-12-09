@@ -82,7 +82,7 @@
                 [value]="item.quantity"
                 [min]="item.product.qtyStep || 1"
                 [step]="item.product.qtyStep || 1"
-                [max]="item.product.quoteItemLimit || 999999"
+                [max]="maxQuantity(item)"
                 [showInput]="true"
                 (quantityChange)="onQuantityChange(item, $event)"
                 (quantityAdjusted)="onQuantityAdjusted($event)"
@@ -118,11 +118,19 @@
       </div>
 
       <!-- Summary -->
+      <!-- Net totals with the old shop's labels: VAT is never added in the webshop -->
       <div class="cart-sheet__summary">
         <div class="cart-sheet__summary-row">
           <div class="cart-sheet__summary-label">
+            <ui-icon name="package" size="md"></ui-icon>
+            <span>Subtotal</span>
+          </div>
+          <span class="cart-sheet__summary-value">{{ formatPrice(subtotal()) }}</span>
+        </div>
+        <div class="cart-sheet__summary-row">
+          <div class="cart-sheet__summary-label">
             <ui-icon name="truck" size="md"></ui-icon>
-            <span>Shipping & handling</span>
+            <span>Delivery</span>
           </div>
           @if (shippingError() && itemCount() > 0) {
             <span class="cart-sheet__summary-value cart-sheet__summary-value--error" role="alert">Shipping unavailable</span>
@@ -133,7 +141,7 @@
         <div class="cart-sheet__summary-row">
           <div class="cart-sheet__summary-label">
             <ui-icon name="package" size="md"></ui-icon>
-            <span>Total</span>
+            <span>Total value without 20 % VAT</span>
           </div>
           <span class="cart-sheet__summary-value cart-sheet__summary-value--total">{{ formatPrice(total()) }}</span>
         </div>

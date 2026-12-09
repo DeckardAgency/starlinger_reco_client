@@ -5,6 +5,7 @@ import { CartService } from './cart.service';
 import { AuthService } from '@core/auth/auth.service';
 import { AgentClientSelectionService } from '@core/services/agent-client-selection.service';
 import { NotificationService } from '@core/services/notification.service';
+import { OrderLimitService } from '@core/services/http/order-limit.service';
 import { USER_ROLES } from '@core/models/auth.model';
 import { ManagedClientResponse } from '@core/services/http/agent.service';
 import { ShopProduct } from '@core/models/shop-product.model';
@@ -26,6 +27,19 @@ function product(id: number, qtyStep: number | null = 1, inStock = true): ShopPr
 
 function managedClient(id: number): ManagedClientResponse {
   return { id, name: `Client ${id}`, code: `C${id}`, isActive: true, isArchived: false };
+}
+
+/** What each company ordered in the last 14 days: key 'self' or the client id, product id => quantity. */
+let ordered: Record<string, Record<number, number>> = {};
+const limitsStub = {
+  ordered: (productId: number, clientId?: number) => ordered[clientId ? String(clientId) : 'self']?.[productId] ?? 0,
+  load: () => undefined,
+  refresh: () => undefined,
+  clear: () => undefined,
+};
+
+function limited(id: number, quoteItemLimit: number): ShopProduct {
+  return { ...product(id), quoteItemLimit } as ShopProduct;
 }
 
 describe('CartService (client-agent flow)', () => {
@@ -54,6 +68,7 @@ describe('CartService (client-agent flow)', () => {
         { provide: AuthService, useValue: authSpy },
         { provide: AgentClientSelectionService, useValue: selectionSpy },
         { provide: NotificationService, useValue: notificationSpy },
+        { provide: OrderLimitService, useValue: limitsStub },
       ],
     });
     service = TestBed.inject(CartService);
@@ -157,6 +172,7 @@ describe('CartService (quantities, persistence, drafts)', () => {
         { provide: AuthService, useValue: authSpy },
         { provide: AgentClientSelectionService, useValue: selectionSpy },
         { provide: NotificationService, useValue: notificationSpy },
+        { provide: OrderLimitService, useValue: limitsStub },
       ],
     });
     service = TestBed.inject(CartService);
@@ -413,5 +429,81 @@ describe('CartService (quantities, persistence, drafts)', () => {
 
       expect(service.cartItems()).toEqual([]);
     });
+  });
+});
+
+describe('CartService (order limit over 14 days, as the old shop)', () => {
+  let service: CartService;
+  let notificationSpy: jasmine.SpyObj<NotificationService>;
+
+  function setup(isAgent = false, selected: ManagedClientResponse | null = null): void {
+    localStorage.clear();
+    TestBed.resetTestingModule();
+    const authSpy = jasmine.createSpyObj('AuthService', ['hasRole'], { sessionEnded$: new Subject<void>().asObservable() });
+    authSpy.hasRole.and.callFake((role: string) => isAgent && role === USER_ROLES.CLIENT_AGENT);
+    const selectionSpy = jasmine.createSpyObj('AgentClientSelectionService', ['getSelectedClient']);
+    selectionSpy.getSelectedClient.and.returnValue(selected);
+    notificationSpy = jasmine.createSpyObj('NotificationService', ['warning', 'success', 'info', 'error']);
+    TestBed.configureTestingModule({
+      providers: [
+        CartService,
+        { provide: AuthService, useValue: authSpy },
+        { provide: AgentClientSelectionService, useValue: selectionSpy },
+        { provide: NotificationService, useValue: notificationSpy },
+        { provide: OrderLimitService, useValue: limitsStub },
+      ],
+    });
+    service = TestBed.inject(CartService);
+  }
+
+  afterEach(() => {
+    ordered = {};
+    localStorage.clear();
+  });
+
+  it('caps a line at the limit minus what the company ordered in the last 14 days', () => {
+    ordered = { self: { 1: 1 } };
+    setup();
+
+    expect(service.maxQuantity(limited(1, 2))).toBe(1);
+    expect(service.addItem(limited(1, 2), 2)).toBeTrue();
+
+    expect(service.cartItems()[0].quantity).toBe(1);
+    expect(notificationSpy.warning).toHaveBeenCalledWith('You can order at most 1 more of P1 now: the limit is 2 per 14 days.');
+  });
+
+  it('refuses a product whose limit the company has used up', () => {
+    ordered = { self: { 1: 2 } };
+    setup();
+
+    expect(service.addItem(limited(1, 2), 1)).toBeFalse();
+
+    expect(service.cartItems()).toEqual([]);
+    expect(notificationSpy.warning).toHaveBeenCalledWith('P1: the maximum of 2 per 14 days has already been ordered.');
+  });
+
+  it('does not let a line grow past what is left', () => {
+    ordered = { self: { 1: 1 } };
+    setup();
+    service.addItem(limited(1, 3), 2);
+
+    service.updateQuantity(service.cartItems()[0].id, 3);
+
+    expect(service.cartItems()[0].quantity).toBe(2);
+  });
+
+  it('counts what the selected customer ordered when an agent adds', () => {
+    ordered = { self: { 1: 2 }, '7': { 1: 1 } };
+    setup(true, managedClient(7));
+
+    expect(service.maxQuantity(limited(1, 2))).toBe(1);
+    expect(service.addItem(limited(1, 2), 1)).toBeTrue();
+    expect(service.cartItems()[0].clientId).toBe(7);
+  });
+
+  it('leaves products without a limit at the sanity cap', () => {
+    setup();
+
+    expect(service.maxQuantity(product(1))).toBe(999999);
   });
 });

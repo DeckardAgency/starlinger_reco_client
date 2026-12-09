@@ -283,7 +283,7 @@ describe('CheckoutComponent', () => {
       setup({ cart: [line(P1, 2), line(P2, 1)] });
       init();
 
-      expect(summaryRows().find(row => row.startsWith('Shipping & handling'))).toBe('Shipping & handling ...');
+      expect(summaryRows().find(row => row.startsWith('Delivery'))).toBe('Delivery ...');
       expect(placeOrderButton().disabled).toBeTrue();
       expect(el().querySelector('.checkout__notice')).toBeNull();
 
@@ -383,7 +383,7 @@ describe('CheckoutComponent', () => {
       fixture.detectChanges();
 
       httpMock.expectNone(r => r.url === DELIVERY_COST_URL);
-      expect(summaryRows()).toContain('Shipping & handling Shipping unavailable');
+      expect(summaryRows()).toContain('Delivery Shipping unavailable');
       expect(placeOrderButton().disabled).toBeTrue();
       expect(notice()).toBe(SHIPPING_FAILED_MESSAGE);
     });
@@ -419,29 +419,17 @@ describe('CheckoutComponent', () => {
       expect(component.subtotal()).toBe(300);
     });
 
-    it('shows weight, shipping, tax at the rate of the shipping country and the grand total', () => {
+    it('shows weight, items, delivery and the net total like the old shop, without adding the tax of the shipping country', () => {
       initReadyCustomer();
 
       expect(summaryRows()).toEqual([
         'Total weight 2.50 kg',
-        'Shipping & handling € 25,50',
-        'Tax (20%) € 40,00',
-        'Total € 265,50'
+        'Subtotal € 200,00',
+        'Delivery € 25,50',
+        'Total value without 20 % VAT € 225,50'
       ]);
       expect(component.subtotal()).toBe(200);
-      expect(component.estimatedTax()).toBe(40);
-      expect(component.total()).toBe(265.5);
-    });
-
-    it('hides the tax row when the shipping country has no tax rate', () => {
-      setup({ cart: [line(P1, 2), line(P2, 1)] });
-      init();
-      flushAddresses(5, [address(12, { country: { id: 40, name: 'Austria', code: 'AT', taxType: null } })]);
-      flushTypes();
-      flushDeliveryCost(40, 2.5, 25.5);
-      fixture.detectChanges();
-
-      expect(summaryRows()).toEqual(['Total weight 2.50 kg', 'Shipping & handling € 25,50', 'Total € 225,50']);
+      expect(component.total()).toBe(225.5);
     });
 
     it('hides the weight row when no product has a weight', () => {
@@ -463,8 +451,8 @@ describe('CheckoutComponent', () => {
       flushDeliveryCost(40, 0, 9);
       fixture.detectChanges();
 
-      expect(summaryRows()).toContain('Shipping & handling € 0,00');
-      expect(summaryRows()).toContain('Total € 0,00');
+      expect(summaryRows()).toContain('Delivery € 0,00');
+      expect(summaryRows()).toContain('Total value without 20 % VAT € 0,00');
       expect(placeOrderButton().disabled).toBeTrue();
       expect(el().querySelector('.checkout__notice')).toBeNull();
 
@@ -544,7 +532,7 @@ describe('CheckoutComponent', () => {
       expectDeliveryCost(40, 2.5).flush('fail', { status: 500, statusText: 'Server Error' });
       fixture.detectChanges();
 
-      expect(summaryRows()).toContain('Shipping & handling Shipping unavailable');
+      expect(summaryRows()).toContain('Delivery Shipping unavailable');
       expect(texts('.checkout__summary-row .checkout__error')).toEqual([
         'Shipping cost could not be calculated. Please check your delivery address or try again.'
       ]);
@@ -790,7 +778,7 @@ describe('CheckoutComponent', () => {
       ]);
     });
 
-    it('re-prices delivery and tax for the chosen address and orders to it', () => {
+    it('re-prices delivery for the chosen address and orders to it', () => {
       initWithTwoAddresses();
 
       const select = el().querySelector('.checkout__shipping-address select') as HTMLSelectElement;
@@ -803,9 +791,9 @@ describe('CheckoutComponent', () => {
 
       expect(summaryRows()).toEqual([
         'Total weight 2.50 kg',
-        'Shipping & handling € 40,00',
-        'Tax (7.7%) € 15,40',
-        'Total € 255,40'
+        'Subtotal € 200,00',
+        'Delivery € 40,00',
+        'Total value without 20 % VAT € 240,00'
       ]);
 
       placeOrderButton().click();
@@ -858,9 +846,9 @@ describe('CheckoutComponent', () => {
       expect((rowAt(0).querySelector('.checkout__cell--total')?.textContent ?? '').trim()).toBe('€ 270,00');
       expect(summaryRows()).toEqual([
         'Total weight 3.00 kg',
-        'Shipping & handling € 30,00',
-        'Tax (20%) € 58,00',
-        'Total € 378,00'
+        'Subtotal € 290,00',
+        'Delivery € 30,00',
+        'Total value without 20 % VAT € 320,00'
       ]);
       expect(placeOrderButton().disabled).toBeFalse();
     });
@@ -874,7 +862,8 @@ describe('CheckoutComponent', () => {
 
       expect(cart.cartItems().map(i => i.product.code)).toEqual(['P2']);
       expect(storedCart().length).toBe(1);
-      expect(summaryRows()).toContain('Total € 39,00');
+      // 20.00 + 15.00 delivery, no tax
+      expect(summaryRows()).toContain('Total value without 20 % VAT € 35,00');
     });
 
     it('tells the user when a typed quantity was adjusted to the order step and hides the toast afterwards', fakeAsync(() => {
@@ -1008,24 +997,23 @@ describe('CheckoutComponent', () => {
 
       expect(field(footers[0], 0)).toBe('Billing address Bill 7, Vienna, Austria');
       expect(field(footers[0], 1)).toBe('Shipping address Ship 7, Vienna, Austria');
-      expect(field(footers[0], 2)).toBe('Shipping & handling € 10,00 1.00 kg');
+      expect(field(footers[0], 2)).toBe('Delivery € 10,00 1.00 kg');
       expect(field(footers[1], 0)).toBe('Billing address No billing address on file');
       expect(field(footers[1], 1)).toBe('Shipping address Ship 9, Bern, Switzerland');
-      expect(field(footers[1], 2)).toBe('Shipping & handling € 12,50 1.50 kg');
+      expect(field(footers[1], 2)).toBe('Delivery € 12,50 1.50 kg');
       expect(el().querySelector('.checkout__shipping-address')).toBeNull();
     });
 
-    it('sums shipping, taxes each customer at its own rate and lists shipping per customer', () => {
+    it('sums delivery, lists it per customer and adds no tax', () => {
       initReadyAgent();
 
-      // 180.00 at 20% = 36.00, 20.00 at 7.7% = 1.54
       expect(summaryRows()).toEqual([
         'Total weight 2.50 kg',
-        'Shipping & handling € 22,50',
-        'Shipping for Client 7 € 10,00',
-        'Shipping for Client 9 € 12,50',
-        'Tax € 37,54',
-        'Total € 260,04'
+        'Subtotal € 200,00',
+        'Delivery € 22,50',
+        'Delivery for Client 7 € 10,00',
+        'Delivery for Client 9 € 12,50',
+        'Total value without 20 % VAT € 222,50'
       ]);
     });
 
@@ -1150,9 +1138,9 @@ describe('CheckoutComponent', () => {
       expectDeliveryCost(41, 1.5).flush('fail', { status: 500, statusText: 'Server Error' });
       fixture.detectChanges();
 
-      expect(summaryRows()).toContain('Shipping & handling Shipping unavailable');
-      expect(summaryRows()).toContain('Shipping for Client 7 € 10,00');
-      expect(summaryRows()).toContain('Shipping for Client 9 unavailable');
+      expect(summaryRows()).toContain('Delivery Shipping unavailable');
+      expect(summaryRows()).toContain('Delivery for Client 7 € 10,00');
+      expect(summaryRows()).toContain('Delivery for Client 9 unavailable');
       expect(placeOrderButton().disabled).toBeTrue();
       expect(notice()).toBe(SHIPPING_FAILED_MESSAGE);
     });
@@ -1204,9 +1192,9 @@ describe('CheckoutComponent', () => {
       expect(texts('.checkout__group-header')).toEqual(['Customer: Client 7 (C7) 1']);
       expect(summaryRows()).toEqual([
         'Total weight 1.00 kg',
-        'Shipping & handling € 10,00',
-        'Tax (20%) € 36,00',
-        'Total € 226,00'
+        'Subtotal € 180,00',
+        'Delivery € 10,00',
+        'Total value without 20 % VAT € 190,00'
       ]);
       expect(placeOrderButton().disabled).toBeFalse();
     });
