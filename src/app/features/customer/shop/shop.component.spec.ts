@@ -249,6 +249,7 @@ describe('ShopComponent', () => {
         discountPercent: 10,
         discountedPrice: 108,
         customerPrice: false,
+        hasOwnPrice: false,
         imageGallery: [],
         documents: []
       }]);
@@ -267,8 +268,16 @@ describe('ShopComponent', () => {
         inStock: true,
         hasDiscount: false,
         discountPercent: 0,
-        discountedPrice: 15
+        discountedPrice: 15,
+        hasOwnPrice: false
       }));
+    });
+
+    it('marks a part the company has its own price for', () => {
+      setup();
+      init([apiProduct(2, { hasCustomerPrice: true })]);
+
+      expect(component.products()[0].hasOwnPrice).toBeTrue();
     });
 
     it('renders a card per product with code, name and price and the total count', () => {
@@ -736,6 +745,24 @@ describe('ShopComponent', () => {
       expect(next.request.params.get('page')).toBe('2');
       expect(orderOf(next)).toEqual(['order[inStock]=desc', 'order[createdAt]=asc', 'order[id]=asc']);
       next.flush(collection([apiProduct(2)], 40));
+    });
+  });
+
+  describe('price per pack', () => {
+    const packLines = (root: Element | null | undefined): string[] =>
+      Array.from(root?.querySelectorAll('.pack-price__line') ?? []).map(trimmed);
+
+    it('shows the pack price on the card and in the panel of a part sold in steps', () => {
+      setup();
+      init([apiProduct(1, { qtyStep: 100, price: 0.64 }), apiProduct(2)]);
+
+      expect(packLines(cardFor(1))).toEqual(['Price for pack of 100: € 64,00']);
+      expect(trimmed(cardFor(1).querySelector('.product-card__price'))).toBe('€ 0,64');
+      expect(packLines(cardFor(2))).toEqual([]);
+
+      openPanel(1, apiProduct(1, { qtyStep: 100, price: 0.8, hasDiscount: true, hasCustomerPrice: true, discountSource: 'customer_price', campaignDiscountPercent: 20, discountedPrice: 0.64 }));
+
+      expect(packLines(panel())).toEqual(['Your price for pack of 100: € 64,00', 'Regular price for pack of 100: € 80,00']);
     });
   });
 

@@ -199,6 +199,7 @@
               } @else {
                 <div class="product-card__price">{{ formatPrice(product.price) }}</div>
               }
+              <app-pack-price class="product-card__pack-price" [product]="product"></app-pack-price>
             </div>
             <!-- Arrow button: visible on selected product (desktop list view) or all cards (mobile) -->
             <button
@@ -357,6 +358,7 @@
               <span class="product-detail__price-label">Regular price</span>
               <span class="product-detail__price-value">{{ formatPrice(selectedProduct()!.price) }}</span>
             }
+            <app-pack-price class="product-detail__pack-price" [product]="selectedProduct()!"></app-pack-price>
           </div>
 
           <!-- Actions -->

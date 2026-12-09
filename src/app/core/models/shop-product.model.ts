@@ -31,4 +31,6 @@ export interface ShopProduct {
    * old shop as "Your price" next to the "Regular price", without a percentage.
    */
   customerPrice?: boolean;
+  /** The company has its own price for this part, lower or not (API `hasCustomerPrice`). */
+  hasOwnPrice?: boolean;
 }

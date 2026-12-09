@@ -21,6 +21,7 @@ import { AuthService } from '@core/auth/auth.service';
 import { AgentClientSelectionService } from '@core/services/agent-client-selection.service';
 import { USER_ROLES } from '@core/models/auth.model';
 import { AgentClientSelectComponent } from './agent-client-select/agent-client-select.component';
+import { PackPriceComponent } from './pack-price/pack-price.component';
 import { ShopProduct } from '@core/models/shop-product.model';
 import { LinkedProducts, Product, ProductGroup, ProductsCollection } from '@core/models';
 import { environment } from '@env/environment';
@@ -70,7 +71,8 @@ export const SORT_OPTIONS: { value: ProductSort; label: string }[] = [
     EmptyStateComponent,
     FavoriteButtonComponent,
     IconComponent,
-    AgentClientSelectComponent
+    AgentClientSelectComponent,
+    PackPriceComponent
 ],
   templateUrl: './shop.component.html',
   styleUrls: ['./shop.component.scss'],
@@ -369,6 +371,7 @@ export class ShopComponent implements OnInit, AfterViewInit, OnDestroy {
       discountPercent,
       discountedPrice,
       customerPrice: product.discountSource === 'customer_price',
+      hasOwnPrice: product.hasCustomerPrice ?? false,
       imageGallery: (product.imageGallery || []).map(img => ({
         id: img.id,
         filePath: img.filePath,
