@@ -1,7 +1,7 @@
 # RECO webshop (customer application)
 
 The customer-facing webshop of RECO, the Starlinger B2B spare parts shop. It is an
-Angular 20 application rendered on the server (SSR) by a small Express server and
+Angular 21 application rendered on the server (SSR) by a small Express server and
 hydrated in the browser.
 
 The application has no data of its own: it talks to the RECO backend API, which lives in
