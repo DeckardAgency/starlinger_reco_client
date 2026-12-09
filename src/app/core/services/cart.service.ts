@@ -383,6 +383,10 @@ export class CartService {
     const { key, items } = this.loadFromStorage();
     this._cartItems.set(items);
     this._cartKey.set(items.length > 0 ? key ?? newCartKey() : null);
+    // A cart stored before it had a key keeps the one it got now, in every tab.
+    if (items.length > 0 && key === null) {
+      this.saveToStorage();
+    }
   }
 
   private loadFromStorage(): StoredCart {

@@ -453,6 +453,7 @@ describe('CartService (quantities, persistence, drafts)', () => {
       setup();
       expect(service.cartKey()).toMatch(UUID);
       expect(service.cartItems().map(item => item.id)).toEqual(['cart-2-self']);
+      expect(storedKey()).toBe(service.cartKey());
     });
   });
 
