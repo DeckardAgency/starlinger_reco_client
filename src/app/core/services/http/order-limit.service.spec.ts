@@ -74,6 +74,27 @@ describe('OrderLimitService', () => {
     expect(loggerSpy.error).toHaveBeenCalled();
   });
 
+  it('loads a company once when asked to make sure its quantities are known', () => {
+    let done = 0;
+    service.ensureLoaded(7).subscribe(() => done++);
+    httpMock.expectOne(r => r.url === url && r.params.get('clientId') === '7').flush({ windowDays: 14, ordered: { '1': 3 } });
+    expect(done).toBe(1);
+    expect(service.ordered(1, 7)).toBe(3);
+
+    service.ensureLoaded(7).subscribe(() => done++);
+    httpMock.expectNone(r => r.url === url);
+    expect(done).toBe(2);
+  });
+
+  it('lets the caller go on when the quantities cannot be loaded', () => {
+    let done = 0;
+    service.ensureLoaded().subscribe(() => done++);
+    httpMock.expectOne(r => r.url === url).flush('boom', { status: 500, statusText: 'Server Error' });
+
+    expect(done).toBe(1);
+    expect(loggerSpy.error).toHaveBeenCalled();
+  });
+
   it('forgets everything when the session ends', () => {
     service.load();
     httpMock.expectOne(r => r.url === url).flush({ windowDays: 14, ordered: { '1': 2 } });

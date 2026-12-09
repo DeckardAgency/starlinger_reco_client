@@ -31,9 +31,11 @@ export class ProductService extends BaseHttpService {
 
   /**
    * Batch-fetch products by exact id (`id[]=1&id[]=2`). One page: 100 is the API maximum.
+   * `forClient` prices them for that managed client (client agents); without it the
+   * ForClientInterceptor uses the customer selected in the shop.
    */
-  getProductsByIds(ids: number[]): Observable<ProductsCollection> {
-    const params = this.buildArrayParams({ id: ids.map(String), itemsPerPage: 100 });
+  getProductsByIds(ids: number[], forClient?: number): Observable<ProductsCollection> {
+    const params = this.buildArrayParams({ id: ids.map(String), itemsPerPage: 100, forClient });
     return this.getWithJsonLd<ProductsCollection>(this.endpoint, params);
   }
 }

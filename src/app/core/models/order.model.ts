@@ -94,6 +94,8 @@ export interface Order {
     totalQuantity?: number;
     /** Agent orders: distinct names of the managed clients the order was placed for. */
     onBehalfOfClientNames?: string[];
+    /** Agent orders: the customer the whole order was placed for (lines may name their own). */
+    onBehalfOfClient?: { id: number; name: string; code?: string } | null;
     user: User;
     logs?: OrderLog[];
     // Tracking fields (for dispatched status)
@@ -116,23 +118,50 @@ export interface Order {
     isArchived?: boolean;
 }
 
-/** One client group of an agent checkout (POST /api/v1/orders/checkout). */
+/** One client group of a checkout (POST /api/v1/orders/checkout): one order. */
 export interface CheckoutGroupPayload {
-    /** Managed client IRI, or null for the agent's own company. */
+    /** Managed client IRI, or null for the own company. */
     onBehalfOfClient: string | null;
     shippingAddressId: number | null;
     billingAddressId: number | null;
     items: { product: string; quantity: number }[];
+    /**
+     * The total the checkout showed for this order: net lines (each rounded to cents)
+     * plus the net delivery charge. The API refuses the order (409) when it costs
+     * anything else now. Not sent for drafts.
+     */
+    expectedTotal?: number;
 }
 
-/** Agent batch checkout request: one order is created per group, atomically. */
+/** Checkout request: one order is created per group, atomically. */
 export interface CheckoutPayload {
     isDraft: boolean;
     customerReference: string | null;
     notes: string | null;
     paymentType: string | null;
     deliveryType: string | null;
+    /** The cart being placed (CartService.cartKey): the API places one cart once. */
+    cartKey?: string | null;
     groups: CheckoutGroupPayload[];
+}
+
+/** 409 from the checkout: what a changed order costs now (one entry per changed group). */
+export interface CheckoutChangedGroup {
+    /** Position of the group in the request. */
+    index: number;
+    expectedTotal: number;
+    itemsTotal: number;
+    /** Net delivery charge the order would be placed with; null without a shipping country. */
+    deliveryCost: number | null;
+    total: number;
+    items: { productId: number; partNo: string | null; quantity: number; unitPrice: number; subtotal: number }[];
+}
+
+/** 422 from the checkout or an order: products that can no longer be ordered. */
+export interface UnavailableProduct {
+    productId: number;
+    partNo: string | null;
+    name: string | null;
 }
 
 export interface CheckoutResponse {

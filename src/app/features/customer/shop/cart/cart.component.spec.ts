@@ -4,11 +4,12 @@ import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { Router, provideRouter } from '@angular/router';
-import { EMPTY, of, throwError } from 'rxjs';
+import { EMPTY, Subject, of, throwError } from 'rxjs';
 import { environment } from '@env/environment';
 import { CartComponent } from './cart.component';
 import { AuthService } from '@core/auth/auth.service';
 import { CartItem, CartService } from '@core/services/cart.service';
+import { CartRefreshResult, CartRefreshService } from '@core/services/cart-refresh.service';
 import { WishlistService } from '@core/services/wishlist.service';
 import { AgentClientSelectionService } from '@core/services/agent-client-selection.service';
 import { NotificationService } from '@core/services/notification.service';
@@ -85,6 +86,8 @@ const CLIENT_9 = { id: 9, name: 'Client 9', code: 'C9' };
 const BILLING = address(11, { street: 'Bill St 1', isBilling: true, isDelivery: false });
 const SHIPPING = address(12, { street: 'Ship St 2', city: 'Linz' });
 
+const UNCHANGED: CartRefreshResult = { priceChanges: [], unavailable: [], weightChanged: false };
+
 describe('CartComponent', () => {
   let fixture: ComponentFixture<CartComponent>;
   let component: CartComponent;
@@ -92,6 +95,7 @@ describe('CartComponent', () => {
   let cart: CartService;
   let wishlist: WishlistService;
   let navigate: jasmine.Spy;
+  let refresh: jasmine.SpyObj<CartRefreshService>;
 
   function setup(options: { cart: CartItem[]; user?: User }): void {
     const currentUser = options.user ?? user([USER_ROLES.CLIENT]);
@@ -107,6 +111,10 @@ describe('CartComponent', () => {
     const quietLogger = jasmine.createSpyObj('ScopedLogger', ['debug', 'info', 'warn', 'error']);
     const logger = jasmine.createSpyObj('LoggerService', ['debug', 'info', 'warn', 'error', 'createLogger']);
     logger.createLogger.and.returnValue(quietLogger);
+    // Reloading the products is CartRefreshService's own spec; here: what the cart does with the result.
+    refresh = jasmine.createSpyObj<CartRefreshService>('CartRefreshService', ['refresh', 'review', 'hasChanges']);
+    refresh.refresh.and.returnValue(of(UNCHANGED));
+    refresh.review.and.resolveTo(false);
 
     TestBed.configureTestingModule({
       imports: [CartComponent],
@@ -118,7 +126,8 @@ describe('CartComponent', () => {
         { provide: AuthService, useValue: auth },
         { provide: AgentClientSelectionService, useValue: { getSelectedClient: () => null, selectedClient$: of(null) } },
         { provide: NotificationService, useValue: jasmine.createSpyObj('NotificationService', ['success', 'error', 'info', 'warning']) },
-        { provide: LoggerService, useValue: logger }
+        { provide: LoggerService, useValue: logger },
+        { provide: CartRefreshService, useValue: refresh }
       ]
     });
 
@@ -172,7 +181,11 @@ describe('CartComponent', () => {
   const checkoutButton = (): HTMLButtonElement => el().querySelector('.cart-sheet__btn--checkout') as HTMLButtonElement;
   const draftButton = (): HTMLButtonElement => el().querySelector('.cart-sheet__btn--draft') as HTMLButtonElement;
   const cards = (): Element[] => Array.from(el().querySelectorAll('.cart-item'));
-  const storedCart = (): CartItem[] => JSON.parse(localStorage.getItem('cart_items') ?? '[]');
+  /** The stored lines; a cart stored before it had a key is a plain array. */
+  const storedCart = (): CartItem[] => {
+    const stored = JSON.parse(localStorage.getItem('cart_items') ?? '[]');
+    return Array.isArray(stored) ? stored : stored.items;
+  };
 
   beforeEach(() => localStorage.clear());
 
@@ -214,6 +227,16 @@ describe('CartComponent', () => {
 
       expect(component.subtotal()).toBe(200);
       expect(component.total()).toBe(225.5);
+    });
+
+    it('rounds each line to cents before summing, as the order is charged', () => {
+      // 0,335 x 3 = 1,005 is charged 1,01 per line: 3,03, not 3,015 shown as 3,02.
+      const cheap = (id: number) => product(id, { price: 0.335, discountedPrice: 0.335, weight: '0' });
+      initReady([line(cheap(1), 3), line(cheap(2), 3), line(cheap(3), 3)]);
+
+      expect(Array.from(cards()[0].querySelectorAll('.cart-item__price')).map(textOf)).toEqual(['€ 1,01']);
+      expect(component.subtotal()).toBe(3.03);
+      expect(component.total()).toBe(28.53);
     });
 
     it('shows zero shipping and total for an empty cart and disables checkout', () => {
@@ -314,6 +337,45 @@ describe('CartComponent', () => {
       expect(older.cancelled).toBeTrue();
       expect(summaryRows()[1]).toBe('Delivery € 35,00');
     });
+  });
+
+  describe("today's prices", () => {
+    it('reloads the products when the cart opens and shows what changed', () => {
+      initReady();
+
+      expect(refresh.refresh).toHaveBeenCalledTimes(1);
+      expect(refresh.review).toHaveBeenCalledOnceWith(UNCHANGED);
+    });
+
+    it('prices delivery again when the products weigh something else now', () => {
+      setup({ cart: [line(P1, 2), line(P2, 1)] });
+      const reloaded = new Subject<CartRefreshResult | null>();
+      refresh.refresh.and.returnValue(reloaded);
+      fixture.detectChanges();
+      flushAddresses([BILLING, SHIPPING]);
+      flushDeliveryCost(40, 2.5, 25.5);
+
+      reloaded.next({ ...UNCHANGED, weightChanged: true });
+
+      flushDeliveryCost(40, 2.5, 30);
+      expect(component.shippingCost()).toBe(30);
+    });
+
+    it('prices delivery again once the unavailable lines were removed', fakeAsync(() => {
+      setup({ cart: [line(P1, 2), line(P2, 1)] });
+      let removed!: (value: boolean) => void;
+      refresh.review.and.returnValue(new Promise(resolve => (removed = resolve)));
+      fixture.detectChanges();
+      flushAddresses([BILLING, SHIPPING]);
+      flushDeliveryCost(40, 2.5, 25.5);
+
+      cart.removeItem('cart-2-self');
+      removed(true);
+      tick();
+
+      flushDeliveryCost(40, 1, 12);
+      expect(component.shippingCost()).toBe(12);
+    }));
   });
 
   describe('changing the cart', () => {

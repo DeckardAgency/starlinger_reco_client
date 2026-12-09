@@ -5,7 +5,7 @@ import { Router, provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { environment } from '@env/environment';
 import { AuthService } from '@core/auth/auth.service';
-import { CartService } from '@core/services/cart.service';
+import { OrderToCartService } from '@core/services/order-to-cart.service';
 import { AlertService } from '@core/services/alert.service';
 import { Order, OrderDocument, OrderItem } from '@core/models/order.model';
 import { OrderDetailComponent } from './order-detail.component';
@@ -79,14 +79,18 @@ describe('OrderDetailComponent', () => {
   let httpMock: HttpTestingController;
   let router: Router;
   let harness: RouterTestingHarness;
-  let cart: jasmine.SpyObj<CartService>;
+  let orderToCart: jasmine.SpyObj<OrderToCartService>;
+  let canShop: boolean;
   let alerts: jasmine.SpyObj<AlertService>;
   let el: HTMLElement;
 
   beforeEach(() => {
-    cart = jasmine.createSpyObj<CartService>('CartService', ['loadFromDraft', 'openCart']);
+    orderToCart = jasmine.createSpyObj<OrderToCartService>('OrderToCartService', ['addToCart']);
+    orderToCart.addToCart.and.resolveTo({ added: 1, failed: [] });
     alerts = jasmine.createSpyObj<AlertService>('AlertService', ['confirm', 'error']);
-    const auth = jasmine.createSpyObj<AuthService>('AuthService', ['getClientInfo']);
+    canShop = true;
+    const auth = jasmine.createSpyObj<AuthService>('AuthService', ['getClientInfo', 'canShop']);
+    auth.canShop.and.callFake(() => canShop);
 
     TestBed.configureTestingModule({
       providers: [
@@ -97,7 +101,7 @@ describe('OrderDetailComponent', () => {
           { path: 'customer-admin/orders/:id', component: OrderDetailComponent }
         ]),
         { provide: AuthService, useValue: auth },
-        { provide: CartService, useValue: cart },
+        { provide: OrderToCartService, useValue: orderToCart },
         { provide: AlertService, useValue: alerts }
       ]
     });
@@ -314,28 +318,47 @@ describe('OrderDetailComponent', () => {
   });
 
   describe('actions', () => {
-    it('offers Download but not Add to Cart for a submitted order', fakeAsync(() => {
+    it('offers Download and Repeat order, not Add to Cart, for a placed order', fakeAsync(() => {
       openWith(order({ status: 'new' }));
 
       expect(button('Download')).toBeDefined();
+      expect(button('Repeat order')).toBeDefined();
       expect(button('Add to Cart')).toBeUndefined();
     }));
 
-    it('offers Add to Cart for an order with status draft', fakeAsync(() => {
+    it('offers Add to Cart, not Repeat order, for an order with status draft', fakeAsync(() => {
       openWith(order({ status: 'draft' }));
 
       expect(button('Add to Cart')).toBeDefined();
+      expect(button('Repeat order')).toBeUndefined();
     }));
 
-    it('loads the draft into the cart, goes to the shop and opens the cart', fakeAsync(() => {
+    it('offers neither to a user who cannot order', fakeAsync(() => {
+      canShop = false;
+      openWith(order({ status: 'new' }));
+
+      expect(button('Repeat order')).toBeUndefined();
+      expect(button('Download')).toBeDefined();
+    }));
+
+    it('repeats a placed order: its lines go into the cart', fakeAsync(() => {
+      const placed = order({ status: 'delivered' });
+      openWith(placed);
+
+      button('Repeat order')!.click();
+      tick();
+
+      expect(orderToCart.addToCart).toHaveBeenCalledOnceWith(placed);
+    }));
+
+    it('puts the lines of a draft into the cart the same way', fakeAsync(() => {
       const draft = order({ status: 'new', isDraft: true });
       openWith(draft);
 
       button('Add to Cart')!.click();
+      tick();
 
-      expect(cart.loadFromDraft).toHaveBeenCalledOnceWith(draft);
-      expect(router.navigate).toHaveBeenCalledWith(['/customer/shop/products']);
-      expect(cart.openCart).toHaveBeenCalled();
+      expect(orderToCart.addToCart).toHaveBeenCalledOnceWith(draft);
     }));
 
     it('downloads the PDF of the order and opens it in a new tab', fakeAsync(() => {

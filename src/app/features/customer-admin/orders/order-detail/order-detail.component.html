@@ -24,11 +24,18 @@
           </div>
         </div>
         <div class="section-header__actions">
-          @if (isDraft()) {
-            <ui-button variant="primary" (clicked)="onAddToCart()">
-              <ui-icon name="cart" size="sm"></ui-icon>
-              Add to Cart
-            </ui-button>
+          @if (canShop) {
+            @if (isDraft()) {
+              <ui-button variant="primary" [disabled]="isAddingToCart()" (clicked)="onAddToCart()">
+                <ui-icon name="cart" size="sm"></ui-icon>
+                Add to Cart
+              </ui-button>
+            } @else {
+              <ui-button variant="primary" [disabled]="isAddingToCart()" (clicked)="onAddToCart()">
+                <ui-icon name="cart" size="sm"></ui-icon>
+                Repeat order
+              </ui-button>
+            }
           }
           <ui-button variant="outline" (clicked)="onDownloadPdf()">
             <ui-icon name="download" size="sm"></ui-icon>
