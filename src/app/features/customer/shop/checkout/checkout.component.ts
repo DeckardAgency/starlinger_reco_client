@@ -126,6 +126,8 @@ export class CheckoutComponent implements OnInit, OnDestroy {
   toastType = signal<'success' | 'error'>('success');
   selectedPaymentTypeId = signal<number | null>(null);
   selectedDeliveryTypeId = signal<number | null>(null);
+  /** The delivery types have loaded (or failed to): delivery can be priced. */
+  private deliveryTypesSettled = false;
 
   /**
    * Per-group address/delivery state keyed by CheckoutGroup.clientId. Agents get
@@ -501,9 +503,25 @@ export class CheckoutComponent implements OnInit, OnDestroy {
         if (active) {
           this.selectedDeliveryTypeId.set(active.id);
         }
+        this.onDeliveryTypesSettled();
       },
-      error: (err) => this.logger.error('Failed to load delivery types:', err)
+      error: (err) => {
+        this.logger.error('Failed to load delivery types:', err);
+        this.onDeliveryTypesSettled();
+      }
     });
+  }
+
+  /**
+   * Delivery is priced for the delivery type the order is placed with, so the charge
+   * shown is the charge the server calculates (else the checkout answers "Your cart
+   * has been changed"). Groups whose country was known earlier are priced now.
+   */
+  private onDeliveryTypesSettled(): void {
+    this.deliveryTypesSettled = true;
+    for (const group of this.checkoutGroups()) {
+      this.calculateGroupDeliveryCost(group.clientId);
+    }
   }
 
   /** Prices delivery of one group: its shipping country and the weight of its own lines. */
@@ -514,11 +532,17 @@ export class CheckoutComponent implements OnInit, OnDestroy {
       return;
     }
 
+    if (!this.deliveryTypesSettled) {
+      // Priced once the delivery types are in (onDeliveryTypesSettled).
+      this.patchGroupState(groupId, { loading: true });
+      return;
+    }
+
     const weight = this.weightOf(group.items);
     this.patchGroupState(groupId, { loading: true });
     // Only the latest request of a group counts: a late older response must not overwrite a newer cost.
     this.deliveryCostRequests.get(groupId)?.unsubscribe();
-    this.deliveryCostRequests.set(groupId, this.deliveryCostService.calculateDeliveryCost(countryId, weight).subscribe({
+    this.deliveryCostRequests.set(groupId, this.deliveryCostService.calculateDeliveryCost(countryId, weight, this.selectedDeliveryTypeId() ?? undefined).subscribe({
       next: (result) => {
         // Do not display the fallback €0: flag the failure so the summary
         // shows "unavailable" and order placement is blocked.

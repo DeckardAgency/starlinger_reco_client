@@ -307,7 +307,7 @@ describe('CheckoutComponent', () => {
       flushDeliveryCost(40, 2.5, 25.5);
     });
 
-    it('prices delivery for the country of the first active delivery address and the cart weight', () => {
+    it('prices delivery for the country of the first active delivery address, the cart weight and the selected delivery type', () => {
       setup({ cart: [line(P1, 2), line(P2, 1)] });
       init();
       flushAddresses(5, [
@@ -320,7 +320,8 @@ describe('CheckoutComponent', () => {
 
       const cost = expectDeliveryCost(40, 2.5);
       expect(cost.request.method).toBe('GET');
-      expect(cost.request.params.has('deliveryTypeId')).toBeFalse();
+      // The type the order is placed with, so the server calculates the same charge.
+      expect(cost.request.params.get('deliveryTypeId')).toBe('4');
       cost.flush({ totalShippingCost: 25.5 });
 
       expect(component.selectedShippingAddressId()).toBe(12);
