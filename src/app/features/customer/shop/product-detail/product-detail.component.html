@@ -108,6 +108,7 @@
                 <span class="product-card__price-label">{{ formatPrice(product()!.price) }}</span>
               </div>
             }
+            <app-pack-price class="product-card__pack-price" [product]="product()!"></app-pack-price>
             <div class="product-card__cart-row">
               <ui-quantity-selector
                 [value]="quantity()"

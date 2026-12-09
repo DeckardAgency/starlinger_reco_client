@@ -4,7 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { Router, RouterModule } from '@angular/router';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { Subject, of } from 'rxjs';
-import { debounceTime, distinctUntilChanged, switchMap, map, catchError, tap } from 'rxjs/operators';
+import { debounceTime, filter, switchMap, map, catchError, tap } from 'rxjs/operators';
 import { BreadcrumbsComponent, BreadcrumbItem } from '@app/ui-kit/molecules/breadcrumbs/breadcrumbs.component';
 import { ToastComponent } from '@app/ui-kit/molecules/toast/toast.component';
 import { QuantitySelectorComponent } from '@app/ui-kit/molecules/quantity-selector/quantity-selector.component';
@@ -14,13 +14,14 @@ import { FavoriteButtonComponent } from '@app/ui-kit/atoms/favorite-button/favor
 import { IconComponent } from '@app/ui-kit/atoms/icon/icon.component';
 import { CartService } from '@core/services/cart.service';
 import { WishlistService } from '@core/services/wishlist.service';
-import { ProductService } from '@core/services/http/product.service';
+import { ProductService, ProductSort } from '@core/services/http/product.service';
 import { ProductGroupService } from '@core/services/http/product-group.service';
 import { ProductLinkService } from '@core/services/http/product-link.service';
 import { AuthService } from '@core/auth/auth.service';
 import { AgentClientSelectionService } from '@core/services/agent-client-selection.service';
 import { USER_ROLES } from '@core/models/auth.model';
 import { AgentClientSelectComponent } from './agent-client-select/agent-client-select.component';
+import { PackPriceComponent } from './pack-price/pack-price.component';
 import { ShopProduct } from '@core/models/shop-product.model';
 import { LinkedProducts, Product, ProductGroup, ProductsCollection } from '@core/models';
 import { environment } from '@env/environment';
@@ -45,6 +46,17 @@ interface LinkedSection {
 
 const NO_LINKED_PRODUCTS: LinkedProducts<ShopProduct> = { alternative: [], replacement: [] };
 
+/** Shorter terms show the whole list (the old shop searched from two characters). */
+export const MIN_SEARCH_LENGTH = 2;
+
+/** The old shop's sort dropdown; "Latest first" is the API's default order. */
+export const SORT_OPTIONS: { value: ProductSort; label: string }[] = [
+  { value: 'latest', label: 'Latest first' },
+  { value: 'oldest', label: 'Oldest first' },
+  { value: 'price-asc', label: 'Price low to high' },
+  { value: 'price-desc', label: 'Price high to low' }
+];
+
 @Component({
   selector: 'app-shop',
   standalone: true,
@@ -59,7 +71,8 @@ const NO_LINKED_PRODUCTS: LinkedProducts<ShopProduct> = { alternative: [], repla
     EmptyStateComponent,
     FavoriteButtonComponent,
     IconComponent,
-    AgentClientSelectComponent
+    AgentClientSelectComponent,
+    PackPriceComponent
 ],
   templateUrl: './shop.component.html',
   styleUrls: ['./shop.component.scss'],
@@ -80,7 +93,8 @@ export class ShopComponent implements OnInit, AfterViewInit, OnDestroy {
   // View mode: 'grid' or 'list'
   viewMode = signal<'grid' | 'list'>('list');
 
-  // Search and filter
+  // Search and filter: the field as typed, and the term the list is searched for
+  searchInput = signal('');
   searchQuery = signal('');
   private searchSubject = new Subject<string>();
   // Single funnel for both search-reloads (page 1, replace) and infinite-scroll
@@ -90,6 +104,8 @@ export class ShopComponent implements OnInit, AfterViewInit, OnDestroy {
   private productRequest = new Subject<{ page: number; append: boolean }>();
   selectedGroups = signal<string[]>([]);
   isFilterOpen = signal(false);
+  readonly sortOptions = SORT_OPTIONS;
+  sort = signal<ProductSort>('latest');
 
   // Infinite scroll
   currentPage = signal(1);
@@ -191,10 +207,13 @@ export class ShopComponent implements OnInit, AfterViewInit, OnDestroy {
       this.viewMode.set('list');
     }
 
-    // Server-side search with debounce
+    // Server-side search with debounce; below two characters the whole list shows.
+    // Only a different term reloads (typing a space or a first letter does not).
     this.searchSubject.pipe(
+      map(value => value.trim()),
+      map(term => term.length >= MIN_SEARCH_LENGTH ? term : ''),
       debounceTime(300),
-      distinctUntilChanged()
+      filter(term => term !== this.searchQuery())
     ).subscribe(query => {
       this.searchQuery.set(query);
       this.reloadProducts();
@@ -222,7 +241,8 @@ export class ShopComponent implements OnInit, AfterViewInit, OnDestroy {
       }),
       switchMap(req => {
         const query = this.searchQuery() || undefined;
-        return this.productService.getProducts(req.page, this.itemsPerPage, query).pipe(
+        const options = { sort: this.sort(), productGroupIds: this.selectedGroups() };
+        return this.productService.getProducts(req.page, this.itemsPerPage, query, options).pipe(
           map(products => ({ req, products } as { req: { page: number; append: boolean }; products: ProductsCollection | null })),
           catchError(error => {
             this.logger.error('Failed to load products:', error);
@@ -351,6 +371,7 @@ export class ShopComponent implements OnInit, AfterViewInit, OnDestroy {
       discountPercent,
       discountedPrice,
       customerPrice: product.discountSource === 'customer_price',
+      hasOwnPrice: product.hasCustomerPrice ?? false,
       imageGallery: (product.imageGallery || []).map(img => ({
         id: img.id,
         filePath: img.filePath,
@@ -396,18 +417,6 @@ export class ShopComponent implements OnInit, AfterViewInit, OnDestroy {
     { label: 'Shop' }
   ];
 
-  // Filtered products (search is server-side, only group filtering client-side)
-  filteredProducts = computed(() => {
-    let result = this.products();
-    const groups = this.selectedGroups();
-
-    if (groups.length > 0) {
-      result = result.filter(p => groups.includes(p.group));
-    }
-
-    return result;
-  });
-
   totalCount = computed(() => this.totalItems());
 
   // Get selected group labels for display
@@ -424,13 +433,24 @@ export class ShopComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   onSearchChange(value: string): void {
+    this.searchInput.set(value);
     this.searchSubject.next(value);
+  }
+
+  /** A different sort reloads the list from page one. */
+  onSortChange(value: string): void {
+    const sort = SORT_OPTIONS.find(option => option.value === value)?.value;
+    if (sort && sort !== this.sort()) {
+      this.sort.set(sort);
+      this.reloadProducts();
+    }
   }
 
   toggleFilter(): void {
     this.isFilterOpen.set(!this.isFilterOpen());
   }
 
+  /** The API filters by product group, so the count and the following pages stay right. */
   toggleGroup(groupId: string): void {
     const current = this.selectedGroups();
     if (current.includes(groupId)) {
@@ -438,6 +458,7 @@ export class ShopComponent implements OnInit, AfterViewInit, OnDestroy {
     } else {
       this.selectedGroups.set([...current, groupId]);
     }
+    this.reloadProducts();
   }
 
   isGroupSelected(groupId: string): boolean {
@@ -446,6 +467,7 @@ export class ShopComponent implements OnInit, AfterViewInit, OnDestroy {
 
   removeFilter(groupId: string): void {
     this.selectedGroups.set(this.selectedGroups().filter(id => id !== groupId));
+    this.reloadProducts();
   }
 
   getFilterButtonLabel(): string {

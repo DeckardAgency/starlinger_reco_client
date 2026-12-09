@@ -22,6 +22,7 @@ import { LoggerService } from '@services/logger.service';
 import { formatEuro } from '@utils/format-utils';
 import { wishlistEntryFor } from '@core/models/wishlist.model';
 import { ErrorStateComponent } from '@app/ui-kit/molecules/error-state/error-state.component';
+import { PackPriceComponent } from '../pack-price/pack-price.component';
 
 interface ProductDetail extends ShopProduct {
   technicalDescription?: string;
@@ -44,7 +45,8 @@ interface LinkedSection {
     QuantitySelectorComponent,
     CarouselComponent,
     FavoriteButtonComponent,
-    IconComponent
+    IconComponent,
+    PackPriceComponent
 ],
   templateUrl: './product-detail.component.html',
   styleUrls: ['./product-detail.component.scss'],
@@ -205,6 +207,7 @@ export class ProductDetailComponent implements OnInit {
       discountPercent: product.campaignDiscountPercent ?? 0,
       discountedPrice: product.discountedPrice ?? product.price,
       customerPrice: product.discountSource === 'customer_price',
+      hasOwnPrice: product.hasCustomerPrice ?? false,
       imageGallery: (product.imageGallery || []).map(img => ({
         id: img.id,
         filePath: img.filePath,

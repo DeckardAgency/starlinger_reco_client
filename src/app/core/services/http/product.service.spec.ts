@@ -67,6 +67,31 @@ describe('ProductService', () => {
       req.flush(collection());
     });
 
+    it('sends the order of the chosen sort, ending on the id', () => {
+      const orders: Record<string, Record<string, string[]>> = {};
+      for (const sort of ['latest', 'oldest', 'price-asc', 'price-desc'] as const) {
+        service.getProducts(1, 30, undefined, { sort }).subscribe();
+        const req = httpMock.expectOne(r => r.url === productsUrl);
+        orders[sort] = Object.fromEntries(Object.entries(paramsOf(req)).filter(([key]) => key.startsWith('order[')));
+        req.flush(collection());
+      }
+
+      expect(orders).toEqual({
+        latest: {},
+        oldest: { 'order[inStock]': ['desc'], 'order[createdAt]': ['asc'], 'order[id]': ['asc'] },
+        'price-asc': { 'order[price]': ['asc'], 'order[id]': ['asc'] },
+        'price-desc': { 'order[price]': ['desc'], 'order[id]': ['desc'] }
+      });
+    });
+
+    it('sends each product group to filter by', () => {
+      service.getProducts(2, 30, 'knife', { productGroupIds: [3, '4'] }).subscribe();
+
+      const req = httpMock.expectOne(r => r.url === productsUrl);
+      expect(paramsOf(req)).toEqual({ page: ['2'], itemsPerPage: ['30'], search: ['knife'], 'productGroupId[]': ['3', '4'] });
+      req.flush(collection());
+    });
+
     it('propagates a failed request to the caller', () => {
       let error: HttpErrorResponse | undefined;
 

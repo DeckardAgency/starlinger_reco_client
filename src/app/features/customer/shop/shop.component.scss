@@ -70,15 +70,15 @@
     display: flex;
     align-items: center;
     flex-wrap: wrap;
-    gap: 16px 32px;
-    max-width: 500px;
+    gap: 16px;
+    max-width: 760px;
     margin-bottom: 16px;
   }
 
   &__search {
     flex: 1 1 200px;
     min-width: 0; // allow shrinking so search + filter stay on one row in the narrow split view
-    max-width: 200px;
+    max-width: 300px;
     @include admin.search-input-wrapper;
   }
 
@@ -122,6 +122,42 @@
 
   &__filter-menu {
     @include customer.filter-menu;
+  }
+
+  // Sort: a native select dressed like the filter button
+  &__sort {
+    position: relative;
+    flex: 0 0 auto;
+  }
+
+  &__sort-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
+  &__sort-select {
+    @include admin.btn-base;
+    appearance: none;
+    padding-right: 36px;
+    color: #71717a;
+
+    &:focus-visible {
+      outline: 2px solid #18181b;
+      outline-offset: 1px;
+    }
+  }
+
+  &__sort-chevron {
+    position: absolute;
+    top: 50%;
+    right: 12px;
+    transform: translateY(-50%);
+    color: #71717a;
+    pointer-events: none;
   }
 
   &__filter-item {
@@ -433,6 +469,10 @@
 
 .product-card__stock-badge {
   @include customer.stock-badge;
+}
+
+.product-card__pack-price {
+  margin-top: 4px;
 }
 
 // Product Detail Panel
@@ -867,6 +907,10 @@
     }
 
     &__filter-dropdown {
+      width: 100%;
+    }
+
+    &__sort-select {
       width: 100%;
     }
 

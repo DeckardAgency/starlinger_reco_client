@@ -206,6 +206,24 @@ describe('ProductDetailComponent', () => {
       expect(trimmed(el().querySelector('.product-card__price-label--discounted'))).toBe('€ 108,00');
     });
 
+    it('shows the price per pack of a part sold in steps', () => {
+      setup();
+      init(apiProduct(5, { price: 0.8, qtyStep: 100, hasDiscount: true, campaignDiscountPercent: 20, discountedPrice: 0.64 }));
+
+      expect(Array.from(el().querySelectorAll('.pack-price__line')).map(trimmed)).toEqual([
+        'Your price for pack of 100: € 64,00',
+        'Regular price for pack of 100: € 80,00'
+      ]);
+      expect(trimmed(el().querySelector('.product-card__price-label--discounted'))).toBe('€ 0,64');
+    });
+
+    it('shows no pack price for a part sold singly', () => {
+      setup();
+      init(apiProduct(5, { price: 12 }));
+
+      expect(el().querySelectorAll('.pack-price__line').length).toBe(0);
+    });
+
     it('builds the gallery from the product images', () => {
       setup();
       init(apiProduct(5, {

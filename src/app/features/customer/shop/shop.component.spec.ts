@@ -200,6 +200,8 @@ describe('ShopComponent', () => {
       expect(products.request.params.get('page')).toBe('1');
       expect(products.request.params.get('itemsPerPage')).toBe('30');
       expect(products.request.params.has('search')).toBeFalse();
+      expect(products.request.params.keys().filter(key => key.startsWith('order['))).toEqual([]);
+      expect(products.request.params.has('productGroupId[]')).toBeFalse();
       expect(products.request.headers.get('Accept')).toBe('application/ld+json');
       expect(groups.request.params.get('page')).toBe('1');
       expect(groups.request.params.get('itemsPerPage')).toBe('30');
@@ -247,6 +249,7 @@ describe('ShopComponent', () => {
         discountPercent: 10,
         discountedPrice: 108,
         customerPrice: false,
+        hasOwnPrice: false,
         imageGallery: [],
         documents: []
       }]);
@@ -265,8 +268,16 @@ describe('ShopComponent', () => {
         inStock: true,
         hasDiscount: false,
         discountPercent: 0,
-        discountedPrice: 15
+        discountedPrice: 15,
+        hasOwnPrice: false
       }));
+    });
+
+    it('marks a part the company has its own price for', () => {
+      setup();
+      init([apiProduct(2, { hasCustomerPrice: true })]);
+
+      expect(component.products()[0].hasOwnPrice).toBeTrue();
     });
 
     it('renders a card per product with code, name and price and the total count', () => {
@@ -394,6 +405,36 @@ describe('ShopComponent', () => {
       const req = listRequest();
       expect(req.request.params.has('search')).toBeFalse();
       req.flush(collection([apiProduct(1)]));
+    }));
+
+    it('searches only from two characters and keeps the field as typed', fakeAsync(() => {
+      setup();
+      init([apiProduct(1)]);
+      const input = el().querySelector('.shop__search-input') as HTMLInputElement;
+      expect(input.placeholder).toBe('Search part number, name or description');
+
+      type('b');
+      tick(300);
+      fixture.detectChanges();
+      httpMock.expectNone(r => r.url === PRODUCTS_URL);
+
+      type(' be ');
+      tick(300);
+      const search = listRequest();
+      expect(search.request.params.get('search')).toBe('be');
+      search.flush(collection([apiProduct(7)]));
+      fixture.detectChanges();
+      tick();
+
+      // Back to one character: the whole list again, the letter stays in the field.
+      type('b');
+      tick(300);
+      const all = listRequest();
+      expect(all.request.params.has('search')).toBeFalse();
+      all.flush(collection([apiProduct(1)]));
+      fixture.detectChanges();
+      tick();
+      expect(input.value).toBe('b');
     }));
 
     it('keeps the current list and stops loading when a search request fails', fakeAsync(() => {
@@ -554,52 +595,174 @@ describe('ShopComponent', () => {
       expect(filterLabel()).toBe('Filter by product group');
     });
 
-    it('narrows the loaded products to the checked groups without a new request', () => {
+    it('asks the API for the checked groups and starts again at page one', () => {
       setup();
-      init([apiProduct(1, { productGroupId: 3 }), apiProduct(2, { productGroupId: 4 }), apiProduct(3)]);
+      init([apiProduct(1, { productGroupId: 3 }), apiProduct(2, { productGroupId: 4 }), apiProduct(3)], 40);
       openFilter();
 
       (el().querySelectorAll('.shop__filter-checkbox')[0] as HTMLInputElement).dispatchEvent(new Event('change'));
+      const bearings = listRequest();
+      expect(bearings.request.params.getAll('productGroupId[]')).toEqual(['3']);
+      expect(bearings.request.params.get('page')).toBe('1');
+      bearings.flush(collection([apiProduct(1, { productGroupId: 3 })], 12));
       fixture.detectChanges();
 
-      httpMock.expectNone(r => r.url === PRODUCTS_URL);
       expect(cardCodes()).toEqual(['PN-1']);
+      expect(trimmed(el().querySelector('.shop__count'))).toBe('12');
       expect(filterLabel()).toBe('1 filter selected');
       expect(Array.from(el().querySelectorAll('.shop__filter-pill')).map(trimmed)).toEqual(['Bearings']);
 
       (el().querySelectorAll('.shop__filter-checkbox')[1] as HTMLInputElement).dispatchEvent(new Event('change'));
+      const both = listRequest();
+      expect(both.request.params.getAll('productGroupId[]')).toEqual(['3', '4']);
+      both.flush(collection([apiProduct(1, { productGroupId: 3 }), apiProduct(2, { productGroupId: 4 })], 20));
       fixture.detectChanges();
 
       expect(cardCodes()).toEqual(['PN-1', 'PN-2']);
       expect(filterLabel()).toBe('2 filters selected');
     });
 
-    it('shows the empty state when no loaded product is in the checked group', () => {
+    it('keeps the checked groups for the following pages', () => {
+      setup();
+      init([apiProduct(1)], 40);
+      component.toggleGroup('4');
+      listRequest().flush(collection([apiProduct(2, { productGroupId: 4 })], 3));
+      fixture.detectChanges();
+
+      observer().intersect();
+      const next = listRequest();
+      expect(next.request.params.get('page')).toBe('2');
+      expect(next.request.params.getAll('productGroupId[]')).toEqual(['4']);
+      next.flush(collection([apiProduct(5, { productGroupId: 4 })], 3));
+    });
+
+    it('shows the empty state when the checked group has no products', () => {
       setup();
       init([apiProduct(1, { productGroupId: 3 })]);
 
       component.toggleGroup('4');
+      listRequest().flush(collection([]));
       fixture.detectChanges();
 
       expect(cards().length).toBe(0);
+      expect(trimmed(el().querySelector('.shop__count'))).toBe('0');
       expect(trimmed(el().querySelector('.ui-empty-state__title'))).toBe('No products found');
     });
 
-    it('restores the list when a filter pill is removed or the group is unchecked', () => {
+    it('asks for the whole list again when a filter pill is removed or the group is unchecked', () => {
       setup();
       init([apiProduct(1, { productGroupId: 3 }), apiProduct(2, { productGroupId: 4 })]);
       component.toggleGroup('3');
+      listRequest().flush(collection([apiProduct(1, { productGroupId: 3 })]));
       component.toggleGroup('4');
+      listRequest().flush(collection([apiProduct(1, { productGroupId: 3 }), apiProduct(2, { productGroupId: 4 })]));
       fixture.detectChanges();
 
       (el().querySelector('.shop__filter-pill-remove') as HTMLButtonElement).click();
+      const onlyBelts = listRequest();
+      expect(onlyBelts.request.params.getAll('productGroupId[]')).toEqual(['4']);
+      onlyBelts.flush(collection([apiProduct(2, { productGroupId: 4 })]));
       fixture.detectChanges();
       expect(cardCodes()).toEqual(['PN-2']);
 
       component.toggleGroup('4');
+      const all = listRequest();
+      expect(all.request.params.has('productGroupId[]')).toBeFalse();
+      all.flush(collection([apiProduct(1, { productGroupId: 3 }), apiProduct(2, { productGroupId: 4 })]));
       fixture.detectChanges();
       expect(cardCodes()).toEqual(['PN-1', 'PN-2']);
       expect(el().querySelector('.shop__active-filters')).toBeNull();
+    });
+  });
+
+  describe('sorting', () => {
+    const sortSelect = (): HTMLSelectElement => el().querySelector('.shop__sort-select') as HTMLSelectElement;
+    function choose(value: string): void {
+      sortSelect().value = value;
+      sortSelect().dispatchEvent(new Event('change'));
+    }
+    const orderOf = (req: TestRequest): string[] =>
+      req.request.params.keys().filter(key => key.startsWith('order[')).map(key => `${key}=${req.request.params.get(key)}`);
+
+    it('offers the old shop\'s sort options with "Latest first" chosen', () => {
+      setup();
+      init([apiProduct(1)]);
+
+      expect(Array.from(sortSelect().options).map(option => trimmed(option))).toEqual(
+        ['Latest first', 'Oldest first', 'Price low to high', 'Price high to low']
+      );
+      expect(sortSelect().value).toBe('latest');
+    });
+
+    it('reloads page one in the chosen order, keeping the search and the groups', fakeAsync(() => {
+      setup();
+      init([apiProduct(1)], 40);
+      component.onSearchChange('bearing');
+      tick(300);
+      listRequest().flush(collection([apiProduct(1)], 40));
+      component.toggleGroup('3');
+      listRequest().flush(collection([apiProduct(1)], 40));
+      fixture.detectChanges();
+
+      choose('price-asc');
+      const cheapest = listRequest();
+      expect(orderOf(cheapest)).toEqual(['order[price]=asc', 'order[id]=asc']);
+      expect(cheapest.request.params.get('page')).toBe('1');
+      expect(cheapest.request.params.get('search')).toBe('bearing');
+      expect(cheapest.request.params.getAll('productGroupId[]')).toEqual(['3']);
+      cheapest.flush(collection([apiProduct(1)], 40));
+
+      choose('price-desc');
+      const dearest = listRequest();
+      expect(orderOf(dearest)).toEqual(['order[price]=desc', 'order[id]=desc']);
+      dearest.flush(collection([apiProduct(1)], 40));
+
+      choose('oldest');
+      const oldest = listRequest();
+      expect(orderOf(oldest)).toEqual(['order[inStock]=desc', 'order[createdAt]=asc', 'order[id]=asc']);
+      oldest.flush(collection([apiProduct(1)], 40));
+      fixture.detectChanges();
+
+      // "Latest first" is the API's default order (and keeps the best search matches on top).
+      choose('latest');
+      const latest = listRequest();
+      expect(orderOf(latest)).toEqual([]);
+      latest.flush(collection([apiProduct(1)], 40));
+    }));
+
+    it('keeps the order for the following pages and ignores choosing the same option again', () => {
+      setup();
+      init([apiProduct(1)], 40);
+      choose('oldest');
+      listRequest().flush(collection([apiProduct(1)], 40));
+      fixture.detectChanges();
+
+      choose('oldest');
+      httpMock.expectNone(r => r.url === PRODUCTS_URL);
+
+      observer().intersect();
+      const next = listRequest();
+      expect(next.request.params.get('page')).toBe('2');
+      expect(orderOf(next)).toEqual(['order[inStock]=desc', 'order[createdAt]=asc', 'order[id]=asc']);
+      next.flush(collection([apiProduct(2)], 40));
+    });
+  });
+
+  describe('price per pack', () => {
+    const packLines = (root: Element | null | undefined): string[] =>
+      Array.from(root?.querySelectorAll('.pack-price__line') ?? []).map(trimmed);
+
+    it('shows the pack price on the card and in the panel of a part sold in steps', () => {
+      setup();
+      init([apiProduct(1, { qtyStep: 100, price: 0.64 }), apiProduct(2)]);
+
+      expect(packLines(cardFor(1))).toEqual(['Price for pack of 100: € 64,00']);
+      expect(trimmed(cardFor(1).querySelector('.product-card__price'))).toBe('€ 0,64');
+      expect(packLines(cardFor(2))).toEqual([]);
+
+      openPanel(1, apiProduct(1, { qtyStep: 100, price: 0.8, hasDiscount: true, hasCustomerPrice: true, discountSource: 'customer_price', campaignDiscountPercent: 20, discountedPrice: 0.64 }));
+
+      expect(packLines(panel())).toEqual(['Your price for pack of 100: € 64,00', 'Regular price for pack of 100: € 80,00']);
     });
   });
 
