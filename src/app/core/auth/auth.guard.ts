@@ -91,8 +91,8 @@ export class AuthGuard {
         return false;
       }
 
-      // Finance users are notification-only: they can sign in but cannot use the webshop.
-      // Treat them as "no access" for any /customer/* route.
+      // Finance users only receive order e-mails and the API refuses their login. A
+      // session from before a role change is still treated as "no access" here.
       if (isCustomerRoute && this.isFinanceOnly()) {
         this.logger.warn('Finance user has no webshop access. Logging out.');
         this.authService.logout();
