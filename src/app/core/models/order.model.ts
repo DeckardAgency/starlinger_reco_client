@@ -21,7 +21,7 @@ export interface OrderItem {
     orderRef?: string;
     product: OrderProduct;
     /** Agent orders: the managed client this line was placed for */
-    onBehalfOfClient?: { id: number; name: string; code?: string } | null;
+    onBehalfOfClient?: { id: number; name: string; code?: string | null } | null;
     quantity: number;
     unitPrice: number;
     subtotal: number;
@@ -95,7 +95,7 @@ export interface Order {
     /** Agent orders: distinct names of the managed clients the order was placed for. */
     onBehalfOfClientNames?: string[];
     /** Agent orders: the customer the whole order was placed for (lines may name their own). */
-    onBehalfOfClient?: { id: number; name: string; code?: string } | null;
+    onBehalfOfClient?: { id: number; name: string; code?: string | null } | null;
     user: User;
     logs?: OrderLog[];
     // Tracking fields (for dispatched status)

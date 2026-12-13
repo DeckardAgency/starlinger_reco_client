@@ -51,49 +51,6 @@ describe('ClientService', () => {
     });
   });
 
-  describe('getClientByCode', () => {
-    it('filters the collection by code and emits the first match', () => {
-      let result: Client | null | undefined;
-
-      service.getClientByCode('ACME').subscribe(r => (result = r));
-
-      const req = httpMock.expectOne(r => r.url === clientsUrl);
-      expect(req.request.method).toBe('GET');
-      expect(req.request.params.keys()).toEqual(['code']);
-      expect(req.request.params.get('code')).toBe('ACME');
-      req.flush({ member: [client(1, 'ACME'), client(2, 'ACME-2')], totalItems: 2 });
-
-      expect(result).toEqual(client(1, 'ACME'));
-    });
-
-    it('emits null when no client matches', () => {
-      let result: Client | null | undefined;
-
-      service.getClientByCode('NOPE').subscribe(r => (result = r));
-      httpMock.expectOne(r => r.url === clientsUrl).flush({ member: [], totalItems: 0 });
-
-      expect(result).toBeNull();
-    });
-
-    it('emits null when the response has no member list', () => {
-      let result: Client | null | undefined;
-
-      service.getClientByCode('NOPE').subscribe(r => (result = r));
-      httpMock.expectOne(r => r.url === clientsUrl).flush({});
-
-      expect(result).toBeNull();
-    });
-
-    it('propagates a failed request to the caller', () => {
-      let error: HttpErrorResponse | undefined;
-
-      service.getClientByCode('ACME').subscribe({ next: () => fail('expected an error'), error: e => (error = e) });
-      httpMock.expectOne(r => r.url === clientsUrl).flush(null, { status: 500, statusText: 'Server Error' });
-
-      expect(error?.status).toBe(500);
-    });
-  });
-
   describe('updateClient', () => {
     const changes = { name: 'Acme Ltd', phoneNumber: '+43 1 234' } as unknown as UpdateClientDto;
 

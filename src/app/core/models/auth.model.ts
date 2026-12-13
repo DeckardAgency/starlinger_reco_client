@@ -16,7 +16,8 @@ export interface User {
     '@type': string;
     id: number;
     name: string;
-    code: string;
+    /** abas customer number; null for a company that has none. */
+    code: string | null;
     isActive: boolean;
     isArchived: boolean;
     maxActiveUsers?: number;
@@ -75,7 +76,8 @@ export interface UserMember {
     '@type': string;
     id: number;
     name: string;
-    code: string;
+    /** abas customer number; null for a company that has none. */
+    code: string | null;
     isActive: boolean;
     isArchived: boolean;
     maxActiveUsers?: number;

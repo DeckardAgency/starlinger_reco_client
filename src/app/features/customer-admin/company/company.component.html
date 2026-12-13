@@ -23,7 +23,9 @@
           <div class="company-card__title">
             <ui-icon name="building" size="md"></ui-icon>
             <h2>{{ client()?.name }}</h2>
-            <span class="company-code">{{ client()?.code }}</span>
+            @if (client()?.code) {
+              <span class="company-code">{{ client()?.code }}</span>
+            }
           </div>
           <div class="company-card__actions">
             @if (!isEditing()) {

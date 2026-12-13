@@ -6,7 +6,8 @@ export interface Client {
     '@type': string;
     id: number;
     name: string;
-    code: string;
+    /** abas customer number; null for a company that has none. */
+    code: string | null;
     description?: string;
     address?: string;
     phoneNumber?: string;

@@ -111,6 +111,13 @@ describe('ClientDetailComponent', () => {
     ]);
   }));
 
+  it('shows no code badge for a customer without a customer number', fakeAsync(() => {
+    openWith(11, [{ ...BETA, code: null }]);
+
+    expect(el.querySelector('.client-detail__name')!.textContent!.trim()).toBe('Beta GmbH');
+    expect(badges()).toEqual([]);
+  }));
+
   it('flags an inactive customer without a delivery address', fakeAsync(() => {
     openWith(12);
 

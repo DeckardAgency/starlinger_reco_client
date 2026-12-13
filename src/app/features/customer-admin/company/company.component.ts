@@ -55,43 +55,28 @@ export class CompanyComponent implements OnInit {
     this.loadClientData();
   }
 
+  /** Loads the signed-in user's company by its id (a company may have no customer number). */
   private loadClientData(): void {
     this.isLoading.set(true);
 
-    const currentUser = this.authService.getCurrentUser();
-    const clientCode = currentUser?.client?.code;
+    const clientId = this.authService.getCurrentUser()?.client?.id;
 
-    if (!clientCode) {
-      this.logger.warn('No client code found for current user');
+    if (!clientId) {
+      this.logger.warn('No company found for current user');
       this.isLoading.set(false);
       this.cdr.markForCheck();
       return;
     }
 
-    this.clientService.getClientByCode(clientCode).subscribe({
-      next: (client) => {
-        if (client) {
-          // Fetch full client details
-          this.clientService.getClient(String(client.id)).subscribe({
-            next: (clientDetail) => {
-              this.client.set(clientDetail);
-              this.populateForm(clientDetail);
-              this.isLoading.set(false);
-              this.cdr.markForCheck();
-            },
-            error: (error) => {
-              this.logger.error('Failed to load client details:', error);
-              this.isLoading.set(false);
-              this.cdr.markForCheck();
-            }
-          });
-        } else {
-          this.isLoading.set(false);
-          this.cdr.markForCheck();
-        }
+    this.clientService.getClient(String(clientId)).subscribe({
+      next: (clientDetail) => {
+        this.client.set(clientDetail);
+        this.populateForm(clientDetail);
+        this.isLoading.set(false);
+        this.cdr.markForCheck();
       },
       error: (error) => {
-        this.logger.error('Failed to load client:', error);
+        this.logger.error('Failed to load client details:', error);
         this.isLoading.set(false);
         this.cdr.markForCheck();
       }

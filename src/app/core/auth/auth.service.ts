@@ -379,7 +379,7 @@ export class AuthService {
 
   // Client helpers
 
-  getClientInfo(): { name: string; code: string } | null {
+  getClientInfo(): { name: string; code: string | null } | null {
     const user = this.getCurrentUser();
     if (user?.client) {
       return { name: user.client.name, code: user.client.code };

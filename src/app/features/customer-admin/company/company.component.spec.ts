@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
-import { HttpTestingController, TestRequest, provideHttpClientTesting } from '@angular/common/http/testing';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter } from '@angular/router';
 import { environment } from '@env/environment';
 import { AuthService } from '@core/auth/auth.service';
@@ -32,14 +32,15 @@ function client(overrides: Partial<ClientDetail> = {}): ClientDetail {
   };
 }
 
-function admin(code: string | null = 'ACME'): User {
+/** A customer admin of company 3 (code null: a company without a customer number), or of no company. */
+function admin(code: string | null = 'ACME', withCompany = true): User {
   return {
     id: 5,
     email: 'jane@acme.example',
     roles: ['ROLE_CLIENT_ADMIN'],
     firstName: 'Jane',
     lastName: 'Doe',
-    client: code === null ? undefined : { '@id': '/api/v1/clients/3', '@type': 'Client', id: 3, name: 'Acme GmbH', code, isActive: true, isArchived: false }
+    client: !withCompany ? undefined : { '@id': '/api/v1/clients/3', '@type': 'Client', id: 3, name: 'Acme GmbH', code, isActive: true, isArchived: false }
   };
 }
 
@@ -68,14 +69,9 @@ describe('CompanyComponent (customer admin)', () => {
     render();
   }
 
-  function expectLookup(): TestRequest {
-    return httpMock.expectOne(r => r.url === CLIENTS_URL && r.method === 'GET');
-  }
-
-  /** Creates the page and answers the lookup by code and the detail request. */
+  /** Creates the page and answers the detail request. */
   function setup(detail: ClientDetail = client()): void {
     create();
-    expectLookup().flush({ member: [detail], totalItems: 1 });
     httpMock.expectOne(`${CLIENTS_URL}/${detail.id}`).flush(detail);
     render();
   }
@@ -118,52 +114,37 @@ describe('CompanyComponent (customer admin)', () => {
   afterEach(() => httpMock.verify());
 
   describe('loading', () => {
-    it('looks the company up by the code of the signed-in user, then loads its details', fakeAsync(() => {
+    it('loads the details of the signed-in user\'s company by its id', fakeAsync(() => {
       create(admin('ACME'));
 
-      const lookup = expectLookup();
-      expect(lookup.request.params.get('code')).toBe('ACME');
       expect(el.textContent).toContain('Loading company information...');
-      lookup.flush({ member: [client()], totalItems: 1 });
-
       const detail = httpMock.expectOne(`${CLIENTS_URL}/3`);
       expect(detail.request.method).toBe('GET');
       detail.flush(client());
     }));
 
+    it('loads and shows a company that has no customer number, without an empty code chip', fakeAsync(() => {
+      create(admin(null));
+
+      httpMock.expectOne(`${CLIENTS_URL}/3`).flush(client({ code: null }));
+      render();
+
+      expect(el.querySelector('.company-card__title h2')!.textContent!.trim()).toBe('Acme GmbH');
+      expect(el.querySelector('.company-code')).toBeNull();
+    }));
+
     it('says that no company is linked, without any request, for a user without a company', fakeAsync(() => {
       spyOn(console, 'warn'); // the missing company is logged
-      create(admin(null));
+      create(admin('ACME', false));
 
       httpMock.expectNone(() => true);
       expect(el.textContent).toContain('No Company Found');
       expect(el.textContent).toContain('Your account is not associated with a company.');
     }));
 
-    it('says that no company was found when the lookup returns nothing', fakeAsync(() => {
-      create();
-
-      expectLookup().flush({ member: [], totalItems: 0 });
-      render();
-
-      expect(el.textContent).toContain('No Company Found');
-    }));
-
-    it('stops loading when the lookup fails', fakeAsync(() => {
-      spyOn(console, 'error'); // the failure is logged
-      create();
-
-      expectLookup().flush(null, { status: 500, statusText: 'Server Error' });
-      render();
-
-      expect(el.textContent).not.toContain('Loading company information...');
-      expect(el.querySelector('.company-card')).toBeNull();
-    }));
-
     it('stops loading when the details cannot be loaded', fakeAsync(() => {
       spyOn(console, 'error'); // the failure is logged
       create();
-      expectLookup().flush({ member: [client()], totalItems: 1 });
 
       httpMock.expectOne(`${CLIENTS_URL}/3`).flush(null, { status: 403, statusText: 'Forbidden' });
       render();

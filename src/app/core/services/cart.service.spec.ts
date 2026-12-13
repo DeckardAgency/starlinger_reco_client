@@ -139,6 +139,12 @@ describe('CartService (client-agent flow)', () => {
     expect('clientVatExempt' in service.cartItems()[1]).toBeFalse();
   });
 
+  it('stores an empty code for a client that has no customer number', () => {
+    setup(true, { ...managedClient(7), code: null });
+    service.addItem(product(1), 1);
+    expect(service.cartItems()[0].clientCode).toBe('');
+  });
+
   it('merges quantity for the same product + same client', () => {
     setup(true, managedClient(7));
 
