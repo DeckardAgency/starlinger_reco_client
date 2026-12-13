@@ -215,7 +215,8 @@ export class AuthService {
             hasActiveDeliveryAddress: res.client.hasActiveDeliveryAddress,
             purchaseLimit: res.client.purchaseLimit ?? null,
             amountSpent: res.client.amountSpent ?? null,
-            isClientAgent: res.client.isClientAgent
+            isClientAgent: res.client.isClientAgent,
+            vatExempt: res.client.vatExempt === true
           }
         : undefined
     } as User;

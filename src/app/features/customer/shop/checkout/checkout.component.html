@@ -246,7 +246,7 @@
             <span class="checkout__summary-value">{{ totalWeight() | number:'1.2-2' }} kg</span>
           </div>
         }
-        <!-- Net totals with the old shop's labels: VAT is never added in the webshop -->
+        <!-- Net totals with the old shop's labels: VAT is never added in the webshop, the label names it only for companies that pay it -->
         <div class="checkout__summary-row">
           <div class="checkout__summary-label">
             <ui-icon name="package" size="md"></ui-icon>
@@ -286,7 +286,7 @@
         <div class="checkout__summary-row">
           <div class="checkout__summary-label">
             <ui-icon name="package" size="md"></ui-icon>
-            <span>Total value without 20 % VAT</span>
+            <span>{{ totalLabel() }}</span>
           </div>
           <span class="checkout__summary-value checkout__summary-value--total">{{ formatPrice(total()) }}</span>
         </div>

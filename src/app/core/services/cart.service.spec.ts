@@ -129,6 +129,16 @@ describe('CartService (client-agent flow)', () => {
     expect(item.clientCode).toBe('C7');
   });
 
+  it('keeps the selected client\'s VAT exemption on the line, and none when it is not known', () => {
+    setup(true, { ...managedClient(7), vatExempt: true });
+    service.addItem(product(1), 1);
+    expect(service.cartItems()[0].clientVatExempt).toBeTrue();
+
+    selectionSpy.getSelectedClient.and.returnValue(managedClient(9));
+    service.addItem(product(2), 1);
+    expect('clientVatExempt' in service.cartItems()[1]).toBeFalse();
+  });
+
   it('merges quantity for the same product + same client', () => {
     setup(true, managedClient(7));
 

@@ -190,6 +190,23 @@ describe('AuthService (cookie auth)', () => {
     expect(client?.isClientAgent).toBeFalse();
   }));
 
+  it('keeps the client\'s VAT exemption from /me, a missing flag meaning it pays VAT', fakeAsync(() => {
+    boot(200, {
+      ...meUser, roles: ['ROLE_CLIENT', 'ROLE_USER'],
+      client: { id: 3, name: 'Acme', code: null, isActive: true, isArchived: false, vatExempt: true }
+    });
+    expect(service.getCurrentUser()?.client?.vatExempt).toBeTrue();
+    expect(service.getCurrentUser()?.client?.code).toBeNull();
+  }));
+
+  it('treats a /me client without vatExempt as paying VAT', fakeAsync(() => {
+    boot(200, {
+      ...meUser, roles: ['ROLE_CLIENT', 'ROLE_USER'],
+      client: { id: 3, name: 'Acme', code: 'AC', isActive: true, isArchived: false }
+    });
+    expect(service.getCurrentUser()?.client?.vatExempt).toBeFalse();
+  }));
+
   it('maps a missing purchase limit / open payments to null', fakeAsync(() => {
     boot(200, {
       ...meUser, roles: ['ROLE_CLIENT', 'ROLE_USER'],

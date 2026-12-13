@@ -448,6 +448,19 @@ describe('CheckoutComponent', () => {
       expect(component.total()).toBe(225.5);
     });
 
+    it('says "Total value" without naming VAT for a company that pays none', () => {
+      const own = user([USER_ROLES.CLIENT]);
+      setup({ cart: [line(P1, 2), line(P2, 1)], user: { ...own, client: { ...own.client!, vatExempt: true } } });
+      init();
+      flushAddresses(5, [BILLING, SHIPPING]);
+      flushTypes();
+      flushDeliveryCost(40, 2.5, 25.5);
+      fixture.detectChanges();
+
+      expect(summaryRows()).toContain('Total value € 225,50');
+      expect(summaryRows().some(row => row.includes('VAT'))).toBeFalse();
+    });
+
     it('hides the weight row when no product has a weight', () => {
       setup({ cart: [line(product(4, { price: 5 }), 1)] });
       init();

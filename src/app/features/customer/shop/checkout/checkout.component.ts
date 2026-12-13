@@ -19,6 +19,7 @@ import { DeliveryCostService } from '@core/services/http/delivery-cost.service';
 import { PaymentTypeService } from '@core/services/http/payment-type.service';
 import { DeliveryTypeService } from '@core/services/http/delivery-type.service';
 import { AuthService } from '@core/auth/auth.service';
+import { VatLabelService } from '@core/services/vat-label.service';
 import { BudgetService } from '@core/services/budget.service';
 import { USER_ROLES } from '@core/models/auth.model';
 import { ClientAddress } from '@core/models/client.model';
@@ -118,6 +119,7 @@ export class CheckoutComponent implements OnInit, OnDestroy {
   private deliveryTypeService = inject(DeliveryTypeService);
   private authService = inject(AuthService);
   private budgetService = inject(BudgetService);
+  private vatLabel = inject(VatLabelService);
 
   isPlacingOrder = signal(false);
   orderError = signal<string | null>(null);
@@ -280,9 +282,13 @@ export class CheckoutComponent implements OnInit, OnDestroy {
 
   subtotal = computed(() => this.subtotalOf(this.cartItems()));
 
+  /** "Total value without 20 % VAT", or "Total value" when no company ordered for pays VAT. */
+  totalLabel = computed(() => this.vatLabel.totalLabel(this.cartService.cartItems()));
+
   /**
-   * Net total: items + delivery, as the old shop shows it ("Total value without
-   * 20 % VAT"). VAT is never added in the webshop (product decision, 7 Dec 2026).
+   * Net total: items + delivery, as the old shop shows it. VAT is never added in the
+   * webshop (product decision, 7 Dec 2026); the label says "without 20 % VAT" only
+   * when a company ordered for pays VAT (see totalLabel).
    */
   total = computed(() => {
     const sub = this.subtotal();

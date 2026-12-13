@@ -20,13 +20,16 @@ export interface CartItem {
   clientId?: number;
   clientName?: string;
   clientCode?: string;
+  /** That client pays no VAT (as known when the line was added). */
+  clientVatExempt?: boolean;
 }
 
 /** The customer a line is ordered for (client agents). */
 export interface CartClient {
   id: number;
   name: string;
-  code?: string;
+  code?: string | null;
+  vatExempt?: boolean;
 }
 
 /**
@@ -259,7 +262,8 @@ export class CartService {
         quantity: normalizedQty,
         isFavorite: false,
         discountPercent: product.discountPercent || 0,
-        ...(customer ? { clientId: customer.id, clientName: customer.name, clientCode: customer.code ?? '' } : {})
+        ...(customer ? { clientId: customer.id, clientName: customer.name, clientCode: customer.code ?? '' } : {}),
+        ...(customer?.vatExempt !== undefined ? { clientVatExempt: customer.vatExempt } : {})
       }
     ], true);
     return { requested, added: normalizedQty, maxQuantity: maxQty };

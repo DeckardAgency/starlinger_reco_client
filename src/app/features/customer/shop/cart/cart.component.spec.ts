@@ -481,6 +481,32 @@ describe('CartComponent', () => {
     });
   });
 
+  describe('VAT wording of the total', () => {
+    function vatExemptUser(roles: string[]): User {
+      const u = user(roles);
+      return { ...u, client: { ...u.client!, vatExempt: true } };
+    }
+
+    it('says "Total value" for a company that pays no VAT', () => {
+      initReady([line(P1, 2), line(P2, 1)], vatExemptUser([USER_ROLES.CLIENT]));
+
+      expect(summaryRows()).toEqual(['Subtotal € 200,00', 'Delivery € 25,50', 'Total value € 225,50']);
+    });
+
+    it('goes by the customers an agent orders for, not the agent\'s own company', () => {
+      const exempt7 = { ...line(P1, 2, CLIENT_7), clientVatExempt: true };
+      const exempt9 = { ...line(P2, 1, CLIENT_9), clientVatExempt: true };
+      initReady([exempt7, exempt9], user([USER_ROLES.CLIENT_AGENT]));
+      expect(summaryRows()[2]).toBe('Total value € 225,50');
+    });
+
+    it('names the VAT as soon as one customer in an agent\'s cart pays it', () => {
+      const exempt7 = { ...line(P1, 2, CLIENT_7), clientVatExempt: true };
+      initReady([exempt7, { ...line(P2, 1, CLIENT_9), clientVatExempt: false }], vatExemptUser([USER_ROLES.CLIENT_AGENT]));
+      expect(summaryRows()[2]).toBe('Total value without 20 % VAT € 225,50');
+    });
+  });
+
   describe('agent cart', () => {
     const agent = user([USER_ROLES.CLIENT_AGENT]);
 

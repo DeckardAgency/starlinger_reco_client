@@ -27,6 +27,8 @@ export interface ManagedClientResponse {
   /** Open payments: sum of the customer's unpaid, non-cancelled orders (decimal string). */
   amountSpent?: string | null;
   isClientAgent?: boolean;
+  /** Pays no VAT (0 %); missing means it pays 20 %. */
+  vatExempt?: boolean;
 }
 
 export interface ManagedClientsCollection {

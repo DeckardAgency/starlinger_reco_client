@@ -10,6 +10,7 @@ import { OrderService } from '@core/services/http/order.service';
 import { AddressService } from '@core/services/http/address.service';
 import { DeliveryCostService } from '@core/services/http/delivery-cost.service';
 import { AuthService } from '@core/auth/auth.service';
+import { VatLabelService } from '@core/services/vat-label.service';
 import { USER_ROLES } from '@core/models/auth.model';
 import { CheckoutPayload } from '@core/models/order.model';
 import { IconComponent } from '@app/ui-kit/atoms/icon/icon.component';
@@ -51,6 +52,7 @@ export class CartComponent implements OnInit, OnDestroy {
   private addressService = inject(AddressService);
   private deliveryCostService = inject(DeliveryCostService);
   private authService = inject(AuthService);
+  private vatLabel = inject(VatLabelService);
   private router = inject(Router);
 
   isOpen = signal(true);
@@ -204,6 +206,9 @@ export class CartComponent implements OnInit, OnDestroy {
   subtotal = computed(() =>
     sumCents(this.cartItems().map(item => this.lineTotal(item)))
   );
+
+  /** "Total value without 20 % VAT", or "Total value" when no company ordered for pays VAT. */
+  totalLabel = computed(() => this.vatLabel.totalLabel(this.cartItems()));
 
   total = computed(() => {
     const sub = this.subtotal();

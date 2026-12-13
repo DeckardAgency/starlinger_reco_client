@@ -28,6 +28,8 @@ export interface User {
     amountSpent?: number | null;
     /** The company is an agent company (orders on behalf of the clients it manages). */
     isClientAgent?: boolean;
+    /** Pays no VAT (0 %); missing means it pays 20 %. */
+    vatExempt?: boolean;
   };
 }
 
