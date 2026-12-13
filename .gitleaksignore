@@ -1,0 +1,8 @@
+# Findings of the CI job "Secret scan (gitleaks)" that were read and are not secrets.
+# One fingerprint per line, exactly as the scan prints it: commit:file:rule:line.
+# Add a line only after reading the finding. A real secret is never listed here:
+# it is replaced on the server and removed from the code.
+
+# Dummy token in a test fixture of the first commit (HS256, a test.com user, a shortened
+# signature). The file was removed later; the shop's own tokens are RS256.
+9a37dae5f059831e28ddd0b6d3a37945bc0a9115:e2e/fixtures/api-responses.ts:jwt:6

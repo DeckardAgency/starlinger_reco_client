@@ -112,7 +112,9 @@ suite.
 
 CI (`.github/workflows/ci.yml`) runs `npm ci`, `npm audit --omit=dev --audit-level=high`,
 the type check (`npx tsc --noEmit -p tsconfig.app.json`), the unit tests and a production
-build, plus a secret scan.
+build, plus a secret scan. A finding of the secret scan that was read and is not a
+secret goes into `.gitleaksignore` with a line saying what it is; a real secret is
+replaced on the server and removed from the code instead.
 
 ## Project structure
 
